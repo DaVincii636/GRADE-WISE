@@ -144,57 +144,36 @@ else if (!Model.PeriodsOk)
 }
 
 <section class="gw-stats" aria-label="Class summary">
-    <div class="gw-stat gw-stat-blue" data-tab="Students">
+    <div class="gw-stat" data-tab="Students">
         <div class="gw-stat-value">@Model.Rows.Count</div>
         <div class="gw-stat-label">Students</div>
     </div>
-    <div class="gw-stat gw-stat-lime" data-tab="Average">
+    <div class="gw-stat" data-tab="Average">
         <div class="gw-stat-value">@(Model.ScopeReady ? GradeCalculator.Format(Model.Summary.Average) : dash)</div>
         <div class="gw-stat-label">Class average (@Model.ScopeLabel)</div>
     </div>
-    <div class="gw-stat gw-stat-lav" data-tab="Highest">
+    <div class="gw-stat" data-tab="Highest">
         <div class="gw-stat-value">@(Model.ScopeReady ? GradeCalculator.Format(Model.Summary.Highest) : dash)</div>
         <div class="gw-stat-label">Highest (@Model.ScopeLabel)</div>
     </div>
-    <div class="gw-stat gw-stat-orange" data-tab="Lowest">
+    <div class="gw-stat" data-tab="Lowest">
         <div class="gw-stat-value">@(Model.ScopeReady ? GradeCalculator.Format(Model.Summary.Lowest) : dash)</div>
         <div class="gw-stat-label">Lowest (@Model.ScopeLabel)</div>
     </div>
-    <div class="gw-stat gw-stat-gold" data-tab="Equivalent">
+    <div class="gw-stat" data-tab="Equivalent">
         <div class="gw-stat-value">@(Model.ScopeReady ? GradeCalculator.Format(Model.Equivalent) : dash)</div>
         <div class="gw-stat-label">Class equivalent (@Model.ScopeLabel)</div>
     </div>
 </section>
 
-<div class="gw-toolbar gw-fcourse-toolbar">
-    <a href="@Url.Action("Index", "Faculty")" class="gw-iconbtn gw-iconbtn-text" title="Back to courses">
-        <img src="@Url.Content("~/Content/img/icons/back.svg")" alt="" width="24" height="24" />
-        <span>Back to courses</span>
-    </a>
-    <a href="@Url.Action("Enroll", "Faculty", new { id = Model.CourseId })" class="gw-iconbtn gw-iconbtn-text gw-tone-blue" title="Students">
-        <img src="@Url.Content("~/Content/img/icons/user.svg")" alt="" width="24" height="24" />
-        <span>Students</span>
-    </a>
-    <a href="@Url.Action("Categories", "Faculty", new { id = Model.CourseId })" class="gw-iconbtn gw-iconbtn-text gw-tone-gold" title="Categories and weights">
-        <img src="@Url.Content("~/Content/img/icons/list.svg")" alt="" width="24" height="24" />
-        <span>Categories</span>
-    </a>
-    <a href="@Url.Action("Analytics", "Faculty", new { id = Model.CourseId })" class="gw-iconbtn gw-iconbtn-text gw-tone-lav" title="Analytics">
-        <img src="@Url.Content("~/Content/img/icons/calendar.svg")" alt="" width="24" height="24" />
-        <span>Analytics</span>
-    </a>
-    <a href="@Url.Action("ExportCsv", "Faculty", new { id = Model.CourseId, scope = Model.Scope })" class="gw-iconbtn gw-iconbtn-text gw-tone-lime" title="Export CSV">
-        <img src="@Url.Content("~/Content/img/icons/download.svg")" alt="" width="24" height="24" />
-        <span>Export CSV</span>
-    </a>
-    <button type="button" class="gw-iconbtn gw-iconbtn-text gw-tone-blue" data-modal-open="gw-gradescale-modal" aria-haspopup="dialog" title="Grade scale">
-        <img src="@Url.Content("~/Content/img/icons/list.svg")" alt="" width="24" height="24" />
-        <span>Grade scale</span>
-    </button>
-    <button type="button" class="gw-iconbtn gw-iconbtn-text gw-tone-orange" data-modal-open="gw-editcourse-modal" aria-haspopup="dialog" title="Edit course">
-        <img src="@Url.Content("~/Content/img/icons/edit.svg")" alt="" width="24" height="24" />
-        <span>Edit course</span>
-    </button>
+<div class="gw-toolbar gw-acct-toolbar gw-fcourse-toolbar">
+    <a href="@Url.Action("Index", "Faculty")" class="gw-btn gw-btn-outline" title="Back to courses">Back to courses</a>
+    <a href="@Url.Action("Enroll", "Faculty", new { id = Model.CourseId })" class="gw-btn gw-btn-outline" title="Students">Students</a>
+    <a href="@Url.Action("Categories", "Faculty", new { id = Model.CourseId })" class="gw-btn gw-btn-outline" title="Categories and weights">Categories</a>
+    <a href="@Url.Action("Analytics", "Faculty", new { id = Model.CourseId })" class="gw-btn gw-btn-outline" title="Analytics">Analytics</a>
+    <a href="@Url.Action("ExportCsv", "Faculty", new { id = Model.CourseId, scope = Model.Scope })" class="gw-btn gw-btn-outline" title="Export CSV">Export CSV</a>
+    <button type="button" class="gw-btn gw-btn-outline" data-modal-open="gw-gradescale-modal" aria-haspopup="dialog" title="Grade scale">Grade scale</button>
+    <button type="button" class="gw-btn gw-acct-toolbar-end" data-modal-open="gw-editcourse-modal" aria-haspopup="dialog" title="Edit course">Edit course</button>
 </div>
 
 <section class="gw-panel gw-sr-panel">
