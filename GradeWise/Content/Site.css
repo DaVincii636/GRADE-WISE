@@ -9043,3 +9043,10 @@ button.gw-legend-btn:focus-visible { box-shadow: 3px 3px 0 var(--gw-ink); backgr
     .gw-student-whatif .gw-wt .gw-wt-graded th:not(:first-child) { width: 22%; }
 }
 .gw-student-whatif .gw-panel.gw-calc > .gw-panel-body:not(.gw-calc-foot) { padding-bottom: 22px; }
+
+/* What-If: the formula note reads as short separate lines */
+.gw-student-whatif .gw-wt-formula p { margin: 0; }
+.gw-student-whatif .gw-wt-formula p + p { margin-top: 4px; }
+/* Back to course: icon and text centred in the 42px button */
+.gw-student-whatif .gw-fc-filters .gw-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; line-height: 1; }
+.gw-student-whatif .gw-fc-filters .gw-btn img { display: block; margin: 0; }

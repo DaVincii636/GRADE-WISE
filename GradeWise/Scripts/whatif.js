@@ -183,12 +183,12 @@
                 if (!cell) return;
                 var value = readNumber(row.num);
                 if (value === null) {
-                    cell.formula.textContent = short(row.weight) + "% \u00d7 (enter a score)";
+                    cell.formula.textContent = short(row.weight) + "% weight \u00d7 (enter a slider score)";
                     cell.points.textContent = "\u2014";
                     return;
                 }
                 var points = row.weight * clampScore(value) / 100;
-                cell.formula.textContent = short(row.weight) + "% \u00d7 " + short(value) + " / 100";
+                cell.formula.textContent = short(row.weight) + "% weight \u00d7 " + short(value) + " slider score \u00f7 100";
                 cell.points.textContent = fmt(points);
                 parts.push(fmt(points));
             });

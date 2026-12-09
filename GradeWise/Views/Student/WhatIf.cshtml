@@ -228,6 +228,72 @@ else
             </section>
         </div>
 
+        <section class="gw-panel gw-calc" aria-label="How your projected grade is calculated">
+            <div class="gw-panel-head">
+                <h2 class="gw-panel-title">How your projected grade is calculated</h2>
+            </div>
+            <div class="gw-panel-body">
+                <div class="gw-wt-formula">
+                    <p>This table uses the scores you set in <strong>Try your scores</strong> above, and updates as you move the sliders.</p>
+                    <p><strong>Projected grade</strong> = points you already earned + points from your slider scores.</p>
+                    <p>Points from a slider = category weight &times; slider score &divide; 100.</p>
+                    @if (isFinalGrade)
+                    {
+                        <p>Final Grade = &frac12; Midterm + &frac12; Final Term.</p>
+                    }
+                </div>
+                <div class="gw-table-wrap gw-wt">
+                    <table class="gw-table gw-calc-table">
+                        <thead>
+                            <tr>
+                                <th>Part</th>
+                                <th>How we got it</th>
+                                <th class="gw-num">Points</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <th scope="row">Already earned</th>
+                                <td class="gw-calc-note">Total of your graded work@(Model.Graded.Count > 0 ? " (listed in Already graded below)" : "")</td>
+                                <td class="gw-num">@GradeCalculator.Format(Model.Earned)</td>
+                            </tr>
+                            @foreach (var block in ungradedBlocks)
+                            {
+                                <tr class="gw-sw-grouprow gw-sw-group-@block.Key">
+                                    <td colspan="3"><span class="gw-sw-group-name">@block.Name</span> <span class="gw-sw-group-w">@GradeCalculator.Format(block.Items.Sum(i => i.Weight))%</span></td>
+                                </tr>
+                                foreach (var c in block.Items)
+                                {
+                                    <tr class="gw-calc-row">
+                                        <th scope="row"><span class="gw-sg-cat"><span class="gw-sg-dot gw-sg-dot-@toneOf(c.Period, c.Name)" aria-hidden="true"></span>@c.Name</span></th>
+                                        <td class="gw-calc-note"><span class="gw-calc-formula">&mdash;</span></td>
+                                        <td class="gw-num gw-calc-points">&mdash;</td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <th scope="row">@projectedLabel</th>
+                                <td class="gw-calc-note" id="calc-sum" aria-live="polite">&mdash;</td>
+                                <td class="gw-num" id="calc-total">&mdash;</td>
+                            </tr>
+                            <tr>
+                                <th scope="row">Equivalent (Eq.)</th>
+                                <td class="gw-calc-note">From the grade scale. Lowest pass: @GradeCalculator.Format(GradeCalculator.PassingAverage)%</td>
+                                <td class="gw-num" id="calc-grade">&mdash;</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+                <dl class="gw-wt-key">
+                    <div><dt>PS</dt><dd>Total &divide; highest possible &times; 100. Weights apply to PS.</dd></div>
+                    <div><dt>Earned</dt><dd>Points out of 100. Ungraded work counts as 0.</dd></div>
+                    <div><dt>Rounding</dt><dd>Lines are rounded. The total uses exact values.</dd></div>
+                </dl>
+            </div>
+        </section>
+
         if (Model.Graded.Count > 0)
         {
             <section class="gw-panel gw-sw-graded">
@@ -275,64 +341,6 @@ else
                 </div>
             </section>
         }
-
-        <section class="gw-panel gw-calc" aria-label="How this is calculated">
-            <div class="gw-panel-head">
-                <h2 class="gw-panel-title">How this is calculated</h2>
-            </div>
-            <div class="gw-panel-body">
-                <p class="gw-wt-formula">Projected = <strong>Earned</strong> + <strong>weight &times; PS &divide; 100</strong> for each remaining category. Final Grade = &frac12; Midterm + &frac12; Final Term.</p>
-                <div class="gw-table-wrap gw-wt">
-                    <table class="gw-table gw-calc-table">
-                        <thead>
-                            <tr>
-                                <th>Part</th>
-                                <th>Working</th>
-                                <th class="gw-num">Points</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <th scope="row">Earned</th>
-                                <td class="gw-calc-note">Graded work, already counted</td>
-                                <td class="gw-num">@GradeCalculator.Format(Model.Earned)</td>
-                            </tr>
-                            @foreach (var block in ungradedBlocks)
-                            {
-                                <tr class="gw-sw-grouprow gw-sw-group-@block.Key">
-                                    <td colspan="3"><span class="gw-sw-group-name">@block.Name</span> <span class="gw-sw-group-w">@GradeCalculator.Format(block.Items.Sum(i => i.Weight))%</span></td>
-                                </tr>
-                                foreach (var c in block.Items)
-                                {
-                                    <tr class="gw-calc-row">
-                                        <th scope="row"><span class="gw-sg-cat"><span class="gw-sg-dot gw-sg-dot-@toneOf(c.Period, c.Name)" aria-hidden="true"></span>@c.Name</span></th>
-                                        <td class="gw-calc-note"><span class="gw-calc-formula">&mdash;</span></td>
-                                        <td class="gw-num gw-calc-points">&mdash;</td>
-                                    </tr>
-                                }
-                            }
-                        </tbody>
-                        <tfoot>
-                            <tr>
-                                <th scope="row">@projectedLabel</th>
-                                <td class="gw-calc-note" id="calc-sum" aria-live="polite">&mdash;</td>
-                                <td class="gw-num" id="calc-total">&mdash;</td>
-                            </tr>
-                            <tr>
-                                <th scope="row">Equivalent (Eq.)</th>
-                                <td class="gw-calc-note">From the grade scale. Lowest pass: @GradeCalculator.Format(GradeCalculator.PassingAverage)%</td>
-                                <td class="gw-num" id="calc-grade">&mdash;</td>
-                            </tr>
-                        </tfoot>
-                    </table>
-                </div>
-                <dl class="gw-wt-key">
-                    <div><dt>PS</dt><dd>Total &divide; highest possible &times; 100. Weights apply to PS.</dd></div>
-                    <div><dt>Earned</dt><dd>Points out of 100. Ungraded work counts as 0.</dd></div>
-                    <div><dt>Rounding</dt><dd>Lines are rounded. The total uses exact values.</dd></div>
-                </dl>
-            </div>
-        </section>
     }
 }
 
