@@ -7880,3 +7880,8 @@ button.gw-legend-btn:focus-visible { box-shadow: 3px 3px 0 var(--gw-ink); backgr
 .gw-fcourse:not(.gw-sg-course) .gw-sr-chip-w { font-size: 0.92rem; }
 .gw-fcourse:not(.gw-sg-course) .gw-sr-group-w,
 .gw-fcourse:not(.gw-sg-course) .gw-sr-catsub { font-size: 0.92rem; }
+
+/* Student "Your scores" table: same bigger percentage labels as the faculty page */
+.gw-fcourse.gw-sg-course.gw-student-grades > .gw-sg-scores .gw-sr-chip-w,
+.gw-fcourse.gw-sg-course.gw-student-grades > .gw-sg-scores .gw-sr-group-w,
+.gw-fcourse.gw-sg-course.gw-student-grades > .gw-sg-scores .gw-sr-catsub { font-size: 0.92rem; }
