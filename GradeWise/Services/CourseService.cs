@@ -91,11 +91,44 @@ namespace GradeWise.Services
                 Name = name,
                 Section = section,
                 Term = chosenTerm.Name,
-                FacultyId = facultyId
+                FacultyId = facultyId,
+                Categories = DefaultCategories()
             };
 
             db.Courses.InsertOne(course);
             return course.Id;
+        }
+
+        /// <summary>
+        /// Starting grading categories of a new course, so faculty only edit them instead of starting from scratch.
+        /// Each term: Class Standing 60 (Quiz 15, Activities 15, Attendance 5, Project 25) + Exam 40.
+        /// Final Term names start with "Final" because category names must be unique in a course.
+        /// </summary>
+        private static List<GradeCategory> DefaultCategories()
+        {
+            var list = new List<GradeCategory>();
+            foreach (var period in GradePeriods.All)
+            {
+                var prefix = period == GradePeriods.FinalTerm ? "Final " : string.Empty;
+                list.Add(DefaultCategory(prefix + "Quiz", period, GradeGroups.ClassStanding, 15));
+                list.Add(DefaultCategory(prefix + "Activities", period, GradeGroups.ClassStanding, 15));
+                list.Add(DefaultCategory(prefix + "Attendance", period, GradeGroups.ClassStanding, 5));
+                list.Add(DefaultCategory(prefix + "Project", period, GradeGroups.ClassStanding, 25));
+                list.Add(DefaultCategory(prefix + "Exam", period, GradeGroups.Exam, 40));
+            }
+            return list;
+        }
+
+        private static GradeCategory DefaultCategory(string name, string period, string group, double weight)
+        {
+            return new GradeCategory
+            {
+                Name = name,
+                Period = period,
+                Group = group,
+                Weight = weight,
+                Assessments = new List<GradeAssessment> { new GradeAssessment { Id = NewAssessmentId(), Name = "1", Order = 1, MaxScore = 100 } }
+            };
         }
 
         private static List<string> ValidateCourseFields(MongoDbContext db, string facultyId, string excludeCourseId, string code, string name, string section, bool checkSection, string term, out AcademicTerm chosenTerm, bool blockCompletedTerm = false)

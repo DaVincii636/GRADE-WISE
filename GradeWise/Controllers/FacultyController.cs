@@ -51,7 +51,7 @@ namespace GradeWise.Controllers
                 return View(form);
             }
 
-            TempData["Message"] = "Course created. Next, set its grading categories and enroll students.";
+            TempData["Message"] = "Course created with default grading categories. Edit them if needed, then enroll students.";
             return RedirectToAction("Categories", new { id = id });
         }
 
