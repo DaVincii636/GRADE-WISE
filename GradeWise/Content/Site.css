@@ -8349,3 +8349,58 @@ button.gw-legend-btn:focus-visible { box-shadow: 3px 3px 0 var(--gw-ink); backgr
     background: var(--gw-lime);
     box-shadow: inset 0 -4px 0 var(--gw-ink);
 }
+
+/* =====================================================================
+   Score-entry layout fix: let a category's assessment tiles wrap cleanly
+   when many columns are added, instead of squeezing every tile into one
+   increasingly narrow row. Header and score grids share this rule.
+   ===================================================================== */
+.gw-fcourse:not(.gw-sg-course) .gw-sr-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 68px), 1fr));
+    align-items: stretch;
+}
+
+.gw-fcourse:not(.gw-sg-course) .gw-sr-grid-head .gw-sr-gi {
+    min-width: 0;
+    min-height: 38px;
+    white-space: normal;
+}
+
+.gw-fcourse:not(.gw-sg-course) .gw-sr-grid-head .gw-sr-gi a {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: center;
+    line-height: 1.15;
+}
+
+.gw-fcourse:not(.gw-sg-course) .gw-sr-grid-head .gw-sr-gi .gw-sr-fit {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+/* Make category/group weights as easy to read as the student score table. */
+.gw-fcourse:not(.gw-sg-course) .gw-sr-group-w,
+.gw-fcourse:not(.gw-sg-course) .gw-sr-catsub {
+    font-family: var(--gw-font-body);
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: 0;
+    line-height: 1.25;
+}
+
+.gw-fcourse:not(.gw-sg-course) .gw-sr-catsub {
+    margin-top: 3px;
+}
+
+@media (max-width: 767.98px) {
+    .gw-fcourse:not(.gw-sg-course) .gw-sr-grid {
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 60px), 1fr));
+    }
+
+    .gw-fcourse:not(.gw-sg-course) .gw-sr-group-w,
+    .gw-fcourse:not(.gw-sg-course) .gw-sr-catsub {
+        font-size: 0.92rem;
+    }
+}
+
