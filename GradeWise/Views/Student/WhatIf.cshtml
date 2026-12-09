@@ -90,7 +90,9 @@ else
                         }
                     </select>
                 </div>
-                @Html.ActionLink("Back to course", "Course", "Student", new { id = Model.SelectedId }, new { @class = "gw-btn gw-btn-small gw-btn-outline" })
+                <a href="@Url.Action("Course", "Student", new { id = Model.SelectedId })" class="gw-btn gw-btn-small gw-btn-outline" title="Back to course">
+                    <img src="@Url.Content("~/Content/img/icons/back.svg")" alt="" width="16" height="16" />Back to course
+                </a>
             </div>
         </div>
     </section>

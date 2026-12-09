@@ -7777,7 +7777,12 @@ button.gw-legend-btn:focus-visible { box-shadow: 3px 3px 0 var(--gw-ink); backgr
 .gw-sg-course .gw-sg-cat-avgs-label { font-size: 0.72rem; }
 
 /* ---------- What-if: course picker ---------- */
-.gw-student-whatif .gw-fc-filters { gap: 12px; padding: 16px; background: var(--gw-head); }
+.gw-student-whatif .gw-fc-filters {
+    gap: 12px;
+    padding: 16px 16px 16px 22px;
+    background: var(--gw-acct-blue-pale);
+    border-left: 8px solid var(--gw-acct-blue);
+}
 .gw-student-whatif .gw-fc-filter label { font-size: 0.95rem; margin-bottom: 6px; }
 .gw-student-whatif .gw-fc-filter-search select { height: 42px; font-size: 1rem; }
 .gw-student-whatif .gw-fc-filters .gw-btn { height: 42px; }
@@ -8689,3 +8694,9 @@ button.gw-legend-btn:focus-visible { box-shadow: 3px 3px 0 var(--gw-ink); backgr
 .gw-summary-toolbar .gw-btn:not(.gw-btn-outline):focus-visible > img {
     filter: none;
 }
+
+/* What-if course picker: tinted blue like the course search, with a lime focus ring and a white button */
+.gw-student-whatif .gw-fc-filter-search select:hover { background-color: var(--gw-lime-pale); }
+.gw-student-whatif .gw-fc-filters .gw-btn-outline { background: var(--gw-paper); }
+.gw-student-whatif .gw-fc-filters .gw-btn-outline:hover,
+.gw-student-whatif .gw-fc-filters .gw-btn-outline:focus-visible { background: var(--gw-lime); }
