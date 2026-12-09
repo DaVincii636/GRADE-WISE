@@ -4,7 +4,7 @@
  * The formulas at the top mirror Services/GradeCalculator.cs (ProjectFinal, CheckTarget, EquivalentGrade).
  * KEEP THEM IDENTICAL: if a formula or the grade scale changes in one file, change it in the other too.
  * The grade scale itself is not copied here; it is read from the target buttons the server renders
- * (GradeCalculator.Scale()), and the default target comes from GradeCalculator.PassingAverage (data-target).
+ * (GradeCalculator.Scale()).
  *
  * Scores and weights are percentages. "earned" is points already earned (weight x score / 100, added up),
  * "remaining" is the weight of the categories that are not graded yet.
@@ -89,21 +89,14 @@
         var earned = parseFloat(host.getAttribute("data-earned"));
         var remaining = parseFloat(host.getAttribute("data-remaining"));
         var defaultScore = parseFloat(host.getAttribute("data-default"));
-        var targetAttr = parseFloat(host.getAttribute("data-target"));
-        var defaultTarget = isFinite(targetAttr) ? targetAttr : 64.5;   // 64.5 = GradeCalculator.PassingAverage (raised to the earned floor below)
-
         var finalOut = document.getElementById("sim-final");
         var gradeOut = document.getElementById("sim-grade");
-        var scenarioMsg = document.getElementById("sim-scenario-msg");
-        var targetRange = document.getElementById("sim-target-range");
         var targetNum = document.getElementById("sim-target-num");
         var targetMsg = document.getElementById("sim-target-msg");
         var compareMsg = document.getElementById("sim-compare");
-        if (isFinite(earned) && earned > defaultTarget) defaultTarget = Math.min(100, Math.ceil(earned * 2) / 2);
-        // The target never goes below the points already earned: that part is already secured.
-        var targetFloor = parseFloat(targetRange.getAttribute("min"));
+        // A goal never goes below the points already earned: that part is already secured.
+        var targetFloor = parseFloat(targetNum.getAttribute("min"));
         if (!isFinite(targetFloor)) targetFloor = 0;
-        function atLeastFloor(v) { return v < targetFloor ? targetFloor : v; }
         var resetBtn = document.getElementById("sim-reset");
 
         // "How this is calculated" table: one row per slider row, in the same order.
@@ -123,6 +116,7 @@
         var rows = [].slice.call(document.querySelectorAll(".gw-sim-row")).map(function (tr) {
             return {
                 weight: parseFloat(tr.getAttribute("data-weight")),
+                name: tr.getAttribute("data-name"),
                 range: tr.querySelector(".gw-sim-range"),
                 num: tr.querySelector(".gw-sim-num")
             };
@@ -147,15 +141,32 @@
             }
         }
 
-        function setMessage(el, kind, text) {
-            el.className = "gw-alert gw-sim-msg" + (kind ? " gw-alert-" + kind : "");
-            el.textContent = text;
+        // Category names come from the instructor, so they are escaped before going into HTML.
+        function escapeHtml(text) {
+            return String(text).replace(/[&<>"]/g, function (c) {
+                return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c];
+            });
         }
 
-        // Same, with a few <strong> parts. Only numbers from fmt() and fixed words are ever put in, never typed text.
-        function setMessageHtml(el, kind, html) {
-            el.className = "gw-alert gw-sim-msg" + (kind ? " gw-alert-" + kind : "");
+        function show(el, kind, html) {
+            var base = el === targetMsg ? "gw-wp-answer" : "gw-wp-verdict";
+            el.className = base + (kind ? " " + base + "-" + kind : "");
             el.innerHTML = html;
+        }
+
+        // Moves every slider to the score the goal needs (100 if out of reach, the starting score if there is no goal).
+        function applyGoal() {
+            var target = readNumber(targetNum);
+            var score = defaultScore;
+            if (target !== null) {
+                var result = checkTarget(target, earned, remaining);
+                if (result.status === "Reachable") score = Math.min(100, roundUpScore(result.required));
+                else if (result.status === "OutOfReach") score = 100;
+            }
+            rows.forEach(function (row) {
+                row.num.value = String(score);
+                row.range.value = String(score);
+            });
         }
 
         function short(value) {
@@ -216,22 +227,16 @@
                 projected = projectFinal(earned, weights, scores);
                 finalOut.textContent = fmt(projected);
                 gradeOut.textContent = fmt(equivalentGrade(projected, scale));
-                setMessage(scenarioMsg, "", "");
-                scenarioMsg.style.display = "none";
             } else {
                 finalOut.textContent = "\u2014";
                 gradeOut.textContent = "\u2014";
-                setMessage(scenarioMsg, "", "Enter 0 to 100 in each highlighted box.");
-                scenarioMsg.style.display = "";
             }
 
             updateCalc(projected);
 
-            // --- target: what the remaining work must average ---
+            // --- goal: what the remaining work must average ---
             var target = readNumber(targetNum);
-            mark(targetNum, target === null);
-            compareMsg.textContent = "";
-            compareMsg.classList.remove("gw-sim-compare-ok", "gw-sim-compare-short");
+            mark(targetNum, targetNum.value !== "" && target === null);
 
             chips.forEach(function (chip) {
                 var on = target !== null && Math.abs(target - parseFloat(chip.getAttribute("data-min"))) < 1e-9;
@@ -240,36 +245,39 @@
             });
 
             if (target === null) {
-                setMessage(targetMsg, "", "Enter a target from 0 to 100.");
+                show(targetMsg, "", "Pick a grade to see the score you need.");
+            } else {
+                var result = checkTarget(target, earned, remaining);
+                var goal = "grade <strong>" + fmt(equivalentGrade(target, scale)) + "</strong> (" + fmt(target) + "%)";
+
+                if (result.status === "Secured") {
+                    show(targetMsg, "ok", "You already have " + goal + ".");
+                } else if (result.status === "OutOfReach") {
+                    var best = earned + remaining;
+                    show(targetMsg, "warn", "You cannot reach " + goal + ". With 100 on everything left, you get <strong>" +
+                        fmt(best) + "%</strong> (grade " + fmt(equivalentGrade(best, scale)) + ").");
+                } else if (result.status === "Reachable") {
+                    var where = rows.length === 1
+                        ? "on " + escapeHtml(rows[0].name)
+                        : "on average across your " + rows.length + " ungraded categories";
+                    show(targetMsg, "info", "Score at least <strong class=\"gw-sim-need\">" + fmt(roundUpScore(result.required)) +
+                        "</strong> " + where + " to get " + goal + ".");
+                }
+            }
+
+            // --- verdict: where the sliders end up, and whether that meets the goal ---
+            if (projected === null) {
+                show(compareMsg, "", "Enter 0 to 100 in each highlighted box.");
                 return;
             }
-
-            var result = checkTarget(target, earned, remaining);
-            var targetGrade = fmt(equivalentGrade(target, scale));
-            var goalText = "grade <strong>" + targetGrade + "</strong> (<strong>" + fmt(target) + "%</strong>)";
-
-            if (result.status === "Secured") {
-                setMessageHtml(targetMsg, "ok", "<strong>Secured.</strong> Your " + fmt(earned) + " points already meet " + goalText + ".");
-            } else if (result.status === "OutOfReach") {
-                var best = earned + remaining;
-                setMessageHtml(targetMsg, "warn", "<strong>Out of reach.</strong> " + goalText + " cannot be met: even 100 on everything left gives <strong>" +
-                    fmt(best) + "%</strong> at most (grade " + fmt(equivalentGrade(best, scale)) + ").");
-            } else if (result.status === "Reachable") {
-                setMessageHtml(targetMsg, "info", "To reach " + goalText + ", your remaining <strong>" + fmt(remaining) +
-                    "%</strong> of work must average <strong class=\"gw-sim-need\">" + fmt(result.required) + "%</strong>.");
-            }
-
-            if (projected !== null) {
-                var gap = projected - target;
-                var scenarioNote = "<span class=\"gw-sim-compare-note\">This is where you would finish if you score what the sliders in Your scenario say on the work still ungraded.</span>";
-                if (gap >= -TARGET_TOLERANCE) {
-                    compareMsg.classList.add("gw-sim-compare-ok");
-                    compareMsg.innerHTML = "Your scenario ends at <strong>" + fmt(projected) + "%</strong> \u2014 target met." + scenarioNote;
-                } else {
-                    compareMsg.classList.add("gw-sim-compare-short");
-                    compareMsg.innerHTML = "Your scenario ends at <strong>" + fmt(projected) + "%</strong> \u2014 " +
-                        fmt(-gap) + " points short of the target." + scenarioNote;
-                }
+            var finish = "These scores give you <strong>" + fmt(projected) + "%</strong> (grade <strong>" +
+                fmt(equivalentGrade(projected, scale)) + "</strong>).";
+            if (target === null) {
+                show(compareMsg, "", finish);
+            } else if (projected - target >= -TARGET_TOLERANCE) {
+                show(compareMsg, "ok", finish + " Goal met.");
+            } else {
+                show(compareMsg, "short", finish + " " + fmt(target - projected) + " points short of your goal.");
             }
         }
 
@@ -287,21 +295,18 @@
         }
 
         rows.forEach(function (row) { link(row.range, row.num, update); });
-        link(targetRange, targetNum, update);
 
         chips.forEach(function (chip) {
             chip.addEventListener("click", function () {
-                var min = chip.getAttribute("data-min");
-                targetNum.value = min;
-                targetRange.value = min;
+                targetNum.value = chip.getAttribute("data-min");
+                applyGoal();
                 update();
             });
         });
 
         // The target is the student's goal. It is kept in this browser under the key the page gives us, so the Course
-        // page and My courses show the same goal. Reset only puts the boxes back; it never clears the saved goal.
+        // page and My courses show the same goal. Reset only puts the sliders back; it never clears the saved goal.
         var goalKey = host.getAttribute("data-goal-key");
-        var goalNote = document.getElementById("sim-goal-note");
         var clearGoalBtn = document.getElementById("sim-goal-clear");
 
         function readSavedGoal() {
@@ -311,73 +316,61 @@
                 return isFinite(v) && v >= 0 && v <= 100 ? v : null;
             } catch (e) { return null; }
         }
-        function showGoalNote() {
+        function showClearButton() {
             var saved = readSavedGoal() !== null;
-            if (goalNote) {
-                goalNote.textContent = saved
-                    ? "Saved as your goal. It shows on this course's page and on My courses."
-                    : "Not saved yet. Pick a grade or move the slider to save it as your goal.";
-            }
             if (clearGoalBtn) clearGoalBtn.hidden = !saved;
         }
         function saveGoal() {
             var t = readNumber(targetNum);
             if (!goalKey || t === null) return;
             try { localStorage.setItem(goalKey, String(t)); } catch (e) { }
-            showGoalNote();
+            showClearButton();
         }
 
         var firstGoal = readSavedGoal();
         if (firstGoal !== null) {
-            firstGoal = atLeastFloor(firstGoal);
-            targetNum.value = String(firstGoal);
-            targetRange.value = String(firstGoal);
+            targetNum.value = String(Math.max(targetFloor, firstGoal));
+            applyGoal();
         }
-        showGoalNote();
+        showClearButton();
 
         function goalToast() {
             if (goalKey && readNumber(targetNum) !== null && window.GW && window.GW.toast) {
                 window.GW.toast("success", "Goal saved.");
             }
         }
-        targetRange.addEventListener("input", saveGoal);
-        targetNum.addEventListener("input", saveGoal);
-        chips.forEach(function (chip) { chip.addEventListener("click", saveGoal); });
-        // One toast per choice (a chip click, or when a slider or number box is let go), not one per step.
-        chips.forEach(function (chip) { chip.addEventListener("click", goalToast); });
-        targetRange.addEventListener("change", goalToast);
+        chips.forEach(function (chip) {
+            chip.addEventListener("click", saveGoal);
+            chip.addEventListener("click", goalToast);
+        });
+
+        // While typing, only the answer updates. The sliders move and the goal is saved once the box is left.
+        targetNum.addEventListener("input", update);
         targetNum.addEventListener("change", function () {
             var n = readNumber(targetNum);
-            if (n !== null && n < targetFloor) {
-                targetNum.value = String(targetFloor);
-                targetRange.value = String(targetFloor);
-                update();
-                saveGoal();
-            }
+            if (n === null) return;
+            if (n < targetFloor) targetNum.value = String(targetFloor);
+            applyGoal();
+            update();
+            saveGoal();
+            goalToast();
         });
-        targetNum.addEventListener("change", goalToast);
 
         if (clearGoalBtn) {
             clearGoalBtn.addEventListener("click", function () {
                 try { localStorage.removeItem(goalKey); } catch (e) { }
-                targetNum.value = String(defaultTarget);
-                targetRange.value = String(defaultTarget);
-                showGoalNote();
+                targetNum.value = "";
+                applyGoal();
+                showClearButton();
                 update();
                 if (window.GW && window.GW.toast) { window.GW.toast("success", "Goal cleared."); }
             });
         }
 
         resetBtn.addEventListener("click", function () {
-            rows.forEach(function (row) {
-                row.num.value = String(defaultScore);
-                row.range.value = String(defaultScore);
-            });
-            var keep = readSavedGoal();
-            targetNum.value = String(keep !== null ? keep : defaultTarget);
-            targetRange.value = targetNum.value;
+            applyGoal();
             update();
-            if (window.GW && window.GW.toast) { window.GW.toast("success", "Scores reset."); }
+            if (window.GW && window.GW.toast) { window.GW.toast("success", "Sliders reset."); }
         });
 
         update();
