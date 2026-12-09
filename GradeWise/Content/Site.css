@@ -7872,3 +7872,11 @@ button.gw-legend-btn:focus-visible { box-shadow: 3px 3px 0 var(--gw-ink); backgr
 .gw-fcourse:not(.gw-sg-course) .gw-sr-grid .gw-sr-input { padding: 7px 2px; }
 .gw-fcourse:not(.gw-sg-course) td .gw-sr-gi-calc { padding: 7px 2px; }
 .gw-fcourse:not(.gw-sg-course) .gw-sr-grid { gap: clamp(3px, calc(8px - 0.5px * (var(--sr-n) - 1)), 6px); }
+
+/* =====================================================================
+   Faculty Course page: bigger percentage labels (60.00%, 15.00% ...)
+   in the scope chips and the table headers. Student pages are unchanged.
+   ===================================================================== */
+.gw-fcourse:not(.gw-sg-course) .gw-sr-chip-w { font-size: 0.92rem; }
+.gw-fcourse:not(.gw-sg-course) .gw-sr-group-w,
+.gw-fcourse:not(.gw-sg-course) .gw-sr-catsub { font-size: 0.92rem; }
