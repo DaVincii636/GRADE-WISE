@@ -24,6 +24,7 @@ namespace GradeWise.Services
             var courses = db.Courses.Find(c => c.FacultyId == facultyId).SortBy(c => c.Code).ToList();
             foreach (var course in courses)
             {
+                EnsureGradeIntegrity(db, course);
                 var scope = GradeScopes.Normalize(course.ReflectedScope);
                 var rows = BuildRows(db, course, null);
                 var summary = GradeCalculator.Summarize(rows.Select(r => r.ScopeResult.EarnedOrNull));
@@ -1065,8 +1066,116 @@ namespace GradeWise.Services
         {
             if (string.IsNullOrEmpty(courseId) || string.IsNullOrEmpty(facultyId)) return null;
             var course = db.Courses.Find(c => c.Id == courseId && c.FacultyId == facultyId).FirstOrDefault();
-            if (course != null) EnsureAssessments(db, course);
+            if (course != null) EnsureGradeIntegrity(db, course);
             return course;
+        }
+
+        private static readonly object IntegrityLock = new object();
+
+        /// <summary>
+        /// Keeps the two places a score lives in step: the assessment boxes (what the score table shows) and the
+        /// category score (what Earned, the What-If simulator, the progress history and the reports use).
+        /// Safe to call on every page load: it only writes when something is actually out of step.
+        /// Faculty pages, student pages and the reports all call it, so they always agree.
+        /// </summary>
+        public static void EnsureGradeIntegrity(MongoDbContext db, Course course)
+        {
+            if (db == null || course == null || string.IsNullOrEmpty(course.Id)) return;
+
+            lock (IntegrityLock)
+            {
+                // Another request may have just added the assessment columns; never create them twice.
+                var freshKey = course.Id;
+                var fresh = db.Courses.Find(c => c.Id == freshKey).FirstOrDefault();
+                if (fresh != null) course.Categories = fresh.Categories ?? new List<GradeCategory>();
+
+                EnsureAssessments(db, course);
+                ReconcileGrades(db, course);
+            }
+        }
+
+        private static void ReconcileGrades(MongoDbContext db, Course course)
+        {
+            var courseKey = course.Id;
+            var now = DateTime.UtcNow;
+
+            foreach (var record in db.Grades.Find(g => g.CourseId == courseKey).ToList())
+            {
+                if (record.Scores == null) continue;
+
+                List<ScoreChange> changes;
+                if (!ReconcileScores(course, record.Scores, out changes)) continue;
+
+                db.Grades.UpdateOne(g => g.Id == record.Id, Builders<GradeRecord>.Update.Set(g => g.Scores, record.Scores));
+
+                // A real correction (not just a tidy-up) is written to the progress history so the chart ends on the true number.
+                if (changes.Count > 0 && !string.IsNullOrEmpty(record.StudentId))
+                    HistoryService.RecordChange(course, record.StudentId, record.Scores, now, "Scores corrected", changes);
+            }
+        }
+
+        /// <summary>
+        /// Makes every category score agree with its assessment boxes. Returns true when something was changed.
+        ///  - Boxes with a score: the category score is worked out from them (the boxes win).
+        ///  - No usable box but an older category score exists (saved before assessments, or the box ids changed):
+        ///    that score is moved into the first box, so the grade is kept and the table shows it.
+        ///  - Nothing anywhere: the category is not graded yet.
+        /// </summary>
+        public static bool ReconcileScores(Course course, IList<ScoreEntry> scores, out List<ScoreChange> changes)
+        {
+            changes = new List<ScoreChange>();
+            var changed = false;
+            if (course == null || scores == null) return false;
+
+            foreach (var category in course.Categories ?? new List<GradeCategory>())
+            {
+                var assessments = OrderedAssessments(category).ToList();
+                if (assessments.Count == 0) continue;
+
+                var entry = scores.FirstOrDefault(s => string.Equals(s.Category, category.Name, StringComparison.OrdinalIgnoreCase));
+                if (entry == null) continue;
+
+                var ids = new HashSet<string>(assessments.Select(a => a.Id));
+                var boxes = entry.AssessmentScores ?? new List<AssessmentScoreEntry>();
+                var hasBox = boxes.Any(a => a.Score.HasValue && a.AssessmentId != null && ids.Contains(a.AssessmentId));
+
+                double? target;
+                if (hasBox)
+                {
+                    target = CategoryPercent(boxes, category);
+                }
+                else if (entry.Score.HasValue)
+                {
+                    var percent = Math.Max(0, Math.Min(100, entry.Score.Value));
+                    var first = assessments[0];
+
+                    // Drop boxes that point at assessments that no longer exist, then fill the first box.
+                    var kept = boxes.Where(a => a.AssessmentId != null && ids.Contains(a.AssessmentId)).ToList();
+                    var own = kept.FirstOrDefault(a => a.AssessmentId == first.Id);
+                    if (own == null) { own = new AssessmentScoreEntry { AssessmentId = first.Id }; kept.Add(own); }
+                    own.Score = Math.Round(percent * first.MaxScore / 100.0, 6);
+
+                    entry.AssessmentScores = kept;
+                    changed = true;
+                    target = CategoryPercent(kept, category);
+                }
+                else
+                {
+                    target = null;
+                }
+
+                var sameAsStored = entry.Score.HasValue == target.HasValue
+                    && (!target.HasValue || Math.Abs(entry.Score.Value - target.Value) <= 0.0000001);
+                if (sameAsStored) continue;
+
+                if (!SameScore(entry.Score, target))
+                    changes.Add(new ScoreChange { Category = entry.Category, OldScore = entry.Score, NewScore = target });
+
+                entry.Score = target;
+                changed = true;
+            }
+
+            return changed;
         }
 
         /// <summary>

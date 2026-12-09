@@ -38,6 +38,7 @@ namespace GradeWise.Services
             // FIX: Removed Task.Run. It's an anti-pattern in ASP.NET MVC.
             var course = mine.FirstOrDefault(c => c.Id == requestedCourseId) ?? mine[0];
 
+            CourseService.EnsureGradeIntegrity(db, course);
             FillCourse(db, model, course, studentId);
 
             model.Courses = CourseOptions(db, mine);
@@ -62,6 +63,7 @@ namespace GradeWise.Services
             for (var i = 0; i < mine.Count; i++)
             {
                 var course = mine[i];
+                CourseService.EnsureGradeIntegrity(db, course);
                 var scope = GradeScopes.Normalize(course.ReflectedScope);
                 var result = GradeCalculator.CalculateScope(course.Categories, ScoresOf(db, course, studentId), scope);
                 var option = model.Courses[i];
@@ -91,6 +93,7 @@ namespace GradeWise.Services
             if (mine.Count == 0) return model;
 
             var course = mine.FirstOrDefault(c => c.Id == requestedCourseId) ?? mine[0];
+            CourseService.EnsureGradeIntegrity(db, course);
             var scope = GradeScopes.Normalize(course.ReflectedScope);
             var scores = ScoresOf(db, course, studentId);
             var result = GradeCalculator.CalculateScope(course.Categories, scores, scope);

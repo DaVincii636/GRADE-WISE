@@ -410,7 +410,10 @@ namespace GradeWise.Services
         private static Course FindOwned(MongoDbContext db, string courseId, string facultyId)
         {
             if (string.IsNullOrEmpty(courseId) || string.IsNullOrEmpty(facultyId)) return null;
-            return db.Courses.Find(c => c.Id == courseId && c.FacultyId == facultyId).FirstOrDefault();
+            var course = db.Courses.Find(c => c.Id == courseId && c.FacultyId == facultyId).FirstOrDefault();
+            // Reports read the category scores, so make sure they agree with the assessment boxes first.
+            if (course != null) CourseService.EnsureGradeIntegrity(db, course);
+            return course;
         }
 
         private static List<User> EnrolledStudents(MongoDbContext db, Course course)
