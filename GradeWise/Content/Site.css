@@ -7642,7 +7642,7 @@ button.gw-legend-btn:focus-visible { box-shadow: 3px 3px 0 var(--gw-ink); backgr
 .gw-fcourse.gw-sg-course.gw-student-grades > .gw-sg-scores .gw-sr-chip-w { font-size: 0.72rem; }
 .gw-fcourse.gw-sg-course.gw-student-grades > .gw-sg-scores .gw-sr-chip:hover { background: var(--gw-head); }
 .gw-fcourse.gw-sg-course.gw-student-grades > .gw-sg-scores .gw-sr-chip[aria-pressed="true"],
-.gw-fcourse.gw-sg-course.gw-student-grades > .gw-sg-scores .gw-sr-chip[aria-pressed="true"]:hover { background: var(--gw-lime); }
+.gw-fcourse.gw-sg-course.gw-student-grades > .gw-sg-scores .gw-sr-chip[aria-pressed="true"]:hover { background: var(--sr-tone); }
 
 .gw-fcourse.gw-sg-course.gw-student-grades > .gw-sg-scores .gw-sr-table tbody td { padding: 12px 10px; font-size: 1rem; }
 .gw-fcourse.gw-sg-course.gw-student-grades > .gw-sg-scores .gw-sr-table thead tr:not(.gw-sr-grouprow) th { padding: 12px 10px; font-size: 0.95rem; }
@@ -7658,8 +7658,8 @@ button.gw-legend-btn:focus-visible { box-shadow: 3px 3px 0 var(--gw-ink); backgr
 .gw-fcourse.gw-sg-course.gw-student-grades > .gw-sg-scores .gw-sr-group-name { font-size: 0.92rem; font-weight: 700; }
 .gw-fcourse.gw-sg-course.gw-student-grades > .gw-sg-scores .gw-sr-group-w { font-size: 0.7rem; }
 
-.gw-fcourse.gw-sg-course.gw-student-grades > .gw-sg-scores .gw-sr-table thead th.gw-sr-cat.is-open { background: var(--gw-lime); }
-.gw-fcourse.gw-sg-course.gw-student-grades > .gw-sg-scores .gw-sr-table tbody td.gw-sr-cat.is-open { background: var(--gw-lime-pale); }
+.gw-fcourse.gw-sg-course.gw-student-grades > .gw-sg-scores .gw-sr-table thead th.gw-sr-cat.is-open { background: var(--sr-tone); }
+.gw-fcourse.gw-sg-course.gw-student-grades > .gw-sg-scores .gw-sr-table tbody td.gw-sr-cat.is-open { background: var(--sr-pale); }
 .gw-fcourse.gw-sg-course.gw-student-grades > .gw-sg-scores .gw-sr-catname { font-size: 1.05rem; }
 .gw-fcourse.gw-sg-course.gw-student-grades > .gw-sg-scores .gw-sr-table th.gw-sr-cat:not(.is-open) .gw-sr-catname { font-size: 0.92rem; }
 .gw-fcourse.gw-sg-course.gw-student-grades > .gw-sg-scores .gw-sr-catsub { font-size: 0.68rem; }
@@ -8237,16 +8237,38 @@ button.gw-legend-btn:focus-visible { box-shadow: 3px 3px 0 var(--gw-ink); backgr
 }
 .gw-fcourse:not(.gw-student-grades) > .gw-sr-panel .gw-sr-chip[aria-pressed="true"] { box-shadow: none; transform: none; }
 
-/* group row: small muted labels */
-.gw-fcourse:not(.gw-student-grades) > .gw-sr-panel .gw-sr-table thead .gw-sr-grouprow th,
+/* group row: same grey cells and bold text as the student table (Exam stacks its name over its weight) */
+.gw-fcourse:not(.gw-student-grades) > .gw-sr-panel .gw-sr-table thead .gw-sr-grouprow th:not(.gw-sr-groupblank),
 .gw-fcourse:not(.gw-student-grades) > .gw-sr-panel .gw-sr-table thead th.gw-sr-group-cs,
 .gw-fcourse:not(.gw-student-grades) > .gw-sr-panel .gw-sr-table thead th.gw-sr-group-ex {
-    background: var(--gw-paper);
-    color: var(--gw-muted);
-    border-bottom: 1px solid var(--gw-line);
+    background: var(--gw-head);
+    color: var(--gw-ink);
+    padding: 8px 10px;
 }
-.gw-fcourse:not(.gw-student-grades) > .gw-sr-panel .gw-sr-group-name { font-weight: 400; display: inline; }
-.gw-fcourse:not(.gw-student-grades) > .gw-sr-panel .gw-sr-group-w { display: inline; margin-left: 6px; font-size: 0.7rem; }
+.gw-fcourse:not(.gw-student-grades) > .gw-sr-panel .gw-sr-group-name { display: block; font-size: 0.92rem; font-weight: 700; }
+.gw-fcourse:not(.gw-student-grades) > .gw-sr-panel .gw-sr-group-w { display: block; margin: 0; font-size: 0.7rem; }
+
+/* spacing: same room as the student table */
+.gw-fcourse:not(.gw-student-grades) > .gw-sr-panel .gw-sr-bar { flex-wrap: wrap; gap: 10px 18px; padding: 8px 22px 20px; overflow: visible; }
+.gw-fcourse:not(.gw-student-grades) > .gw-sr-panel .gw-sr-bar-label { font-size: 0.72rem; }
+.gw-fcourse:not(.gw-student-grades) > .gw-sr-panel .gw-sr-chipgroup { flex-wrap: wrap; gap: 8px 12px; }
+.gw-fcourse:not(.gw-student-grades) > .gw-sr-panel .gw-sr-chipgroup + .gw-sr-chipgroup { padding-left: 18px; }
+.gw-fcourse:not(.gw-student-grades) > .gw-sr-panel .gw-sr-chips { flex-wrap: wrap; gap: 8px; }
+.gw-fcourse:not(.gw-student-grades) > .gw-sr-panel .gw-sr-chip { padding: 6px 12px; font-size: 0.95rem; }
+.gw-fcourse:not(.gw-student-grades) > .gw-sr-panel .gw-sr-table .gw-sr-student { width: 215px; }
+.gw-fcourse:not(.gw-student-grades) > .gw-sr-panel .gw-sr-table .gw-sr-fin { width: 90px; }
+.gw-fcourse:not(.gw-student-grades) > .gw-sr-panel .gw-sr-table .gw-sr-eq { width: 68px; }
+.gw-fcourse:not(.gw-student-grades) > .gw-sr-panel .gw-sr-table col.gw-sr-cat:not(.is-open) { width: 104px; }
+.gw-fcourse:not(.gw-student-grades) > .gw-sr-panel .gw-sr-table thead tr:not(.gw-sr-grouprow) th { padding: 12px 10px; font-size: 0.95rem; }
+.gw-fcourse:not(.gw-student-grades) > .gw-sr-panel .gw-sr-table th.gw-sr-cat:not(.is-open) { padding-left: 4px; padding-right: 4px; }
+.gw-fcourse:not(.gw-student-grades) > .gw-sr-panel .gw-sr-catname { font-size: 1.05rem; }
+.gw-fcourse:not(.gw-student-grades) > .gw-sr-panel .gw-sr-table th.gw-sr-cat:not(.is-open) .gw-sr-catname { font-size: 0.92rem; }
+.gw-fcourse:not(.gw-student-grades) > .gw-sr-panel .gw-sr-catsub { font-size: 0.68rem; }
+.gw-fcourse:not(.gw-student-grades) > .gw-sr-panel .gw-sr-grid { gap: clamp(3px, calc(8px - 0.5px * var(--sr-n)), 6px); }
+.gw-fcourse:not(.gw-student-grades) > .gw-sr-panel .gw-sr-grid-head .gw-sr-gi { min-height: 34px; font-size: 0.85rem; }
+.gw-fcourse:not(.gw-student-grades) > .gw-sr-panel .gw-sr-grid-head .gw-sr-gi-calc { font-size: 0.65rem; }
+.gw-fcourse:not(.gw-student-grades) > .gw-sr-panel .gw-sr-name { font-size: 1rem; }
+.gw-fcourse:not(.gw-student-grades) > .gw-sr-panel .gw-sr-id { font-size: 0.85rem; }
 
 /* closed categories: white with a colour stripe; the open one is lime */
 .gw-fcourse:not(.gw-student-grades) > .gw-sr-panel .gw-sr-table thead th.gw-sr-cat:not(.is-open) {
@@ -8254,10 +8276,10 @@ button.gw-legend-btn:focus-visible { box-shadow: 3px 3px 0 var(--gw-ink); backgr
     border-top: 5px solid var(--sr-tone);
 }
 .gw-fcourse:not(.gw-student-grades) > .gw-sr-panel .gw-sr-table thead th.gw-sr-cat.is-open {
-    background: var(--gw-lime);
+    background: var(--sr-tone);
     border-top: 5px solid var(--gw-ink);
 }
-.gw-fcourse:not(.gw-student-grades) > .gw-sr-panel .gw-sr-table tbody td.gw-sr-cat.is-open { background: var(--gw-lime-pale); }
+.gw-fcourse:not(.gw-student-grades) > .gw-sr-panel .gw-sr-table tbody td.gw-sr-cat.is-open { background: var(--sr-pale); }
 .gw-fcourse:not(.gw-student-grades) > .gw-sr-panel .gw-sr-catgroup { display: none; }
 
 /* highest possible score: a quiet reference line */
@@ -8271,12 +8293,13 @@ button.gw-legend-btn:focus-visible { box-shadow: 3px 3px 0 var(--gw-ink); backgr
 .gw-fcourse:not(.gw-student-grades) > .gw-sr-panel .gw-sr-hps strong { font-weight: 400; }
 
 /* more room in the student rows */
-.gw-fcourse:not(.gw-student-grades) > .gw-sr-panel .gw-sr-table tbody tr:not(.gw-sr-hps) td { padding-top: 14px; padding-bottom: 14px; }
+.gw-fcourse:not(.gw-student-grades) > .gw-sr-panel .gw-sr-table tbody td { padding: 12px 10px; font-size: 1rem; }
+.gw-fcourse:not(.gw-student-grades) > .gw-sr-panel .gw-sr-table tbody tr:not(.gw-sr-hps) td { padding-top: 12px; padding-bottom: 12px; }
 
 /* save bar and legend: plain, one muted line */
 .gw-fcourse:not(.gw-student-grades) > .gw-sr-panel .gw-sr-savebar { background: var(--gw-paper); }
-.gw-fcourse:not(.gw-student-grades) > .gw-sr-panel .gw-sr-legend { border-top: 1px solid var(--gw-line); padding-top: 12px; padding-bottom: 14px; }
-.gw-fcourse:not(.gw-student-grades) > .gw-sr-panel .gw-sr-legend-list { gap: 8px 28px; }
+.gw-fcourse:not(.gw-student-grades) > .gw-sr-panel .gw-sr-legend { border-top: 1px solid var(--gw-line); padding: 16px 22px 18px; }
+.gw-fcourse:not(.gw-student-grades) > .gw-sr-panel .gw-sr-legend-list { gap: 12px 28px; }
 .gw-fcourse:not(.gw-student-grades) > .gw-sr-panel .gw-sr-legend-list > div { flex-direction: row; align-items: baseline; gap: 8px; }
-.gw-fcourse:not(.gw-student-grades) > .gw-sr-panel .gw-sr-legend-list dt { background: none; border: 0; padding: 0; color: var(--gw-ink); font-weight: 700; }
-.gw-fcourse:not(.gw-student-grades) > .gw-sr-panel .gw-sr-legend-list dd { color: var(--gw-muted); font-size: 0.85rem; }
+.gw-fcourse:not(.gw-student-grades) > .gw-sr-panel .gw-sr-legend-list dt { font-size: 0.75rem; background: none; border: 0; padding: 0; color: var(--gw-ink); font-weight: 700; }
+.gw-fcourse:not(.gw-student-grades) > .gw-sr-panel .gw-sr-legend-list dd { color: var(--gw-muted); font-size: 0.9rem; }
