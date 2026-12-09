@@ -187,6 +187,10 @@ else if (!Model.PeriodsOk)
         <img src="@Url.Content("~/Content/img/icons/download.svg")" alt="" width="24" height="24" />
         <span>Export CSV</span>
     </a>
+    <button type="button" class="gw-iconbtn gw-iconbtn-text gw-tone-blue" data-modal-open="gw-gradescale-modal" aria-haspopup="dialog" title="Grade scale">
+        <img src="@Url.Content("~/Content/img/icons/list.svg")" alt="" width="24" height="24" />
+        <span>Grade scale</span>
+    </button>
     <button type="button" class="gw-iconbtn gw-iconbtn-text gw-tone-orange" data-modal-open="gw-editcourse-modal" aria-haspopup="dialog" title="Edit course">
         <img src="@Url.Content("~/Content/img/icons/edit.svg")" alt="" width="24" height="24" />
         <span>Edit course</span>
@@ -196,7 +200,6 @@ else if (!Model.PeriodsOk)
 <section class="gw-panel gw-sr-panel">
     <div class="gw-panel-head">
         <h2 class="gw-panel-title">Score entry</h2>
-        <button type="button" class="gw-btn gw-btn-small gw-btn-outline" data-modal-open="gw-gradescale-modal" aria-haspopup="dialog" title="Show the grade scale">Grade scale</button>
     </div>
 
     @if (Model.Categories.Count == 0)

@@ -36,6 +36,7 @@
         <div class="gw-form-buttons">
             @Html.ActionLink("What-If simulator", "WhatIf", "Student", new { id = Model.SelectedId }, new { @class = "gw-btn gw-btn-small" })
             @Html.ActionLink("Printable summary", "Summary", "Student", new { id = Model.SelectedId }, new { @class = "gw-btn gw-btn-small gw-btn-outline" })
+            <button type="button" class="gw-btn gw-btn-small gw-btn-outline" data-modal-open="gw-gradescale-modal" aria-haspopup="dialog">Grade scale</button>
             @Html.ActionLink("All courses", "Index", "Student", null, new { @class = "gw-btn gw-btn-small gw-btn-outline" })
         </div>
     </div>

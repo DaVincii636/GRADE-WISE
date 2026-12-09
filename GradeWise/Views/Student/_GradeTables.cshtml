@@ -46,19 +46,8 @@
 <section class="gw-panel gw-sr-panel gw-sg-scores">
     <div class="gw-panel-head">
         <h2 class="gw-panel-title">Your scores</h2>
-        <span class="gw-fc-chip gw-fc-chip-term">@Model.Code &middot; @Model.ScopeLabel</span>
-        @if (!print)
-        {
-            <button type="button" class="gw-btn gw-btn-small gw-btn-outline gw-gs-open" data-modal-open="gw-gradescale-modal" aria-haspopup="dialog" title="Show the grade scale">Grade scale</button>
-        }
     </div>
 
-    @if (!print)
-    {
-        <div class="gw-panel-body gw-fp-note">
-            <p>Each term: <strong>Class Standing 60%</strong> + <strong>Exam 40%</strong> = <strong>100%</strong>. Final grade = &frac12; Midterm + &frac12; Final Term.</p>
-        </div>
-    }
 
     @if (Model.Terms.Count == 0 || tabs.Count == 0)
     {
@@ -115,13 +104,12 @@
                             @foreach (var block in groupBlocks)
                             {
                                 <div class="gw-sr-chipgroup gw-sr-chipgroup-@block.Key" role="group" aria-label="@block.Name categories">
-                                    <span class="gw-sr-chipgroup-name">@block.Name <span class="gw-sr-chip-w">@GradeCalculator.Format(block.Items.Sum(i => i.Weight))%</span></span>
                                     <div class="gw-sr-chips">
                                         @foreach (var x in block.Items)
                                         {
                                             var p = term.Categories.IndexOf(x);
                                             <button type="button" class="gw-sr-chip gw-sr-chip-@tones[p % tones.Length]" data-sr-cat="@p" aria-pressed="@(p == 0 ? "true" : "false")">
-                                                @x.Name <span class="gw-sr-chip-w">@GradeCalculator.Format(x.Weight)%</span>
+                                                @x.Name
                                             </button>
                                         }
                                     </div>
@@ -266,9 +254,9 @@
 
                     <div class="gw-panel-body gw-sr-legend">
                         <dl class="gw-sr-legend-list">
-                            <div><dt>Total</dt><dd>Sum of scores entered.</dd></div>
-                            <div><dt>PS</dt><dd>Total &divide; highest possible &times; 100. Weights apply to PS.</dd></div>
-                            <div><dt>Earned</dt><dd>Points out of 100. Ungraded work counts as 0.</dd></div>
+                            <div><dt>Total</dt><dd>Sum of scores.</dd></div>
+                            <div><dt>PS</dt><dd>Percent of the highest possible.</dd></div>
+                            <div><dt>Earned</dt><dd>Points out of 100.</dd></div>
                         </dl>
                     </div>
                 }
