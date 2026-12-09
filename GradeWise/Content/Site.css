@@ -8625,14 +8625,67 @@ button.gw-legend-btn:focus-visible { box-shadow: 3px 3px 0 var(--gw-ink); backgr
 
 /* categories the student has no score in yet */
 .gw-cmp-ungraded {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px 10px;
+    padding: 14px 20px 14px 24px;
     border-bottom: var(--gw-outline);
     background: var(--gw-fc-orange-pale);
     border-left: 8px solid var(--gw-fc-orange);
 }
-.gw-cmp-ungraded .gw-fc-chip { background: var(--gw-paper); color: var(--gw-ink); border-color: var(--gw-ink); }
+.gw-cmp-ungraded-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    margin-bottom: 8px;
+}
+.gw-cmp-ungraded-row .gw-cmp-ungraded-list { margin: 0; }
+.gw-cmp-ungraded-title {
+    margin: 0;
+    font-weight: 700;
+    font-size: 1rem;
+}
+.gw-cmp-ungraded-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 0 10px;
+    padding: 0;
+    list-style: none;
+}
+.gw-cmp-ungraded-list li {
+    display: inline-flex;
+    align-items: stretch;
+    border: 1.5px solid var(--gw-ink);
+    background: var(--gw-paper);
+    font-size: 0.92rem;
+}
+.gw-cmp-ungraded-name {
+    padding: 3px 10px;
+    font-weight: 700;
+}
+.gw-cmp-ungraded-avg {
+    padding: 3px 10px;
+    border-left: 1.5px solid var(--gw-ink);
+    background: var(--gw-fc-lav);
+}
+.gw-cmp-ungraded-avg-none {
+    background: var(--gw-head);
+    color: var(--gw-muted);
+}
+.gw-cmp-ungraded-note {
+    margin: 0;
+    color: var(--gw-muted);
+    font-size: 0.88rem;
+}
 .gw-cmp-row-ungraded td { background: var(--gw-fc-orange-pale); }
 .gw-cmp-row-ungraded .gw-fc-chip { background: var(--gw-paper); color: var(--gw-ink); border-color: var(--gw-ink); }
+
+.gw-cmp-class-only { font-weight: 700; }
+
+/* white icon on the solid black buttons of the printable summary toolbar */
+.gw-summary-toolbar .gw-btn:not(.gw-btn-outline) > img {
+    filter: invert(1);
+}
+.gw-summary-toolbar .gw-btn:not(.gw-btn-outline):hover > img,
+.gw-summary-toolbar .gw-btn:not(.gw-btn-outline):focus-visible > img {
+    filter: none;
+}

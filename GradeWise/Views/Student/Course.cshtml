@@ -139,12 +139,26 @@ else if (!Model.WeightsOk)
     @if (ungraded.Count > 0)
     {
         <div class="gw-panel-body gw-cmp-ungraded" role="status">
-            <strong>@ungraded.Count @(ungraded.Count == 1 ? "category is" : "categories are") not graded yet:</strong>
-            @foreach (var u in ungraded)
-            {
-                <span class="gw-fc-chip gw-fc-avg-none">@u.Name@(showPeriod ? " (" + u.Period + ")" : "")</span>
-            }
-            <span class="gw-muted">Your total so far counts these as 0, so your grade can still change.</span>
+            <div class="gw-cmp-ungraded-row">
+            <p class="gw-cmp-ungraded-title">@ungraded.Count @(ungraded.Count == 1 ? "category" : "categories") not graded yet:</p>
+            <ul class="gw-cmp-ungraded-list">
+                @foreach (var u in ungraded)
+                {
+                    <li>
+                        <span class="gw-cmp-ungraded-name">@u.Name@(showPeriod ? " (" + u.Period + ")" : "")</span>
+                        @if (u.Class.HasValue)
+                        {
+                            <span class="gw-cmp-ungraded-avg">Class average <strong>@GradeCalculator.Format(u.Class)</strong></span>
+                        }
+                        else
+                        {
+                            <span class="gw-cmp-ungraded-avg gw-cmp-ungraded-avg-none">No class average yet</span>
+                        }
+                    </li>
+                }
+            </ul>
+            </div>
+            <p class="gw-cmp-ungraded-note">Counted as 0 in your total for now, so your grade can still change.</p>
         </div>
     }
 
@@ -180,6 +194,17 @@ else if (!Model.WeightsOk)
             </div>
         }
 
+    }
+    else
+    {
+        <div class="gw-panel-body">
+            <p class="gw-muted gw-benchmark-text">
+                Shown once @Model.MinClassSize or more students have scores, to keep grades private.
+            </p>
+        </div>
+    }
+    @if (hasClass || catRows.Any(x => x.Class.HasValue))
+    {
         if (catRows.Count > 0)
         {
             <div class="gw-table-wrap gw-cmp-cats">
@@ -204,7 +229,7 @@ else if (!Model.WeightsOk)
                                     @if (cr.Own.HasValue) { @GradeCalculator.Format(cr.Own) }
                                     else { <span class="gw-fc-chip gw-fc-avg-none">Not graded yet</span> }
                                 </td>
-                                <td class="gw-num">@(cr.Class.HasValue ? GradeCalculator.Format(cr.Class) : "\u2014")</td>
+                                <td class="gw-num">@if (cr.Class.HasValue) { <span class="@(cr.Own.HasValue ? "" : "gw-cmp-class-only")" title="@(cr.Own.HasValue ? "" : "Class average, based on students who have been graded")">@GradeCalculator.Format(cr.Class)</span> } else { <span>&mdash;</span> }</td>
                                 <td class="gw-num"><span class="gw-cmp-chip gw-cmp-chip-@ctone"><span class="gw-sr-only">@(ctone == "up" ? "Above " : ctone == "down" ? "Below " : "")</span>@(cdiff.HasValue ? (cdiff.Value > 0 ? "+" : "") + GradeCalculator.Format(cdiff) : "\u2014")</span></td>
                             </tr>
                         }
@@ -214,14 +239,6 @@ else if (!Model.WeightsOk)
         }
 
         <div class="gw-panel-body gw-cmp-foot">Only averages are shown, never other students' scores.</div>
-    }
-    else
-    {
-        <div class="gw-panel-body">
-            <p class="gw-muted gw-benchmark-text">
-                Shown once @Model.MinClassSize or more students have scores, to keep grades private.
-            </p>
-        </div>
     }
 </section>
 </div>

@@ -11,6 +11,8 @@ namespace GradeWise.Services
     public static class StudentService
     {
         public const int MinClassSize = 3;
+        /// <summary>A student who has no score in a category yet is not part of that average, so the other students alone need to reach this many.</summary>
+        public const int MinOtherStudentsForUngraded = 2;
 
         public static StudentDashboardViewModel GetDashboard(string studentId, string requestedCourseId, User student = null)
         {
@@ -347,11 +349,12 @@ namespace GradeWise.Services
 
                     // Anonymous class average of the category's PS, only when enough students have a score.
                     var classScores = everyone
-                        .Select(s => FindScore(s, category.Name))
+                        .Select(s => FindCategoryScore(s, category))
                         .Where(v => v.HasValue)
                         .Select(v => v.Value)
                         .ToList();
-                    if (classScores.Count >= MinClassSize)
+                    var neededForAverage = cell.Percent.HasValue ? MinClassSize : MinOtherStudentsForUngraded;
+                    if (classScores.Count >= neededForAverage)
                     {
                         model.CategoryAverages.Add(new CategoryAverage { Name = category.Name, Period = period, Average = classScores.Average() });
                     }
@@ -371,6 +374,22 @@ namespace GradeWise.Services
         {
             var record = db.Grades.Find(g => g.CourseId == course.Id && g.StudentId == studentId).FirstOrDefault();
             return record == null ? new List<ScoreEntry>() : record.Scores;
+        }
+
+        /// <summary>
+        /// A student's PS in a category. When the category has assessment boxes, the boxes decide (same as the
+        /// student's own table); the stored category score is only the fallback.
+        /// </summary>
+        private static double? FindCategoryScore(IEnumerable<ScoreEntry> scores, GradeCategory category)
+        {
+            var entry = scores.FirstOrDefault(s => string.Equals(s.Category, category.Name, StringComparison.OrdinalIgnoreCase));
+            if (entry == null) return null;
+            if (entry.AssessmentScores != null && entry.AssessmentScores.Any(a => a.Score.HasValue))
+            {
+                var fromBoxes = CourseService.CategoryPercent(entry.AssessmentScores, category);
+                if (fromBoxes.HasValue) return fromBoxes;
+            }
+            return entry.Score;
         }
 
         private static double? FindScore(IEnumerable<ScoreEntry> scores, string category)

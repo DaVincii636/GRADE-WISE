@@ -30,7 +30,7 @@ else
             <p class="gw-page-sub">GRADE-WISE &middot; printed @DateTime.Now.ToString("MMMM d, yyyy", System.Globalization.CultureInfo.InvariantCulture)</p>
         </header>
 
-        <section class="gw-panel gw-summary-facts" aria-labelledby="summary-facts-title" data-print-section="details">
+        <section class="gw-panel gw-summary-facts" aria-labelledby="summary-facts-title">
             <div class="gw-panel-head">
                 <h2 id="summary-facts-title" class="gw-panel-title">Student details</h2>
             </div>
@@ -93,16 +93,12 @@ else
                 <h2 id="gw-print-title" class="gw-panel-title">What to print</h2>
             </div>
             <div class="gw-panel-body gw-modal-body">
-                <p class="gw-muted">Tick the parts you want on the printed copy. The print window opens next.</p>
+                <p class="gw-muted">Student details are always printed. Tick any other parts you want on the copy. The print window opens next.</p>
                 <div class="gw-print-quick">
                     <button type="button" class="gw-btn gw-btn-small gw-btn-outline" id="gw-print-all">Select all</button>
                     <button type="button" class="gw-btn gw-btn-small gw-btn-outline" id="gw-print-none">Clear all</button>
                 </div>
                 <div class="gw-print-options" role="group" aria-label="Parts of the summary">
-                    <label class="gw-print-option">
-                        <input type="checkbox" data-print-key="details" checked />
-                        <span><strong>Student details</strong><span class="gw-muted">Name, course, term and what is shown.</span></span>
-                    </label>
                     <label class="gw-print-option">
                         <input type="checkbox" data-print-key="totals" checked />
                         <span><strong>Grade totals</strong><span class="gw-muted">Earned, equivalent grade and remaining weight.</span></span>
@@ -120,7 +116,6 @@ else
                         <span><strong>Progress history</strong><span class="gw-muted">The chart and the list of changes.</span></span>
                     </label>
                 </div>
-                <p id="gw-print-warn" class="gw-print-warn" role="status" hidden>Pick at least one part to print.</p>
             </div>
             <div class="gw-modal-foot">
                 <button type="button" class="gw-btn gw-btn-outline" data-modal-close>Cancel</button>
@@ -138,7 +133,6 @@ else
 
             var boxes = Array.prototype.slice.call(modal.querySelectorAll("input[data-print-key]"));
             var go = document.getElementById("gw-print-go");
-            var warn = document.getElementById("gw-print-warn");
             var STORE = "gw.print.sections";
 
             function chosen() {
@@ -146,11 +140,7 @@ else
                     .map(function (b) { return b.getAttribute("data-print-key"); });
             }
 
-            function refresh() {
-                var none = chosen().length === 0;
-                go.disabled = none;
-                warn.hidden = !none;
-            }
+            function refresh() { go.disabled = false; }
 
             // Remember what the student picked last time (only a convenience; ignored if storage is blocked).
             try {
@@ -182,7 +172,6 @@ else
 
             go.addEventListener("click", function () {
                 var keys = chosen();
-                if (keys.length === 0) { return; }
                 try { localStorage.setItem(STORE, JSON.stringify(keys)); } catch (e) { }
 
                 apply(keys);
