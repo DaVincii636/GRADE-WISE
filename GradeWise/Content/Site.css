@@ -9050,3 +9050,457 @@ button.gw-legend-btn:focus-visible { box-shadow: 3px 3px 0 var(--gw-ink); backgr
 /* Back to course: icon and text centred in the 42px button */
 .gw-student-whatif .gw-fc-filters .gw-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; line-height: 1; }
 .gw-student-whatif .gw-fc-filters .gw-btn img { display: block; margin: 0; }
+
+/* =====================================================================
+   Grade appeals, student side (Views/Student/Course.cshtml, Scripts/appeal.js)
+   Same paper / ink / lime look as the rest of the student page.
+   ===================================================================== */
+
+/* ---------- the two windows ---------- */
+.gw-ap-card {
+    max-width: 720px;
+}
+
+.gw-ap-form {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    margin: 0;
+}
+
+.gw-ap-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.gw-ap-note {
+    margin: 0 0 12px;
+    font-size: 0.9rem;
+}
+
+.gw-ap-tablewrap {
+    margin: 0;
+}
+
+.gw-ap-table th,
+.gw-ap-table td {
+    vertical-align: middle;
+}
+
+.gw-ap-termrow th {
+    background: var(--gw-lime-pale);
+    font-family: var(--gw-font-pixel);
+    font-size: 0.8rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    text-align: left;
+}
+
+.gw-ap-scorecell {
+    white-space: nowrap;
+}
+
+/* a score you can pick is a button; one you cannot is plain text with the reason beside it */
+.gw-ap-score {
+    display: inline-block;
+    padding: 4px 10px;
+    border: var(--gw-outline);
+    background: var(--gw-paper);
+    color: var(--gw-ink);
+    font-family: inherit;
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+button.gw-ap-score {
+    cursor: pointer;
+    box-shadow: 3px 3px 0 var(--gw-ink);
+    transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.08s ease;
+}
+
+    button.gw-ap-score:hover,
+    button.gw-ap-score:focus-visible {
+        background: var(--gw-lime);
+        transform: translate(1px, 1px);
+        box-shadow: 2px 2px 0 var(--gw-ink);
+        outline: none;
+    }
+
+    button.gw-ap-score:focus-visible {
+        outline: 3px solid var(--gw-ink);
+        outline-offset: 2px;
+    }
+
+.gw-ap-score-off {
+    border-style: dashed;
+    border-color: var(--gw-muted);
+    color: var(--gw-muted);
+    font-weight: 500;
+}
+
+.gw-ap-score-max {
+    font-weight: 400;
+    color: var(--gw-muted);
+    font-size: 0.85em;
+}
+
+.gw-ap-why {
+    margin-left: 8px;
+    background: var(--gw-note);
+}
+
+.gw-ap-why-ended,
+.gw-ap-why-limit {
+    background: var(--gw-head);
+    color: var(--gw-muted);
+}
+
+.gw-ap-why-locked {
+    background: var(--gw-head);
+    color: var(--gw-muted);
+}
+
+/* ---------- the form ---------- */
+.gw-ap-picked {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin: 0 0 16px;
+    border: var(--gw-outline);
+    background: var(--gw-lime-pale);
+}
+
+.gw-ap-picked-item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    padding: 8px 12px;
+}
+
+    .gw-ap-picked-item + .gw-ap-picked-item {
+        border-left: var(--gw-outline);
+    }
+
+    .gw-ap-picked-item strong {
+        overflow-wrap: anywhere;
+    }
+
+.gw-ap-picked-label {
+    color: var(--gw-muted);
+    font-size: 0.8rem;
+}
+
+.gw-ap-form .gw-field + .gw-field {
+    margin-top: 12px;
+}
+
+.gw-ap-form .gw-field textarea {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    padding: 10px 14px;
+    border: 0;
+    border-radius: 0;
+    background: var(--gw-paper);
+    color: var(--gw-ink);
+    font-family: inherit;
+    font-size: 1rem;
+    resize: vertical;
+}
+
+    .gw-ap-form .gw-field textarea:focus {
+        outline: 3px solid var(--gw-ink);
+        outline-offset: -3px;
+        box-shadow: inset 0 0 0 7px var(--gw-lime);
+    }
+
+.gw-ap-form .gw-field .gw-input-bad {
+    background: var(--gw-red-pale);
+}
+
+.gw-ap-form .gw-field-hint {
+    border-top: 1.5px dashed var(--gw-line);
+    font-size: 0.85rem;
+}
+
+/* ---------- pictures ---------- */
+.gw-ap-pics {
+    margin-top: 16px;
+}
+
+.gw-ap-pics-title {
+    margin: 0 0 8px;
+    font-weight: 700;
+}
+
+.gw-ap-thumbs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+    .gw-ap-thumbs:empty {
+        display: none;
+    }
+
+.gw-ap-thumb {
+    position: relative;
+    display: block;
+    width: 104px;
+    border: var(--gw-outline);
+    background: var(--gw-paper);
+    color: var(--gw-ink);
+    box-shadow: 3px 3px 0 var(--gw-ink);
+}
+
+    .gw-ap-thumb img {
+        display: block;
+        width: 100%;
+        height: 78px;
+        object-fit: cover;
+        background: var(--gw-head);
+    }
+
+.gw-ap-thumb-name {
+    display: block;
+    padding: 3px 6px;
+    overflow: hidden;
+    border-top: var(--gw-outline);
+    font-size: 0.72rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.gw-ap-thumb-remove {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: var(--gw-outline);
+    background: var(--gw-paper);
+    color: var(--gw-ink);
+    font-size: 1.1rem;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+}
+
+    .gw-ap-thumb-remove:hover,
+    .gw-ap-thumb-remove:focus-visible {
+        background: var(--gw-orange);
+    }
+
+.gw-ap-addpic {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 10px 0 0;
+    padding: 12px 14px;
+    border: 1.5px dashed var(--gw-ink);
+    background: var(--gw-paper);
+    cursor: pointer;
+}
+
+    .gw-ap-addpic[hidden] {
+        display: none;
+    }
+
+    .gw-ap-addpic:hover,
+    .gw-ap-addpic:focus-within {
+        background: var(--gw-lime-pale);
+    }
+
+.gw-ap-addpic-text {
+    font-weight: 700;
+}
+
+.gw-ap-addpic input[type="file"] {
+    max-width: 100%;
+    font-family: inherit;
+    font-size: 0.9rem;
+}
+
+.gw-ap-pics .gw-field-hint {
+    padding: 6px 0 0;
+    border: 0;
+}
+
+.gw-ap-foot {
+    justify-content: space-between;
+    gap: 10px;
+}
+
+/* ---------- My appeals ---------- */
+.gw-ap-panel {
+    margin-top: 24px;
+}
+
+.gw-ap-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.gw-ap-item {
+    padding: 14px 18px;
+    border-left: 8px solid var(--gw-note);
+}
+
+    .gw-ap-item + .gw-ap-item {
+        border-top: 1.5px dashed var(--gw-ink);
+    }
+
+.gw-ap-item-approved {
+    border-left-color: var(--gw-lime);
+}
+
+.gw-ap-item-rejected {
+    border-left-color: var(--gw-orange);
+}
+
+.gw-ap-item-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.gw-ap-item-title {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.gw-ap-item-meta,
+.gw-ap-item-scores,
+.gw-ap-reply {
+    margin: 6px 0 0;
+    overflow-wrap: anywhere;
+}
+
+.gw-ap-item-meta {
+    color: var(--gw-muted);
+    font-size: 0.9rem;
+}
+
+.gw-ap-final {
+    display: inline-block;
+    margin-left: 10px;
+    padding: 1px 8px;
+    border: var(--gw-outline);
+    background: var(--gw-lime);
+}
+
+.gw-ap-reply {
+    padding: 8px 12px;
+    border: 1.5px dashed var(--gw-ink);
+    background: var(--gw-paper);
+}
+
+p.gw-ap-reply.gw-muted {
+    border: 0;
+    padding: 0;
+}
+
+.gw-ap-reply-label {
+    display: block;
+    margin-bottom: 2px;
+    color: var(--gw-muted);
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+
+.gw-ap-status-pending {
+    background: var(--gw-note);
+}
+
+.gw-ap-status-approved {
+    background: var(--gw-lime);
+}
+
+.gw-ap-status-rejected {
+    background: #fdeadd;
+}
+
+.gw-ap-thumbs-static {
+    margin-top: 10px;
+}
+
+    .gw-ap-thumbs-static .gw-ap-thumb {
+        width: 72px;
+        box-shadow: 2px 2px 0 var(--gw-ink);
+    }
+
+        .gw-ap-thumbs-static .gw-ap-thumb img {
+            height: 54px;
+        }
+
+/* ---------- phones ---------- */
+@media (max-width: 640px) {
+    .gw-ap-card {
+        max-height: calc(100vh - 24px);
+    }
+
+    .gw-ap-picked {
+        grid-template-columns: 1fr;
+    }
+
+    .gw-ap-picked-item + .gw-ap-picked-item {
+        border-left: 0;
+        border-top: var(--gw-outline);
+    }
+
+    .gw-ap-form .gw-field {
+        grid-template-columns: 1fr;
+    }
+
+        .gw-ap-form .gw-field label {
+            border-right: 0;
+            border-bottom: var(--gw-outline);
+        }
+
+    .gw-ap-table th,
+    .gw-ap-table td {
+        padding: 8px 8px;
+    }
+
+    .gw-ap-scorecell {
+        white-space: normal;
+    }
+
+    .gw-ap-why {
+        display: inline-block;
+        margin: 4px 0 0;
+    }
+
+    .gw-ap-thumb {
+        width: 88px;
+    }
+
+        .gw-ap-thumb img {
+            height: 66px;
+        }
+
+    .gw-ap-foot {
+        flex-wrap: wrap;
+    }
+
+        .gw-ap-foot .gw-btn {
+            flex: 1 1 140px;
+        }
+
+    .gw-ap-item {
+        padding: 12px 12px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    button.gw-ap-score {
+        transition: none;
+    }
+}

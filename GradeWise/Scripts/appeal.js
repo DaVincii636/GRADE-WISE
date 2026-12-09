@@ -1,0 +1,371 @@
+/// <reference path="gw-globals.d.ts" />
+/*
+ * GradeWise grade appeal, student side (Views/Student/Course.cshtml).
+ *
+ *   1. A click on a score in the "Appeal a grade" window (data-appeal-pick) opens the form.
+ *   2. The picture box shows one file input. A picked picture becomes a thumbnail (with a remove button)
+ *      and the input is ready for the next one, up to the limit.
+ *   3. The fields are checked here for a quick message; the server checks everything again.
+ *   4. "Submit appeal" posts the form (with the pictures) and the page reloads to show the appeal under My appeals.
+ *
+ * The page works without this script only as far as reading; sending needs it. ASCII only in this file.
+ */
+(function (root) {
+    "use strict";
+
+    var doc = root.document;
+    var form = doc.getElementById("gw-appeal-form");
+    var pickModal = doc.getElementById("gw-appeal-pick-modal");
+    var formModal = doc.getElementById("gw-appeal-form-modal");
+    if (!form || !pickModal || !formModal) return;
+
+    var SENT_KEY = "gw.appeal.sent";
+    var MAX_PICTURES = parseInt(form.getAttribute("data-max-pictures"), 10) || 10;
+    var MAX_MB = parseInt(form.getAttribute("data-max-mb"), 10) || 5;
+    var MAX_BYTES = MAX_MB * 1024 * 1024;
+    var MAX_TITLE = parseInt(form.getAttribute("data-max-title"), 10) || 100;
+    var MAX_TEXT = parseInt(form.getAttribute("data-max-explanation"), 10) || 1000;
+    var MAX_TOTAL = MAX_PICTURES * MAX_BYTES;
+
+    var errorBox = doc.getElementById("gw-ap-errors");
+    var titleInput = doc.getElementById("gw-ap-title-input");
+    var textInput = doc.getElementById("gw-ap-explanation");
+    var claimedInput = doc.getElementById("gw-ap-claimed");
+    var counter = doc.getElementById("gw-ap-count");
+    var thumbs = doc.getElementById("gw-ap-thumbs");
+    var addLabel = doc.getElementById("gw-ap-addpic");
+    var fileInput = doc.getElementById("gw-ap-file");
+    var picHint = doc.getElementById("gw-ap-pichint");
+    var submitButton = doc.getElementById("gw-ap-submit");
+    var backButton = doc.getElementById("gw-ap-back");
+
+    /** The picked score: { score, max }. */
+    var picked = null;
+    /** The pictures chosen so far: [{ file, url }]. */
+    var items = [];
+    var sending = false;
+
+    // ---------- small helpers ----------
+
+    function showNumber(n) {
+        return String(Math.round(n * 100) / 100);
+    }
+
+    function openModal(el, focusEl) {
+        if (root.GW && root.GW.modal) root.GW.modal.open(el, focusEl ? { focus: focusEl } : undefined);
+        else el.hidden = false;
+    }
+
+    function closeModal(el) {
+        if (root.GW && root.GW.modal) root.GW.modal.close(el);
+        else el.hidden = true;
+    }
+
+    function isAllowedName(name) {
+        return /\.(jpe?g|png)$/i.test(name || "");
+    }
+
+    function sizeText(bytes) {
+        return bytes >= 1048576 ? (Math.round(bytes / 104857.6) / 10) + " MB" : Math.max(1, Math.round(bytes / 1024)) + " KB";
+    }
+
+    // ---------- messages ----------
+
+    function clearMarks() {
+        var bad = form.querySelectorAll(".gw-input-bad");
+        for (var i = 0; i < bad.length; i++) bad[i].classList.remove("gw-input-bad");
+    }
+
+    function showErrors(list, focusFirst) {
+        if (!errorBox) return;
+        errorBox.textContent = "";
+        if (!list || list.length === 0) {
+            errorBox.hidden = true;
+            return;
+        }
+        if (list.length === 1) {
+            errorBox.textContent = list[0];
+        } else {
+            var intro = doc.createElement("strong");
+            intro.textContent = "Please fix these:";
+            var ul = doc.createElement("ul");
+            ul.className = "gw-error-list";
+            for (var i = 0; i < list.length; i++) {
+                var li = doc.createElement("li");
+                li.textContent = list[i];
+                ul.appendChild(li);
+            }
+            errorBox.appendChild(intro);
+            errorBox.appendChild(ul);
+        }
+        errorBox.hidden = false;
+        if (focusFirst) {
+            errorBox.scrollIntoView({ block: "nearest" });
+            errorBox.focus();
+        }
+    }
+
+    // ---------- pictures ----------
+
+    function releaseUrls() {
+        for (var i = 0; i < items.length; i++) {
+            if (items[i].url) root.URL.revokeObjectURL(items[i].url);
+        }
+    }
+
+    function renderPictures() {
+        thumbs.textContent = "";
+        for (var i = 0; i < items.length; i++) {
+            (function (index) {
+                var item = items[index];
+                var box = doc.createElement("div");
+                box.className = "gw-ap-thumb";
+
+                var img = doc.createElement("img");
+                img.src = item.url;
+                img.alt = "Picture " + (index + 1) + ": " + item.file.name;
+                box.appendChild(img);
+
+                var remove = doc.createElement("button");
+                remove.type = "button";
+                remove.className = "gw-ap-thumb-remove";
+                remove.setAttribute("aria-label", "Remove picture " + (index + 1));
+                remove.title = "Remove picture";
+                remove.textContent = "\u00d7";
+                remove.addEventListener("click", function () {
+                    root.URL.revokeObjectURL(item.url);
+                    items.splice(index, 1);
+                    renderPictures();
+                });
+                box.appendChild(remove);
+
+                var cap = doc.createElement("span");
+                cap.className = "gw-ap-thumb-name";
+                cap.textContent = item.file.name;
+                cap.title = item.file.name + " (" + sizeText(item.file.size) + ")";
+                box.appendChild(cap);
+
+                thumbs.appendChild(box);
+            })(i);
+        }
+
+        addLabel.hidden = items.length >= MAX_PICTURES;
+        picHint.textContent = items.length + " of " + MAX_PICTURES + " pictures" + (items.length === 0 ? " (at least 1 is needed)" : "");
+    }
+
+    function addPicture(file) {
+        if (!file) return null;
+
+        if (!isAllowedName(file.name) || (file.type && file.type !== "image/jpeg" && file.type !== "image/png")) {
+            return file.name + " is not a JPG or PNG picture.";
+        }
+        if (file.size <= 0) return file.name + " is empty.";
+        if (file.size > MAX_BYTES) return file.name + " is larger than " + MAX_MB + " MB (" + sizeText(file.size) + ").";
+        if (items.length >= MAX_PICTURES) return "You can attach up to " + MAX_PICTURES + " pictures.";
+
+        for (var i = 0; i < items.length; i++) {
+            var other = items[i].file;
+            if (other.name === file.name && other.size === file.size && other.lastModified === file.lastModified) {
+                return file.name + " is already attached.";
+            }
+        }
+
+        items.push({ file: file, url: root.URL.createObjectURL(file) });
+        return null;
+    }
+
+    fileInput.addEventListener("change", function () {
+        var problems = [];
+        var chosen = fileInput.files ? Array.prototype.slice.call(fileInput.files) : [];
+        for (var i = 0; i < chosen.length; i++) {
+            var problem = addPicture(chosen[i]);
+            if (problem) problems.push(problem);
+        }
+        fileInput.value = "";
+        renderPictures();
+        showErrors(problems, false);
+    });
+
+    // ---------- open the form from the score picker ----------
+
+    function resetForm() {
+        releaseUrls();
+        items = [];
+        form.reset();
+        clearMarks();
+        showErrors([], false);
+        counter.textContent = "0";
+        renderPictures();
+        setSending(false);
+    }
+
+    function setSending(on) {
+        sending = on;
+        submitButton.disabled = on;
+        backButton.disabled = on;
+        submitButton.textContent = on ? "Sending..." : "Submit appeal";
+    }
+
+    pickModal.addEventListener("click", function (event) {
+        var target = event.target;
+        var button = target && target.closest ? target.closest("[data-appeal-pick]") : null;
+        if (!button) return;
+
+        picked = {
+            score: parseFloat(button.getAttribute("data-score")),
+            max: parseFloat(button.getAttribute("data-max"))
+        };
+
+        resetForm();
+        doc.getElementById("gw-ap-category").value = button.getAttribute("data-category") || "";
+        doc.getElementById("gw-ap-assessment").value = button.getAttribute("data-assessment-id") || "";
+        doc.getElementById("gw-ap-show-category").textContent = button.getAttribute("data-category") || "";
+        doc.getElementById("gw-ap-show-assessment").textContent = button.getAttribute("data-assessment-name") || "";
+        doc.getElementById("gw-ap-show-score").textContent = showNumber(picked.score) + " / " + showNumber(picked.max);
+        doc.getElementById("gw-ap-show-max").textContent = showNumber(picked.max);
+
+        closeModal(pickModal);
+        openModal(formModal, titleInput);
+    });
+
+    backButton.addEventListener("click", function () {
+        if (sending) return;
+        closeModal(formModal);
+        openModal(pickModal);
+    });
+
+    formModal.addEventListener("click", function (event) {
+        // The little close buttons and the dark backdrop also forget what was typed.
+        var target = event.target;
+        if (target === formModal || (target && target.closest && target.closest("[data-modal-close]"))) {
+            if (!sending) resetForm();
+        }
+    });
+
+    textInput.addEventListener("input", function () {
+        counter.textContent = String(textInput.value.length);
+    });
+
+    // ---------- check the fields ----------
+
+    function check() {
+        var problems = [];
+        clearMarks();
+
+        var title = titleInput.value.replace(/^\s+|\s+$/g, "");
+        if (title.length === 0) {
+            problems.push("Enter a title.");
+            titleInput.classList.add("gw-input-bad");
+        } else if (title.length > MAX_TITLE) {
+            problems.push("The title must be " + MAX_TITLE + " characters or fewer.");
+            titleInput.classList.add("gw-input-bad");
+        }
+
+        var text = textInput.value.replace(/^\s+|\s+$/g, "");
+        if (text.length === 0) {
+            problems.push("Explain why the score is wrong.");
+            textInput.classList.add("gw-input-bad");
+        } else if (text.length > MAX_TEXT) {
+            problems.push("The explanation must be " + MAX_TEXT + " characters or fewer.");
+            textInput.classList.add("gw-input-bad");
+        }
+
+        var typed = claimedInput.value.replace(/^\s+|\s+$/g, "");
+        var claimed = typed.length > 0 && /^[+-]?(\d+\.?\d*|\.\d+)$/.test(typed) ? parseFloat(typed) : NaN;
+        if (isNaN(claimed)) {
+            problems.push("Enter the score you think is correct, as a number.");
+            claimedInput.classList.add("gw-input-bad");
+        } else if (picked && (claimed < 0 || claimed > picked.max)) {
+            problems.push("The score you claim must be from 0 to " + showNumber(picked.max) + ".");
+            claimedInput.classList.add("gw-input-bad");
+        } else if (picked && Math.abs(claimed - picked.score) < 0.005) {
+            problems.push("The score you claim must be different from the recorded score (" + showNumber(picked.score) + ").");
+            claimedInput.classList.add("gw-input-bad");
+        }
+
+        if (items.length === 0) {
+            problems.push("Attach at least 1 picture as proof.");
+        }
+
+        var total = 0;
+        for (var i = 0; i < items.length; i++) total += items[i].file.size;
+        if (total > MAX_TOTAL) problems.push("The pictures are too large together.");
+
+        return problems;
+    }
+
+    // ---------- send ----------
+
+    form.addEventListener("submit", function (event) {
+        event.preventDefault();
+        if (sending) return;
+
+        var problems = check();
+        if (problems.length > 0) {
+            showErrors(problems, true);
+            return;
+        }
+        showErrors([], false);
+
+        var data = new FormData();
+        var token = form.querySelector('input[name="__RequestVerificationToken"]');
+        if (token) data.append("__RequestVerificationToken", token.value);
+        data.append("courseId", form.elements["courseId"].value);
+        data.append("category", doc.getElementById("gw-ap-category").value);
+        data.append("assessmentId", doc.getElementById("gw-ap-assessment").value);
+        data.append("title", titleInput.value);
+        data.append("explanation", textInput.value);
+        data.append("claimedScore", claimedInput.value);
+        for (var i = 0; i < items.length; i++) data.append("pictures", items[i].file, items[i].file.name);
+
+        setSending(true);
+
+        root.fetch(form.getAttribute("action"), {
+            method: "POST",
+            body: data,
+            credentials: "same-origin",
+            headers: { "X-Requested-With": "XMLHttpRequest" }
+        }).then(function (response) {
+            return response.json().then(function (json) {
+                return { status: response.status, json: json };
+            }, function () {
+                return { status: response.status, json: null };
+            });
+        }).then(function (reply) {
+            if (reply.json && reply.json.ok) {
+                try { root.sessionStorage.setItem(SENT_KEY, reply.json.message || "Your appeal was sent."); } catch (e) { /* no storage: no toast after the reload */ }
+                releaseUrls();
+                root.location.reload();
+                return;
+            }
+
+            setSending(false);
+            if (reply.json && reply.json.errors && reply.json.errors.length) {
+                showErrors(reply.json.errors, true);
+            } else if (reply.status === 401 || reply.status === 403) {
+                showErrors(["Your session ended. Sign in again, then send the appeal."], true);
+            } else {
+                showErrors(["The appeal could not be sent. Reload the page and try again."], true);
+            }
+        }).catch(function () {
+            setSending(false);
+            showErrors(["The appeal could not be sent. Check your connection and try again."], true);
+        });
+    });
+
+    // ---------- confirmation after the reload ----------
+
+    try {
+        var sent = root.sessionStorage.getItem(SENT_KEY);
+        if (sent) {
+            root.sessionStorage.removeItem(SENT_KEY);
+            if (root.GW && root.GW.toast) root.GW.toast("success", sent, { title: "Appeal sent" });
+            var panel = doc.getElementById("gw-my-appeals");
+            if (panel && panel.scrollIntoView) panel.scrollIntoView({ block: "start" });
+        }
+    } catch (e) {
+        // sessionStorage is blocked: the new appeal still shows under My appeals
+    }
+
+    renderPictures();
+})(window);

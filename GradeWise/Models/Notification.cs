@@ -11,6 +11,7 @@ namespace GradeWise.Models
         public const string Categories = "categories";
         public const string Enrolled = "enrolled";
         public const string Removed = "removed";
+        public const string AppealSubmitted = "appeal-submitted";
     }
 
     /// <summary>A stored message for one student, created when faculty change something in their course.</summary>

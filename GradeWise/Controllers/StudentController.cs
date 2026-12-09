@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Web;
 using System.Web.Mvc;
 using GradeWise.Data;
 using GradeWise.Models;
@@ -34,7 +36,44 @@ namespace GradeWise.Controllers
 
             var model = StudentService.GetDashboard(me.Id, id, me);
             if (!model.HasCourse) return RedirectToAction("Index");
+
+            // The appeal button, its two windows and the My appeals panel (only this student's own appeals).
+            ViewBag.AppealPanel = AppealService.BuildPanel(me.Id, model.SelectedId);
             return View(model);
+        }
+
+        // POST: /Student/SubmitAppeal  (sent by Scripts/appeal.js, answers JSON)
+        // The student comes from the signed-in account. Every rule is checked again in AppealService.
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public ActionResult SubmitAppeal(string courseId, string category, string assessmentId, string title, string explanation, string claimedScore)
+        {
+            var me = CurrentStudentUser();
+            if (me == null) return new HttpUnauthorizedResult();
+
+            var pictures = new List<HttpPostedFileBase>();
+            for (var i = 0; i < Request.Files.Count; i++)
+            {
+                if (!string.Equals(Request.Files.AllKeys[i], "pictures", StringComparison.OrdinalIgnoreCase)) continue;
+                var file = Request.Files[i];
+                if (file != null && !string.IsNullOrEmpty(file.FileName)) pictures.Add(file);
+            }
+
+            var result = AppealService.Submit(me.Id, courseId, category, assessmentId, title, explanation, claimedScore, pictures);
+            return Json(new { ok = result.Ok, message = result.Message, errors = result.Errors });
+        }
+
+        // GET: /Student/AppealPicture/{appealId}?pictureId=...  (only the student who sent the appeal gets the picture)
+        public ActionResult AppealPicture(string id, string pictureId)
+        {
+            var me = CurrentStudentUser();
+            if (me == null) return new HttpUnauthorizedResult();
+
+            var picture = AppealService.OpenPicture(me.Id, id, pictureId);
+            if (picture == null) return HttpNotFound();
+
+            Response.Headers["X-Content-Type-Options"] = "nosniff";
+            return File(picture.Bytes, picture.ContentType);
         }
 
         // GET: /Student/Summary  or  /Student/Summary/{courseId}  (printable page)

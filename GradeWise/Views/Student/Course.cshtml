@@ -13,6 +13,12 @@
     var scaleText = string.Join(";", GradeCalculator.Scale().Select(st => GradeCalculator.Raw(st.MinAverage) + ":" + GradeCalculator.Raw(st.Grade)));
     var canShowGoal = Model.HasCategories && Model.WeightsOk;
     var thisCourse = Model.Courses.FirstOrDefault(x => x.Id == Model.SelectedId);
+
+    // Grade appeals: the picker, the form and the My appeals panel (built by StudentController.Course).
+    var appeals = ViewBag.AppealPanel as AppealPanelViewModel;
+    var canAppeal = appeals != null && appeals.Available;
+    Func<double, string> appealNum = v => v.ToString("0.##", CultureInfo.InvariantCulture);
+    Func<DateTime, string> appealDate = d => DateTime.SpecifyKind(d, DateTimeKind.Utc).ToLocalTime().ToString("d MMM yyyy, h:mm tt", CultureInfo.InvariantCulture);
 }
 
 @section scripts {
@@ -21,6 +27,7 @@
     @* The goal alert reuses the What-If formulas (whatif.js does nothing on this page by itself). *@
     <script src="@Url.Content("~/Scripts/whatif.js")?v=@System.IO.File.GetLastWriteTimeUtc(Server.MapPath("~/Scripts/whatif.js")).Ticks"></script>
     <script src="@Url.Content("~/Scripts/student-goal.js")?v=@System.IO.File.GetLastWriteTimeUtc(Server.MapPath("~/Scripts/student-goal.js")).Ticks"></script>
+    <script src="@Url.Content("~/Scripts/appeal.js")?v=@System.IO.File.GetLastWriteTimeUtc(Server.MapPath("~/Scripts/appeal.js")).Ticks"></script>
 }
 
 <div class="gw-faculty-courses gw-fcourse gw-student-grades gw-sg-course">
@@ -55,6 +62,12 @@
     <button type="button" class="gw-btn gw-btn-outline" data-modal-open="gw-gradescale-modal" aria-haspopup="dialog" title="Grade equivalents (percent grade to 1.00 - 5.00)">
         <img src="@Url.Content("~/Content/img/icons/equivalents.svg")" alt="" width="18" height="18" />Equivalents
     </button>
+    @if (canAppeal)
+    {
+        <button type="button" class="gw-btn gw-btn-outline" data-modal-open="gw-appeal-pick-modal" aria-haspopup="dialog" title="Ask your instructor to check a score you think was recorded wrong">
+            <img src="@Url.Content("~/Content/img/icons/warning.svg")" alt="" width="18" height="18" />Appeal a grade
+        </button>
+    }
     <a href="@Url.Action("WhatIf", "Student", new { id = Model.SelectedId })" class="gw-btn gw-acct-toolbar-end" title="What-If simulator">
         <img src="@Url.Content("~/Content/img/icons/edit.svg")" alt="" width="18" height="18" />What-If simulator
     </a>
@@ -108,6 +121,68 @@ else if (!Model.WeightsOk)
 </section>
 
 @Html.Partial("_GradeTables", Model)
+
+@if (canAppeal)
+{
+    <section class="gw-panel gw-ap-panel" id="gw-my-appeals" aria-labelledby="gw-ap-title">
+        <div class="gw-panel-head">
+            <h2 id="gw-ap-title" class="gw-panel-title">My appeals</h2>
+        </div>
+        @if (appeals.Items.Count == 0)
+        {
+            <div class="gw-panel-body gw-empty-block">
+                You have not appealed a grade in this course. If a score was recorded wrong, use <strong>Appeal a grade</strong>.
+            </div>
+        }
+        else
+        {
+            <ul class="gw-ap-list">
+                @foreach (var item in appeals.Items)
+                {
+                    var tone = item.Status == AppealStatuses.Approved ? "approved" : item.Status == AppealStatuses.Rejected ? "rejected" : "pending";
+                    <li class="gw-ap-item gw-ap-item-@tone">
+                        <div class="gw-ap-item-head">
+                            <strong class="gw-ap-item-title">@item.Title</strong>
+                            <span class="gw-fc-chip gw-ap-status gw-ap-status-@tone">@item.Status</span>
+                        </div>
+                        <p class="gw-ap-item-meta">
+                            @item.Category &middot; @item.AssessmentName &middot; sent @appealDate(item.CreatedAtUtc)
+                        </p>
+                        <p class="gw-ap-item-scores">
+                            Recorded <strong>@appealNum(item.RecordedScore)</strong>
+                            <span aria-hidden="true">&rarr;</span><span class="gw-sr-only"> to </span>
+                            You said <strong>@appealNum(item.ClaimedScore)</strong>
+                            @if (item.Status == AppealStatuses.Approved && item.FinalScore.HasValue)
+                            {
+                                <span class="gw-ap-final">Updated score <strong>@appealNum(item.FinalScore.Value)</strong></span>
+                            }
+                        </p>
+                        @if (item.Status == AppealStatuses.Pending)
+                        {
+                            <p class="gw-ap-reply gw-muted">Waiting for your instructor.</p>
+                        }
+                        else if (!string.IsNullOrWhiteSpace(item.FacultyReply))
+                        {
+                            <p class="gw-ap-reply"><span class="gw-ap-reply-label">Instructor's reply</span> @item.FacultyReply</p>
+                        }
+                        @if (item.PictureIds.Count > 0)
+                        {
+                            <div class="gw-ap-thumbs gw-ap-thumbs-static">
+                                @for (var pi = 0; pi < item.PictureIds.Count; pi++)
+                                {
+                                    var pictureUrl = Url.Action("AppealPicture", "Student", new { id = item.Id, pictureId = item.PictureIds[pi] });
+                                    <a href="@pictureUrl" target="_blank" rel="noopener" class="gw-ap-thumb" title="Open picture @(pi + 1)">
+                                        <img src="@pictureUrl" alt="Proof picture @(pi + 1) of @item.Title" loading="lazy" />
+                                    </a>
+                                }
+                            </div>
+                        }
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+}
 
 @Html.Partial("_History", Model)
 
@@ -241,4 +316,157 @@ else if (!Model.WeightsOk)
         <div class="gw-panel-body gw-cmp-foot">Only averages are shown, never other students' scores.</div>
     }
 </section>
+@if (canAppeal)
+{
+    @* ---------- Appeal a grade, step 1: pick a score ---------- *@
+    <div id="gw-appeal-pick-modal" class="gw-modal-backdrop" hidden>
+        <div class="gw-panel gw-card-raised gw-modal-card gw-ap-card" role="dialog" aria-modal="true" aria-labelledby="gw-appeal-pick-title">
+            <div class="gw-panel-head">
+                <h2 id="gw-appeal-pick-title" class="gw-panel-title">Appeal a grade</h2>
+            </div>
+            <div class="gw-modal-top">
+                <div class="gw-modal-meta">
+                    <span class="gw-muted">Pick the score you think was recorded wrong.</span>
+                    <span class="gw-fc-chip gw-fc-avg-none">Pending appeals: @appeals.PendingCount of @appeals.MaxPending</span>
+                </div>
+                <button type="button" class="gw-iconbtn gw-modal-close" data-modal-close aria-label="Close" title="Close">
+                    <img src="@Url.Content("~/Content/img/icons/close.svg")" alt="" width="20" height="20" />
+                </button>
+            </div>
+            <div class="gw-panel-body gw-ap-body">
+                @if (appeals.AllLocked)
+                {
+                    <div class="gw-alert gw-alert-warn" role="status">
+                        You have @appeals.MaxPending pending appeals in this course. Wait for one to be resolved before you send another.
+                    </div>
+                }
+                @if (appeals.Rows.Count == 0)
+                {
+                    <div class="gw-empty-block">Your scores appear here once your instructor sets the categories.</div>
+                }
+                else
+                {
+                    <p class="gw-ap-note gw-muted">
+                        Appeals must be sent within 5 weekdays after a score is posted. Each assessment can be appealed up to @AppealService.MaxPerAssessment times.
+                    </p>
+                    <div class="gw-table-wrap gw-ap-tablewrap">
+                        <table class="gw-table gw-ap-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Category</th>
+                                    <th scope="col">Assessment</th>
+                                    <th scope="col" class="gw-num">Score</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @{ string lastPeriod = null; }
+                                @foreach (var row in appeals.Rows)
+                                {
+                                    if (row.Period != lastPeriod)
+                                    {
+                                        lastPeriod = row.Period;
+                                        <tr class="gw-ap-termrow"><th scope="colgroup" colspan="3">@row.Period</th></tr>
+                                    }
+                                    <tr>
+                                        <td>@row.Category</td>
+                                        <td>@row.AssessmentName</td>
+                                        <td class="gw-num gw-ap-scorecell">
+                                            @if (row.CanAppeal)
+                                            {
+                                                <button type="button" class="gw-ap-score" data-appeal-pick
+                                                        data-category="@row.Category" data-assessment-id="@row.AssessmentId" data-assessment-name="@row.AssessmentName"
+                                                        data-score="@GradeCalculator.Raw(row.Score.Value)" data-max="@GradeCalculator.Raw(row.MaxScore)"
+                                                        title="Appeal this score">
+                                                    @appealNum(row.Score.Value) <span class="gw-ap-score-max">/ @appealNum(row.MaxScore)</span>
+                                                </button>
+                                            }
+                                            else if (row.Score.HasValue)
+                                            {
+                                                <span class="gw-ap-score gw-ap-score-off">@appealNum(row.Score.Value) <span class="gw-ap-score-max">/ @appealNum(row.MaxScore)</span></span>
+                                                <span class="gw-fc-chip gw-ap-why gw-ap-why-@row.State">@row.Reason</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="gw-sr-val-empty" title="Not graded yet">&mdash;</span>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+            <div class="gw-modal-foot">
+                <button type="button" class="gw-btn gw-btn-outline" data-modal-close>Close</button>
+            </div>
+        </div>
+    </div>
+
+    @* ---------- Appeal a grade, step 2: the form ---------- *@
+    <div id="gw-appeal-form-modal" class="gw-modal-backdrop" hidden>
+        <div class="gw-panel gw-card-raised gw-modal-card gw-ap-card gw-ap-formcard" role="dialog" aria-modal="true" aria-labelledby="gw-appeal-form-title">
+            <form id="gw-appeal-form" class="gw-ap-form" method="post" action="@Url.Action("SubmitAppeal", "Student")" enctype="multipart/form-data" novalidate autocomplete="off"
+                  data-max-pictures="@appeals.MaxPictures" data-max-mb="@appeals.MaxPictureMb"
+                  data-max-title="@appeals.MaxTitleLength" data-max-explanation="@appeals.MaxExplanationLength">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="courseId" value="@appeals.CourseId" />
+                <input type="hidden" name="category" id="gw-ap-category" />
+                <input type="hidden" name="assessmentId" id="gw-ap-assessment" />
+
+                <div class="gw-panel-head">
+                    <h2 id="gw-appeal-form-title" class="gw-panel-title">Appeal this score</h2>
+                </div>
+                <div class="gw-modal-top">
+                    <div class="gw-modal-meta">
+                        <span class="gw-muted">Tell your instructor what is wrong and attach proof.</span>
+                    </div>
+                    <button type="button" class="gw-iconbtn gw-modal-close" data-modal-close aria-label="Close" title="Close">
+                        <img src="@Url.Content("~/Content/img/icons/close.svg")" alt="" width="20" height="20" />
+                    </button>
+                </div>
+
+                <div class="gw-panel-body gw-ap-body">
+                    <div class="gw-alert" id="gw-ap-errors" role="alert" tabindex="-1" hidden></div>
+
+                    <div class="gw-ap-picked">
+                        <div class="gw-ap-picked-item"><span class="gw-ap-picked-label">Category</span><strong id="gw-ap-show-category"></strong></div>
+                        <div class="gw-ap-picked-item"><span class="gw-ap-picked-label">Assessment</span><strong id="gw-ap-show-assessment"></strong></div>
+                        <div class="gw-ap-picked-item"><span class="gw-ap-picked-label">Recorded score</span><strong id="gw-ap-show-score"></strong></div>
+                    </div>
+
+                    <div class="gw-field">
+                        <label for="gw-ap-title-input">Title</label>
+                        <input type="text" id="gw-ap-title-input" name="title" maxlength="@appeals.MaxTitleLength" placeholder="Short summary, for example: Quiz 2 was recorded as 85" />
+                    </div>
+                    <div class="gw-field">
+                        <label for="gw-ap-explanation">Explanation</label>
+                        <textarea id="gw-ap-explanation" name="explanation" rows="5" maxlength="@appeals.MaxExplanationLength" placeholder="What is wrong, and what does your proof show?"></textarea>
+                        <p class="gw-field-hint gw-muted"><span id="gw-ap-count">0</span> / @appeals.MaxExplanationLength characters</p>
+                    </div>
+                    <div class="gw-field">
+                        <label for="gw-ap-claimed">Score you claim</label>
+                        <input type="text" id="gw-ap-claimed" name="claimedScore" inputmode="decimal" placeholder="The score you think is correct" />
+                        <p class="gw-field-hint gw-muted">From 0 to <span id="gw-ap-show-max"></span>, and different from the recorded score.</p>
+                    </div>
+
+                    <div class="gw-ap-pics" id="gw-ap-pics">
+                        <p class="gw-ap-pics-title">Proof pictures <span class="gw-muted">(1 to @appeals.MaxPictures, JPG or PNG, up to @appeals.MaxPictureMb MB each)</span></p>
+                        <div class="gw-ap-thumbs" id="gw-ap-thumbs"></div>
+                        <label class="gw-ap-addpic" id="gw-ap-addpic" for="gw-ap-file">
+                            <span class="gw-ap-addpic-text">Add a picture</span>
+                            <input type="file" id="gw-ap-file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" />
+                        </label>
+                        <p class="gw-field-hint gw-muted" id="gw-ap-pichint" aria-live="polite"></p>
+                    </div>
+                </div>
+
+                <div class="gw-modal-foot gw-ap-foot">
+                    <button type="button" class="gw-btn gw-btn-outline" id="gw-ap-back">Back to scores</button>
+                    <button type="submit" class="gw-btn" id="gw-ap-submit">Submit appeal</button>
+                </div>
+            </form>
+        </div>
+    </div>
+}
 </div>

@@ -359,6 +359,7 @@ namespace GradeWise.Services
                     entry.AssessmentScores.Add(existing);
                 }
                 existing.Score = item.Item4;
+                existing.PostedAtUtc = DateTime.UtcNow;
                 touched.Add(entry);
                 dirty.Add(record.Id);
             }
@@ -671,7 +672,7 @@ namespace GradeWise.Services
                         {
                             score = old.Score;
                             if (old.AssessmentScores != null)
-                                assessmentScores = old.AssessmentScores.Select(a => new AssessmentScoreEntry { AssessmentId = a.AssessmentId, Score = a.Score }).ToList();
+                                assessmentScores = old.AssessmentScores.Select(a => new AssessmentScoreEntry { AssessmentId = a.AssessmentId, Score = a.Score, PostedAtUtc = a.PostedAtUtc }).ToList();
                         }
                     }
                     rebuilt.Add(new ScoreEntry { Category = newCategories[i].Name, Score = score, AssessmentScores = assessmentScores });
@@ -857,6 +858,7 @@ namespace GradeWise.Services
                         entry.AssessmentScores.Add(existing);
                     }
                     existing.Score = newValue;
+                    existing.PostedAtUtc = DateTime.UtcNow;
                 }
 
                 var oldCategoryScore = entry.Score;

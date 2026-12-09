@@ -2,6 +2,7 @@
 using System.Configuration;
 using MongoDB.Bson;
 using MongoDB.Driver;
+using MongoDB.Driver.GridFS;
 using GradeWise.Models;
 
 namespace GradeWise.Data
@@ -36,6 +37,10 @@ namespace GradeWise.Data
         public IMongoCollection<ScoreSnapshot> Snapshots => _database.GetCollection<ScoreSnapshot>("Snapshots");
         public IMongoCollection<Notification> Notifications => _database.GetCollection<Notification>("Notifications");
 
+        // Grade appeals and their pictures (GridFS bucket "appealPictures")
+        public IMongoCollection<GradeAppeal> Appeals => _database.GetCollection<GradeAppeal>("appeals");
+        public IGridFSBucket AppealPictures => new GridFSBucket(_database, new GridFSBucketOptions { BucketName = "appealPictures" });
+
         // Migration method
         public void AddReadableIdFields()
         {
@@ -45,6 +50,7 @@ namespace GradeWise.Data
             AddReadableIdField("Terms", "term_id");
             AddReadableIdField("Snapshots", "snapshot_id");
             AddReadableIdField("Notifications", "notification_id");
+            AddReadableIdField("appeals", "appeal_id");
         }
 
         private void AddReadableIdField(string collectionName, string fieldName)

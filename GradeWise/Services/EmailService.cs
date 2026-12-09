@@ -136,5 +136,58 @@ namespace GradeWise.Services
 
             Send(toEmail, subject, body);
         }
+
+        public static void SendAppealSubmitted(string toEmail, string facultyName, string studentName, string courseCode, string courseName, string categoryName, string assessmentName)
+        {
+            // Names typed by people are encoded so they can never change the email's layout.
+            string who = WebUtility.HtmlEncode(string.IsNullOrWhiteSpace(studentName) ? "A student" : studentName);
+            string to = WebUtility.HtmlEncode(string.IsNullOrWhiteSpace(facultyName) ? "Professor" : facultyName);
+            string course = WebUtility.HtmlEncode(courseCode + ": " + courseName);
+            string score = WebUtility.HtmlEncode(categoryName + " / " + assessmentName);
+            string subject = "Grade appeal: " + courseCode;
+
+            // GradeWise Zine Theme (Paper, Grid, Ink, Lime)
+            string body = $@"
+                <div style='background-color: #fdfcf9; background-image: url(""https://www.transparenttextures.com/patterns/graphy.png""); padding: 40px 20px; font-family: ""Space Grotesk"", Helvetica, Arial, sans-serif; color: #111111;'>
+                    <div style='max-width: 600px; margin: 0 auto; background-color: #fdfcf9; border: 2px solid #111111; border-radius: 0; box-shadow: 6px 6px 0 #111111;'>
+
+                        <!-- Header -->
+                        <div style='border-bottom: 2px solid #111111; padding: 20px; text-align: center; background-color: #fdfcf9;'>
+                            <h1 style='margin: 0; font-size: 28px; font-weight: bold; letter-spacing: -0.5px;'>
+                                <span style='background-color: #a9d56e; padding: 0 4px;'>Grade</span>Wise
+                            </h1>
+                        </div>
+
+                        <!-- Body -->
+                        <div style='padding: 30px;'>
+                            <h2 style='margin-top: 0; font-size: 22px;'>Hello {to},</h2>
+                            <p style='font-size: 16px; line-height: 1.5;'><strong>{who}</strong> sent a grade appeal and is waiting for your review.</p>
+
+                            <!-- Course Badge -->
+                            <div style='margin: 20px 0;'>
+                                <span style='display: inline-block; background-color: #a9d56e; border: 2px solid #111111; padding: 6px 14px; font-weight: bold; font-size: 16px;'>
+                                    {course}
+                                </span>
+                            </div>
+
+                            <p style='font-size: 16px; line-height: 1.5;'>Appealed score: <strong>{score}</strong></p>
+
+                            <p style='font-size: 16px; line-height: 1.5;'>Please log in to your GRADE-WISE dashboard to see the student's proof.</p>
+
+                            <!-- Button -->
+                            <div style='text-align: center; margin-top: 30px;'>
+                                <a href='https://localhost:44388/Faculty' style='display: inline-block; background-color: #111111; color: #fdfcf9; text-decoration: none; padding: 12px 24px; font-weight: bold; font-size: 16px; border: 2px solid #111111;'>Open GRADE-WISE</a>
+                            </div>
+                        </div>
+
+                        <!-- Footer -->
+                        <div style='border-top: 2px dashed #111111; padding: 15px; text-align: center; font-family: ""Courier New"", monospace; font-size: 12px; color: #555555;'>
+                            &copy; 2026 GRADE-WISE &middot; Only you and the student can see this appeal.
+                        </div>
+                    </div>
+                </div>";
+
+            Send(toEmail, subject, body);
+        }
     }
 }
