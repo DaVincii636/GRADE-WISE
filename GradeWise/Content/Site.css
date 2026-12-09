@@ -6440,6 +6440,23 @@ html.gw-loading button {
 .gw-fpage .gw-fp-email { color: var(--gw-muted); }
 .gw-fpage .gw-fp-table .gw-status { align-self: flex-start; }
 
+/* Enrolled table headers: one clean row, no vertical dividers, text aligned with the cells below */
+.gw-fpage .gw-fp-table th,
+.gw-fpage .gw-fp-table td { border-left: 0; border-right: 0; }
+.gw-fpage .gw-fp-table thead th {
+    padding: 14px 18px 10px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    text-align: left;
+    white-space: nowrap;
+    vertical-align: middle;
+}
+.gw-fpage .gw-fp-table tbody td { padding-left: 18px; padding-right: 18px; }
+.gw-fpage .gw-fp-table thead th.gw-fp-col-action,
+.gw-fpage .gw-fp-table td.gw-fp-col-action { text-align: center; width: 140px; }
+
 .gw-fpage .gw-fp-avatar-lime   { background: var(--gw-lime); }
 .gw-fpage .gw-fp-avatar-blue   { background: var(--gw-acct-blue); }
 .gw-fpage .gw-fp-avatar-gold   { background: var(--gw-acct-gold); }
