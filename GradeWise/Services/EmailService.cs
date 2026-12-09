@@ -189,5 +189,81 @@ namespace GradeWise.Services
 
             Send(toEmail, subject, body);
         }
+
+        public static void SendAppealDecision(string toEmail, string studentName, string courseCode, string courseName, string categoryName, string assessmentName,
+            bool approved, double recordedScore, double? finalScore, string reply)
+        {
+            // Everything typed by people is encoded so it can never change the email's layout.
+            string to = WebUtility.HtmlEncode(string.IsNullOrWhiteSpace(studentName) ? "Student" : studentName);
+            string course = WebUtility.HtmlEncode(courseCode + ": " + courseName);
+            string score = WebUtility.HtmlEncode(categoryName + " / " + assessmentName);
+            string note = string.IsNullOrWhiteSpace(reply) ? null : WebUtility.HtmlEncode(reply).Replace("\n", "<br />");
+            Func<double, string> inv = v => v.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+
+            string verdict = approved ? "APPROVED" : "REJECTED";
+            string verdictColor = approved ? "#a9d56e" : "#f26b21";
+            string subject = "Grade appeal " + (approved ? "approved" : "rejected") + ": " + courseCode;
+
+            string result = approved
+                ? $@"<p style='font-size: 16px; line-height: 1.5;'>Your score was corrected from <strong>{inv(recordedScore)}</strong> to
+                        <span style='display: inline-block; background-color: #a9d56e; border: 2px solid #111111; padding: 2px 10px; font-weight: bold;'>{(finalScore.HasValue ? inv(finalScore.Value) : inv(recordedScore))}</span>.</p>"
+                : "<p style='font-size: 16px; line-height: 1.5;'>Your score stays as recorded.</p>";
+
+            string replyBlock = note == null ? string.Empty : $@"
+                            <div style='margin: 20px 0; padding: 12px 16px; border: 2px dashed #111111; background-color: #fdfcf9;'>
+                                <div style='font-size: 13px; font-weight: bold; color: #555555; margin-bottom: 4px;'>{(approved ? "Instructor's note" : "Reason")}</div>
+                                <div style='font-size: 15px; line-height: 1.5;'>{note}</div>
+                            </div>";
+
+            // GradeWise Zine Theme (Paper, Grid, Ink, Lime)
+            string body = $@"
+                <div style='background-color: #fdfcf9; background-image: url(""https://www.transparenttextures.com/patterns/graphy.png""); padding: 40px 20px; font-family: ""Space Grotesk"", Helvetica, Arial, sans-serif; color: #111111;'>
+                    <div style='max-width: 600px; margin: 0 auto; background-color: #fdfcf9; border: 2px solid #111111; border-radius: 0; box-shadow: 6px 6px 0 #111111;'>
+
+                        <!-- Header -->
+                        <div style='border-bottom: 2px solid #111111; padding: 20px; text-align: center; background-color: #fdfcf9;'>
+                            <h1 style='margin: 0; font-size: 28px; font-weight: bold; letter-spacing: -0.5px;'>
+                                <span style='background-color: #a9d56e; padding: 0 4px;'>Grade</span>Wise
+                            </h1>
+                        </div>
+
+                        <!-- Body -->
+                        <div style='padding: 30px;'>
+                            <h2 style='margin-top: 0; font-size: 22px;'>Hello {to},</h2>
+                            <p style='font-size: 16px; line-height: 1.5;'>Your instructor reviewed your grade appeal.</p>
+
+                            <!-- Course Badge -->
+                            <div style='margin: 20px 0;'>
+                                <span style='display: inline-block; background-color: #a9d56e; border: 2px solid #111111; padding: 6px 14px; font-weight: bold; font-size: 16px;'>
+                                    {course}
+                                </span>
+                            </div>
+
+                            <p style='font-size: 16px; line-height: 1.5;'>Appealed score: <strong>{score}</strong></p>
+
+                            <div style='margin: 20px 0;'>
+                                <span style='display: inline-block; background-color: {verdictColor}; border: 2px solid #111111; padding: 6px 14px; font-weight: bold; font-size: 16px; letter-spacing: 1px; box-shadow: 3px 3px 0 #111111;'>
+                                    {verdict}
+                                </span>
+                            </div>
+
+                            {result}
+                            {replyBlock}
+
+                            <!-- Button -->
+                            <div style='text-align: center; margin-top: 30px;'>
+                                <a href='https://localhost:44388/Student' style='display: inline-block; background-color: #111111; color: #fdfcf9; text-decoration: none; padding: 12px 24px; font-weight: bold; font-size: 16px; border: 2px solid #111111;'>View My Grades</a>
+                            </div>
+                        </div>
+
+                        <!-- Footer -->
+                        <div style='border-top: 2px dashed #111111; padding: 15px; text-align: center; font-family: ""Courier New"", monospace; font-size: 12px; color: #555555;'>
+                            &copy; 2026 GRADE-WISE &middot; Only you and your instructor can see this appeal.
+                        </div>
+                    </div>
+                </div>";
+
+            Send(toEmail, subject, body);
+        }
     }
 }

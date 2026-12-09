@@ -27,6 +27,11 @@
     var missing = Model.Rows.Count - entered;
     double? average = entered == 0 ? (double?)null : percents.Where(v => v.HasValue).Average(v => v.Value);
     var dash = "\u2014";
+
+    // Page messages (for example after an appeal decision) and the pending grade appeals of this assessment.
+    var message = TempData["Message"] as string;
+    var pageError = TempData["Error"] as string;
+    var appeals = ViewBag.Appeals as GradeWise.Models.FacultyAppealsViewModel ?? new GradeWise.Models.FacultyAppealsViewModel { CourseId = Model.CourseId };
 }
 
 @helper StudentCell(string name, string no, string initials, string tone)
@@ -51,6 +56,14 @@
     <span class="gw-fc-chip gw-fc-chip-students">Highest possible score @GradeCalculator.Raw(Model.MaxScore)</span>
 </p>
 
+@if (!string.IsNullOrEmpty(pageError))
+{
+    <div class="gw-alert" role="alert" data-gw-flash="error">@pageError</div>
+}
+@if (!string.IsNullOrEmpty(message))
+{
+    <div class="gw-alert gw-alert-ok" role="status" data-gw-flash="success">@message</div>
+}
 @if (Model.Errors.Count > 0)
 {
     <div class="gw-alert" role="alert" data-gw-flash="error">
@@ -84,6 +97,9 @@
 </section>
 
 @Html.Partial("_FacultyToolbar", new ViewDataDictionary { { "CourseId", Model.CourseId }, { "Minimal", true }, { "BackText", "Back to class record" } })
+
+@* Pending grade appeals on this assessment (outside the score form: forms cannot be nested). *@
+@Html.Partial("_AppealReview", appeals, new ViewDataDictionary { { "Back", "assessment" }, { "AssessmentId", Model.AssessmentId }, { "ShowPanel", true } })
 
 @using (Html.BeginForm("SaveAssessment", "Faculty", new { id = Model.CourseId, category = Model.CategoryName, assessment = Model.AssessmentId }, FormMethod.Post, new { id = "assessment-form" }))
 {
@@ -147,11 +163,20 @@
                         var pct = percents[i];
                         <tr data-student="@((row.FullName + " " + row.StudentNo).ToLowerInvariant())">
                             @StudentCell(row.FullName, row.StudentNo, initialsOf(row.FullName), gradeTone(pct))
+                            @{ var rowAppeal = appeals.For(row.StudentId, Model.AssessmentId); }
                             <td class="gw-as-col-score">
-                                <input type="number" min="0" max="@GradeCalculator.Raw(Model.MaxScore)" step="0.01" inputmode="decimal"
-                                       class="gw-score-input gw-as-input @(string.IsNullOrWhiteSpace(row.Score) || percents[i].HasValue ? "" : "gw-input-bad")"
-                                       name="@CourseService.AssessmentFieldName(row.StudentId)" value="@row.Score" placeholder="&mdash;"
-                                       data-as-score aria-label="@row.FullName @Model.AssessmentName score" />
+                                <span class="gw-apr-scorewrap @(rowAppeal != null ? "gw-apr-cell" : null)">
+                                    <input type="number" min="0" max="@GradeCalculator.Raw(Model.MaxScore)" step="0.01" inputmode="decimal"
+                                           class="gw-score-input gw-as-input @(string.IsNullOrWhiteSpace(row.Score) || percents[i].HasValue ? "" : "gw-input-bad")"
+                                           name="@CourseService.AssessmentFieldName(row.StudentId)" value="@row.Score" placeholder="&mdash;"
+                                           data-as-score aria-label="@row.FullName @Model.AssessmentName score" />
+                                    @if (rowAppeal != null)
+                                    {
+                                        <button type="button" class="gw-apr-alert" data-modal-open="gw-apr-@rowAppeal.Id" aria-haspopup="dialog"
+                                                aria-label="Review grade appeal of @row.FullName"
+                                                title="Grade appeal: @row.FullName says @GradeCalculator.Raw(rowAppeal.ClaimedScore)">!</button>
+                                    }
+                                </span>
                             </td>
                             <td class="gw-as-col-pct">
                                 <span class="gw-fc-chip gw-sr-ps gw-sr-ps-@gradeTone(pct)" data-as-pct>@(pct.HasValue ? GradeCalculator.Format(pct) : dash)</span>
@@ -185,4 +210,6 @@
 @section scripts {
     @* The page script is in Scripts/faculty-assessment.js. *@
     <script src="@Url.Content("~/Scripts/faculty-assessment.js")?v=@System.IO.File.GetLastWriteTimeUtc(Server.MapPath("~/Scripts/faculty-assessment.js")).Ticks"></script>
+    @* Grade appeal review windows: checks, confirmation and the picture viewer. *@
+    <script src="@Url.Content("~/Scripts/faculty-appeal.js")?v=@System.IO.File.GetLastWriteTimeUtc(Server.MapPath("~/Scripts/faculty-appeal.js")).Ticks"></script>
 }

@@ -9,10 +9,10 @@ using MongoDB.Driver;
 namespace GradeWise.Controllers
 {
     /// <summary>
-    /// The student's bell. The student id always comes from the signed-in account, never from the
-    /// request, and every service call is limited to that student.
+    /// The bell of a student (score and appeal results) or an instructor (new grade appeals). The user id always
+    /// comes from the signed-in account, never from the request, and every service call is limited to that user.
     /// </summary>
-    [Authorize(Roles = Roles.Student)]
+    [Authorize(Roles = Roles.Student + "," + Roles.Faculty)]
     public class NotificationsController : Controller
     {
         // Drawn by the layout: @Html.Action("Bell", "Notifications")
@@ -21,10 +21,10 @@ namespace GradeWise.Controllers
         {
             try
             {
-                var me = CurrentStudentUser();
+                var me = CurrentUser();
                 if (me == null) return new EmptyResult();
 
-                // One query instead of two: a student keeps at most MaxPerStudent messages, so the
+                // One query instead of two: a user keeps at most MaxPerStudent messages, so the
                 // unread count can be taken from the same list. Only the newest ones are shown.
                 var all = NotificationService.ListFor(me.Id, NotificationService.MaxPerStudent);
                 var model = new NotificationBellViewModel
@@ -96,7 +96,7 @@ namespace GradeWise.Controllers
         {
             try
             {
-                var me = CurrentStudentUser();
+                var me = CurrentUser();
                 if (me == null) return Json(new { ok = false, unread = 0 });
 
                 var ok = change(me);
@@ -108,15 +108,18 @@ namespace GradeWise.Controllers
             }
         }
 
-        private User CurrentStudentUser()
+        /// <summary>The signed-in student or instructor (null for any other role).</summary>
+        private User CurrentUser()
         {
             // Global.asax already found the signed-in account for this request.
-            var cached = HttpContext.Items["gw.user"] as User;
-            if (cached != null) return cached;
-
-            var db = new MongoDbContext();
-            var identityName = User.Identity.Name.ToLower();
-            return db.Users.Find(u => u.StudentNo.ToLower() == identityName || u.Email.ToLower() == identityName).FirstOrDefault();
+            var me = HttpContext.Items["gw.user"] as User;
+            if (me == null)
+            {
+                var db = new MongoDbContext();
+                var identityName = User.Identity.Name.ToLower();
+                me = db.Users.Find(u => u.StudentNo.ToLower() == identityName || u.Email.ToLower() == identityName).FirstOrDefault();
+            }
+            return me != null && (me.Role == Roles.Student || me.Role == Roles.Faculty) ? me : null;
         }
     }
 }

@@ -9504,3 +9504,422 @@ p.gw-ap-reply.gw-muted {
         transition: none;
     }
 }
+
+/* =====================================================================
+   Grade appeals, faculty side (Views/Faculty/_AppealReview.cshtml, Scripts/faculty-appeal.js)
+   Alert buttons beside appealed scores, the pending list, the review window and the picture viewer.
+   Same paper / ink / lime look as the class record.
+   ===================================================================== */
+
+/* ---------- the alert button beside an appealed score ---------- */
+.gw-apr-cell {
+    position: relative;
+}
+
+    .gw-apr-cell .gw-score-input {
+        outline: 2px solid var(--gw-orange);
+        outline-offset: -2px;
+        background: #fff4ec;
+    }
+
+.gw-apr-scorewrap {
+    position: relative;
+    display: inline-block;
+    max-width: 100%;
+}
+
+.gw-apr-alert {
+    position: absolute;
+    top: -8px;
+    right: -8px;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border: var(--gw-outline);
+    border-radius: 50%;
+    background: var(--gw-orange);
+    color: var(--gw-paper);
+    font-family: var(--gw-font);
+    font-size: 0.8rem;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+    box-shadow: 2px 2px 0 var(--gw-ink);
+    animation: gw-apr-pulse 2.4s ease-in-out infinite;
+}
+
+    .gw-apr-alert:hover,
+    .gw-apr-alert:focus-visible {
+        background: var(--gw-ink);
+        color: var(--gw-paper);
+        animation: none;
+        outline: none;
+    }
+
+    .gw-apr-alert:focus-visible {
+        box-shadow: 0 0 0 3px var(--gw-lime);
+    }
+
+@keyframes gw-apr-pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.12); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .gw-apr-alert { animation: none; }
+}
+
+/* a category chip with pending appeals */
+.gw-apr-chipbadge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    margin-left: 6px;
+    border: var(--gw-outline);
+    border-radius: 50%;
+    background: var(--gw-orange);
+    color: var(--gw-paper);
+    font-size: 0.7rem;
+    font-weight: 700;
+    line-height: 1;
+    vertical-align: middle;
+}
+
+/* ---------- Pending grade appeals list ---------- */
+.gw-apr-panel {
+    margin-bottom: 24px;
+    border-left: 8px solid var(--gw-orange);
+}
+
+.gw-apr-panel-note {
+    margin: 0;
+    padding-top: 0;
+    padding-bottom: 6px;
+}
+
+.gw-apr-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.gw-apr-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 18px;
+    border-top: 1.5px dashed var(--gw-ink);
+}
+
+    .gw-apr-row.is-rejectonly {
+        background: var(--gw-head);
+    }
+
+.gw-apr-flag {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border: var(--gw-outline);
+    border-radius: 50%;
+    background: var(--gw-orange);
+    color: var(--gw-paper);
+    font-weight: 700;
+}
+
+.gw-apr-flag-inline {
+    width: 18px;
+    height: 18px;
+    font-size: 0.75rem;
+    vertical-align: middle;
+}
+
+.gw-apr-row-text {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.gw-apr-row-name {
+    overflow-wrap: anywhere;
+}
+
+.gw-apr-row-meta {
+    color: var(--gw-muted);
+    font-size: 0.9rem;
+    overflow-wrap: anywhere;
+}
+
+.gw-apr-row-warn {
+    color: var(--gw-red);
+    font-size: 0.85rem;
+    font-weight: 700;
+}
+
+.gw-apr-nowrap {
+    white-space: nowrap;
+    color: var(--gw-ink);
+    font-weight: 700;
+}
+
+/* ---------- the review window ---------- */
+.gw-apr-card {
+    max-width: 760px;
+}
+
+.gw-apr-body > .gw-alert {
+    margin: 0 0 12px;
+}
+
+.gw-apr-student {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 8px;
+    margin: 0 0 10px;
+}
+
+.gw-apr-student-name {
+    font-size: 1.15rem;
+    overflow-wrap: anywhere;
+}
+
+.gw-apr-scores {
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    margin-bottom: 8px;
+}
+
+    .gw-apr-scores .gw-ap-picked-item strong {
+        font-size: 1.1rem;
+    }
+
+.gw-apr-old strong {
+    color: var(--gw-muted);
+    text-decoration: line-through;
+}
+
+.gw-apr-now {
+    background: var(--gw-note);
+}
+
+.gw-apr-claim {
+    background: var(--gw-lime);
+}
+
+    .gw-apr-claim .gw-ap-score-max {
+        color: var(--gw-ink);
+    }
+
+.gw-apr-note {
+    margin: 0 0 12px;
+}
+
+.gw-apr-claimtext {
+    margin: 12px 0 0;
+    padding: 12px 14px;
+    border: 1.5px dashed var(--gw-ink);
+    background: var(--gw-paper);
+}
+
+.gw-apr-title {
+    margin: 0 0 6px;
+    font-size: 1.05rem;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.gw-apr-explain {
+    margin: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.gw-apr-pics {
+    margin-top: 16px;
+}
+
+.gw-apr-thumb {
+    cursor: zoom-in;
+}
+
+    .gw-apr-thumb:hover,
+    .gw-apr-thumb:focus-visible {
+        background: var(--gw-lime-pale);
+        transform: translate(1px, 1px);
+        box-shadow: 2px 2px 0 var(--gw-ink);
+    }
+
+.gw-apr-decide {
+    margin-top: 18px;
+}
+
+.gw-apr-form .gw-field + .gw-field {
+    margin-top: 12px;
+}
+
+.gw-apr-foot {
+    justify-content: space-between;
+}
+
+.gw-apr-reject:hover,
+.gw-apr-reject:focus-visible {
+    background: var(--gw-orange);
+    border-color: var(--gw-ink);
+    color: var(--gw-ink);
+}
+
+.gw-apr-foot .gw-btn:only-child {
+    margin-left: auto;
+}
+
+/* ---------- picture viewer (opened on top of the review window) ---------- */
+.gw-apr-viewer {
+    z-index: 1060;
+    background: rgba(17, 17, 17, 0.8);
+}
+
+.gw-apr-viewer-card {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 1100px;
+    max-height: calc(100vh - 32px);
+    border: var(--gw-outline);
+    background: var(--gw-paper);
+    box-shadow: var(--gw-shadow);
+}
+
+.gw-apr-viewer-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    border-bottom: var(--gw-outline);
+    background: var(--gw-head);
+}
+
+.gw-apr-viewer-count {
+    flex: 1 1 auto;
+    font-weight: 700;
+}
+
+.gw-apr-viewer-stage {
+    position: relative;
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    justify-content: center;
+    min-height: 0;
+    padding: 12px;
+    background: #222222;
+}
+
+.gw-apr-viewer-img {
+    display: block;
+    max-width: 100%;
+    max-height: calc(100vh - 120px);
+    object-fit: contain;
+    background: var(--gw-paper);
+}
+
+.gw-apr-viewer-nav {
+    position: absolute;
+    top: 50%;
+    width: 42px;
+    height: 42px;
+    margin-top: -21px;
+    padding: 0;
+    border: var(--gw-outline);
+    background: var(--gw-paper);
+    color: var(--gw-ink);
+    font-size: 1.8rem;
+    line-height: 1;
+    cursor: pointer;
+    box-shadow: 3px 3px 0 var(--gw-ink);
+}
+
+    .gw-apr-viewer-nav[hidden] {
+        display: none;
+    }
+
+    .gw-apr-viewer-nav:hover,
+    .gw-apr-viewer-nav:focus-visible {
+        background: var(--gw-lime);
+    }
+
+.gw-apr-viewer-prev {
+    left: 12px;
+}
+
+.gw-apr-viewer-next {
+    right: 12px;
+}
+
+/* ---------- phones ---------- */
+@media (max-width: 640px) {
+    .gw-apr-row {
+        flex-wrap: wrap;
+        padding: 12px;
+    }
+
+        .gw-apr-row .gw-btn {
+            flex: 1 1 100%;
+        }
+
+    .gw-apr-scores {
+        grid-template-columns: 1fr 1fr;
+    }
+
+        .gw-apr-scores .gw-ap-picked-item + .gw-ap-picked-item {
+            border-left: 0;
+        }
+
+        .gw-apr-scores .gw-ap-picked-item {
+            border-top: var(--gw-outline);
+        }
+
+            .gw-apr-scores .gw-ap-picked-item:nth-child(-n+2) {
+                border-top: 0;
+            }
+
+            .gw-apr-scores .gw-ap-picked-item:nth-child(2n) {
+                border-left: var(--gw-outline);
+            }
+
+    .gw-apr-alert {
+        top: -6px;
+        right: -6px;
+        width: 18px;
+        height: 18px;
+        font-size: 0.72rem;
+    }
+
+    .gw-apr-viewer {
+        padding: 8px;
+    }
+
+    .gw-apr-viewer-stage {
+        padding: 6px;
+    }
+
+    .gw-apr-viewer-nav {
+        width: 36px;
+        height: 36px;
+        margin-top: -18px;
+        font-size: 1.5rem;
+    }
+
+    .gw-apr-viewer-open {
+        display: none;
+    }
+}

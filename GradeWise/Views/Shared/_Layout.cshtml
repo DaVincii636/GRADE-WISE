@@ -88,7 +88,7 @@
                 <div class="gw-user">
                     <span class="gw-user-name">@userName</span>
                     <span class="gw-role">@role</span>
-                    @if (role == GradeWise.Models.Roles.Student)
+                    @if (role == GradeWise.Models.Roles.Student || role == GradeWise.Models.Roles.Faculty)
                     {
                         @Html.Action("Bell", "Notifications")
                     }
@@ -128,7 +128,7 @@
     @Scripts.Render("~/bundles/jquery")
     @Scripts.Render("~/bundles/bootstrap")
     @Scripts.Render("~/bundles/gwmodal")
-    @if (role == GradeWise.Models.Roles.Student)
+    @if (role == GradeWise.Models.Roles.Student || role == GradeWise.Models.Roles.Faculty)
     {
         @Scripts.Render("~/bundles/gwnotifications")
     }

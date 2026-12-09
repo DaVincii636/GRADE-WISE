@@ -1,6 +1,13 @@
 @model GradeWise.Models.NotificationBellViewModel
 @{
     var inv = System.Globalization.CultureInfo.InvariantCulture;
+
+    // Students open their course page; instructors open the class record (where the appeal alert buttons are).
+    var me = Context.Items["gw.user"] as GradeWise.Models.User;
+    var isFaculty = (me != null && me.Role == GradeWise.Models.Roles.Faculty) || User.IsInRole(GradeWise.Models.Roles.Faculty);
+    var courseUrl = isFaculty
+        ? Url.Action("Course", "Faculty", new { id = "__ID__" })
+        : Url.Action("Course", "Student", new { id = "__ID__" });
     var unread = Model.Unread;
     var hasItems = Model.Items.Count > 0;
 
@@ -11,6 +18,9 @@
             case "categories": return "list.svg";
             case "enrolled": return "add.svg";
             case "removed": return "close.svg";
+            case "appeal-submitted": return "warning.svg";
+            case "appeal-approved": return "check.svg";
+            case "appeal-rejected": return "close.svg";
             default: return "check.svg";
         }
     };
@@ -23,7 +33,7 @@
      data-url-readall="@Url.Action("ReadAll", "Notifications")"
      data-url-delete="@Url.Action("Delete", "Notifications")"
      data-url-deleteall="@Url.Action("DeleteAll", "Notifications")"
-     data-url-course="@Url.Action("Course", "Student", new { id = "__ID__" })">
+     data-url-course="@courseUrl">
 
     <form id="gw-notif-token" class="gw-notif-token" action="#" method="post">@Html.AntiForgeryToken()</form>
 

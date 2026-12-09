@@ -7,13 +7,17 @@ using MongoDB.Driver;
 
 namespace GradeWise.Services
 {
+    /// <summary>
+    /// In-app notifications for students and instructors. The recipient's user id is stored in
+    /// <see cref="Notification.StudentId"/>; every read and change is limited to that id.
+    /// </summary>
     public static class NotificationService
     {
         public const int MaxPerStudent = 100;
         public const int DefaultListLimit = 50;
         public const int MaxNamesListed = 3;
 
-        public static void Add(string studentId, string courseId, string courseCode, string kind, string title, string message)
+        public static void Add(string studentId, string courseId, string courseCode, string kind, string title, string message, string recipientRole = Roles.Student)
         {
             if (string.IsNullOrEmpty(studentId)) return;
 
@@ -24,6 +28,7 @@ namespace GradeWise.Services
                 {
                     Id = "n-" + Guid.NewGuid().ToString("N").Substring(0, 12), // FIX: Added prefix and length
                     StudentId = studentId,
+                    RecipientRole = recipientRole,
                     CourseId = courseId,
                     CourseCode = courseCode,
                     Kind = kind,
@@ -85,6 +90,41 @@ namespace GradeWise.Services
             Add(studentId, course.Id, course.Code, NotificationKinds.Removed,
                 "Removed from " + course.Code,
                 "You were removed from " + course.Code + ": " + course.Name + ".");
+        }
+
+        /// <summary>Tells the instructor about a new grade appeal (best effort).</summary>
+        public static void NotifyAppealSubmitted(Course course, string facultyId, string studentName, string categoryName, string assessmentName)
+        {
+            if (course == null || string.IsNullOrEmpty(facultyId)) return;
+
+            Add(facultyId, course.Id, course.Code, NotificationKinds.AppealSubmitted,
+                "Grade appeal in " + course.Code,
+                (string.IsNullOrWhiteSpace(studentName) ? "A student" : studentName) + " appealed a score: " + categoryName + " / " + assessmentName + ".",
+                Roles.Faculty);
+        }
+
+        /// <summary>Tells the student their appeal was decided, with the updated score or the reason (best effort).</summary>
+        public static void NotifyAppealDecided(Course course, string studentId, string categoryName, string assessmentName, bool approved, double? finalScore, string reply)
+        {
+            if (course == null || string.IsNullOrEmpty(studentId)) return;
+
+            var label = categoryName + " / " + assessmentName;
+            string message;
+            if (approved)
+            {
+                message = "Your appeal for " + label + " was approved."
+                    + (finalScore.HasValue ? " Updated score: " + finalScore.Value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + "." : string.Empty);
+                if (!string.IsNullOrWhiteSpace(reply)) message += " Note: " + reply;
+            }
+            else
+            {
+                message = "Your appeal for " + label + " was rejected. Reason: " + reply;
+            }
+
+            Add(studentId, course.Id, course.Code,
+                approved ? NotificationKinds.AppealApproved : NotificationKinds.AppealRejected,
+                (approved ? "Appeal approved in " : "Appeal rejected in ") + course.Code,
+                message);
         }
 
         public static string DescribeChanged(IList<string> names)

@@ -1,0 +1,209 @@
+@model GradeWise.Models.FacultyAppealsViewModel
+@using System.Globalization
+@using GradeWise.Models
+@*
+    Grade appeal review, faculty side (Part 2). Used by Views/Faculty/Course.cshtml and Views/Faculty/Assessment.cshtml.
+
+    ViewData:
+      "Back"         "course" (class record) or "assessment" (single assessment page): where a decision returns to.
+      "AssessmentId" on the assessment page, only that assessment's appeals are listed.
+      "ShowPanel"    true to draw the "Pending grade appeals" list above the review windows.
+
+    Each pending appeal gets one review window (id "gw-apr-{appealId}"). The alert buttons beside the scores open it
+    with data-modal-open. The forms post with the anti-forgery token; Scripts/faculty-appeal.js adds the checks, the
+    confirmation and the picture viewer, and without it the buttons still post.
+*@
+@{
+    var back = ViewData["Back"] as string ?? "course";
+    var onlyAssessment = ViewData["AssessmentId"] as string;
+    var showPanel = ViewData["ShowPanel"] is bool && (bool)ViewData["ShowPanel"];
+
+    var items = Model == null ? new List<AppealReviewItem>() : Model.Pending
+        .Where(a => string.IsNullOrEmpty(onlyAssessment) || a.AssessmentId == onlyAssessment)
+        .ToList();
+
+    Func<double, string> num = v => v.ToString("0.##", CultureInfo.InvariantCulture);
+    Func<DateTime, string> when = d => DateTime.SpecifyKind(d, DateTimeKind.Utc).ToLocalTime().ToString("d MMM yyyy, h:mm tt", CultureInfo.InvariantCulture);
+    var maxReply = Model == null || Model.MaxReplyLength <= 0 ? 1000 : Model.MaxReplyLength;
+}
+
+@if (items.Count > 0)
+{
+    if (showPanel)
+    {
+        <section class="gw-panel gw-apr-panel" id="gw-appeals" aria-labelledby="gw-apr-panel-title">
+            <div class="gw-panel-head">
+                <h2 id="gw-apr-panel-title" class="gw-panel-title">Pending grade appeals (@items.Count)</h2>
+            </div>
+            <p class="gw-panel-body gw-apr-panel-note gw-muted gw-small">Review each one: the <span class="gw-apr-flag gw-apr-flag-inline" aria-hidden="true">!</span> beside a score opens the same window.</p>
+            <ul class="gw-apr-list">
+                @foreach (var a in items)
+                {
+                    <li class="gw-apr-row @(a.RejectOnly ? "is-rejectonly" : null)">
+                        <span class="gw-apr-flag" aria-hidden="true">!</span>
+                        <div class="gw-apr-row-text">
+                            <strong class="gw-apr-row-name">@a.StudentName</strong>
+                            <span class="gw-apr-row-meta">
+                                @a.Category &middot; @a.AssessmentName &middot;
+                                <span class="gw-apr-nowrap">@num(a.RecordedScore) <span aria-hidden="true">&rarr;</span><span class="gw-sr-only"> to </span> @num(a.ClaimedScore)</span>
+                                &middot; sent @when(a.CreatedAtUtc)
+                            </span>
+                            @if (a.AssessmentRemoved)
+                            {
+                                <span class="gw-apr-row-warn">Assessment removed: can only be rejected.</span>
+                            }
+                            else if (a.StudentRemoved)
+                            {
+                                <span class="gw-apr-row-warn">Student no longer enrolled: can only be rejected.</span>
+                            }
+                        </div>
+                        <button type="button" class="gw-btn gw-btn-small" data-modal-open="gw-apr-@a.Id" aria-haspopup="dialog">Review</button>
+                    </li>
+                }
+            </ul>
+        </section>
+    }
+
+    foreach (var a in items)
+    {
+        var isOpen = Model.OpenAppealId == a.Id;
+        var scoreValue = isOpen && Model.TypedScore != null ? Model.TypedScore : num(a.ClaimedScore);
+        var replyValue = isOpen ? Model.TypedReply : null;
+        var pictureCount = a.PictureIds.Count;
+
+        <div id="gw-apr-@a.Id" class="gw-modal-backdrop" hidden @(isOpen ? "data-open-on-load" : null)>
+            <div class="gw-panel gw-card-raised gw-modal-card gw-ap-card gw-apr-card" role="dialog" aria-modal="true" aria-labelledby="gw-apr-title-@a.Id">
+                <form class="gw-ap-form gw-apr-form" method="post" action="@Url.Action("ApproveAppeal", "Faculty", new { id = a.Id })" novalidate autocomplete="off"
+                      data-apr-form data-max="@num(a.MaxScore)" data-recorded="@num(a.CurrentScore ?? a.RecordedScore)" data-student="@a.StudentName" data-max-reply="@maxReply">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="back" value="@back" />
+
+                    <div class="gw-panel-head">
+                        <h2 id="gw-apr-title-@a.Id" class="gw-panel-title">Grade appeal</h2>
+                    </div>
+                    <div class="gw-modal-top">
+                        <div class="gw-modal-meta">
+                            @if (!string.IsNullOrEmpty(a.Period))
+                            {
+                                <span class="gw-fc-chip gw-fc-chip-term">@a.Period</span>
+                            }
+                            <span class="gw-fc-chip gw-fc-chip-section">@a.Category</span>
+                            <span class="gw-fc-chip gw-ap-status gw-ap-status-pending">Pending</span>
+                            <span class="gw-muted gw-small">Sent @when(a.CreatedAtUtc)</span>
+                        </div>
+                        <button type="button" class="gw-iconbtn gw-modal-close" data-modal-close aria-label="Close" title="Close">
+                            <img src="@Url.Content("~/Content/img/icons/close.svg")" alt="" width="20" height="20" />
+                        </button>
+                    </div>
+
+                    <div class="gw-panel-body gw-ap-body gw-apr-body">
+                        <div class="gw-alert" role="alert" data-apr-errors @(isOpen && !string.IsNullOrEmpty(Model.OpenError) ? null : "hidden")>@(isOpen ? Model.OpenError : null)</div>
+
+                        @if (a.AssessmentRemoved)
+                        {
+                            <div class="gw-alert gw-alert-warn" role="status">This assessment was removed from the course after the appeal was sent, so the appeal can only be rejected.</div>
+                        }
+                        else if (a.StudentRemoved)
+                        {
+                            <div class="gw-alert gw-alert-warn" role="status">This student is no longer enrolled in the course, so the appeal can only be rejected.</div>
+                        }
+
+                        <div class="gw-apr-student">
+                            <strong class="gw-apr-student-name">@a.StudentName</strong>
+                            @if (!string.IsNullOrEmpty(a.StudentNo))
+                            {
+                                <code class="gw-sr-id">@a.StudentNo</code>
+                            }
+                        </div>
+
+                        <div class="gw-ap-picked gw-apr-scores">
+                            <div class="gw-ap-picked-item">
+                                <span class="gw-ap-picked-label">Assessment</span>
+                                <strong>@a.AssessmentName</strong>
+                            </div>
+                            @if (a.ScoreChanged && !a.AssessmentRemoved)
+                            {
+                                <div class="gw-ap-picked-item gw-apr-old">
+                                    <span class="gw-ap-picked-label">Score when sent</span>
+                                    <strong>@num(a.RecordedScore)</strong>
+                                </div>
+                                <div class="gw-ap-picked-item gw-apr-now">
+                                    <span class="gw-ap-picked-label">Current score</span>
+                                    <strong>@(a.CurrentScore.HasValue ? num(a.CurrentScore.Value) : "Not graded")</strong>
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="gw-ap-picked-item">
+                                    <span class="gw-ap-picked-label">Recorded score</span>
+                                    <strong>@num(a.RecordedScore)</strong>
+                                </div>
+                            }
+                            <div class="gw-ap-picked-item gw-apr-claim">
+                                <span class="gw-ap-picked-label">Student says</span>
+                                <strong>
+                                    @num(a.ClaimedScore)
+                                    @if (!a.AssessmentRemoved)
+                                    {
+                                        <span class="gw-ap-score-max">/ @num(a.MaxScore)</span>
+                                    }
+                                </strong>
+                            </div>
+                        </div>
+
+                        @if (a.ScoreChanged && !a.AssessmentRemoved)
+                        {
+                            <p class="gw-apr-note gw-muted gw-small">The score was changed after this appeal was sent.</p>
+                        }
+
+                        <div class="gw-apr-claimtext">
+                            <h3 class="gw-apr-title">@a.Title</h3>
+                            <p class="gw-apr-explain">@a.Explanation</p>
+                        </div>
+
+                        <div class="gw-apr-pics">
+                            <p class="gw-ap-pics-title">Proof pictures <span class="gw-muted">(@pictureCount, click to enlarge)</span></p>
+                            <div class="gw-ap-thumbs gw-apr-thumbs">
+                                @for (var pi = 0; pi < pictureCount; pi++)
+                                {
+                                    var pictureUrl = Url.Action("AppealPicture", "Faculty", new { id = a.Id, pictureId = a.PictureIds[pi] });
+                                    <a href="@pictureUrl" target="_blank" rel="noopener" class="gw-ap-thumb gw-apr-thumb" data-apr-zoom data-index="@pi"
+                                       title="Enlarge picture @(pi + 1)">
+                                        <img src="@pictureUrl" alt="Proof picture @(pi + 1) of @pictureCount" loading="lazy" />
+                                        <span class="gw-ap-thumb-name">Picture @(pi + 1)</span>
+                                    </a>
+                                }
+                            </div>
+                        </div>
+
+                        <div class="gw-apr-decide">
+                            @if (!a.RejectOnly)
+                            {
+                                <div class="gw-field">
+                                    <label for="gw-apr-score-@a.Id">Correct score</label>
+                                    <input type="number" id="gw-apr-score-@a.Id" name="finalScore" min="0" max="@num(a.MaxScore)" step="any" inputmode="decimal"
+                                           value="@scoreValue" data-apr-score aria-describedby="gw-apr-score-hint-@a.Id" />
+                                    <p class="gw-field-hint" id="gw-apr-score-hint-@a.Id">From 0 to @num(a.MaxScore). Filled with the student's claim; change it if needed.</p>
+                                </div>
+                            }
+                            <div class="gw-field">
+                                <label for="gw-apr-reply-@a.Id">@(a.RejectOnly ? "Reason" : "Reply")</label>
+                                <textarea id="gw-apr-reply-@a.Id" name="reply" rows="3" maxlength="@maxReply" data-apr-reply
+                                          placeholder="@(a.RejectOnly ? "Why the appeal is rejected" : "Required to reject. Optional note when approving.")">@replyValue</textarea>
+                                <p class="gw-field-hint"><span data-apr-count>@((replyValue ?? string.Empty).Length)</span> / @maxReply characters. The student sees this.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="gw-modal-foot gw-ap-foot gw-apr-foot">
+                        <button type="submit" class="gw-btn gw-btn-outline gw-apr-reject" formaction="@Url.Action("RejectAppeal", "Faculty", new { id = a.Id })" data-apr-action="reject">Reject</button>
+                        @if (!a.RejectOnly)
+                        {
+                            <button type="submit" class="gw-btn gw-apr-approve" data-apr-action="approve">Approve and save</button>
+                        }
+                    </div>
+                </form>
+            </div>
+        </div>
+    }
+}

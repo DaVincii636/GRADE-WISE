@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using MongoDB.Bson.Serialization.Attributes;
 
 namespace GradeWise.Models
@@ -168,5 +169,104 @@ namespace GradeWise.Models
 
         /// <summary>"image/jpeg" or "image/png", decided from the file's content.</summary>
         public string ContentType { get; set; }
+    }
+
+    // ---------- faculty side (Part 2) ----------
+
+    /// <summary>One appeal as the instructor sees it in the review window.</summary>
+    public class AppealReviewItem
+    {
+        public string Id { get; set; }
+        public string CourseId { get; set; }
+        public string StudentId { get; set; }
+        public string StudentName { get; set; }
+        public string StudentNo { get; set; }
+
+        /// <summary>The category name saved with the appeal (the current name when the assessment still exists).</summary>
+        public string Category { get; set; }
+
+        public string AssessmentId { get; set; }
+
+        /// <summary>The assessment's current name, or "Removed assessment".</summary>
+        public string AssessmentName { get; set; }
+
+        /// <summary>The assessment's current highest possible score (0 when it was removed).</summary>
+        public double MaxScore { get; set; }
+
+        /// <summary>"Midterm" or "Final Term", or null when the assessment was removed.</summary>
+        public string Period { get; set; }
+
+        public string Title { get; set; }
+        public string Explanation { get; set; }
+
+        /// <summary>The score on record when the student sent the appeal.</summary>
+        public double RecordedScore { get; set; }
+
+        /// <summary>The score on record now (null when it was cleared or the assessment is gone).</summary>
+        public double? CurrentScore { get; set; }
+
+        public double ClaimedScore { get; set; }
+
+        public List<string> PictureIds { get; set; } = new List<string>();
+
+        public string Status { get; set; }
+        public DateTime CreatedAtUtc { get; set; }
+
+        /// <summary>The assessment was removed from the course after the appeal was sent.</summary>
+        public bool AssessmentRemoved { get; set; }
+
+        /// <summary>The student is no longer enrolled in the course.</summary>
+        public bool StudentRemoved { get; set; }
+
+        /// <summary>True when the score changed after the appeal was sent, so both scores are shown.</summary>
+        public bool ScoreChanged
+        {
+            get { return !CurrentScore.HasValue || Math.Abs(CurrentScore.Value - RecordedScore) >= 0.005; }
+        }
+
+        /// <summary>A removed assessment or student leaves only one choice: reject.</summary>
+        public bool RejectOnly { get { return AssessmentRemoved || StudentRemoved; } }
+    }
+
+    /// <summary>The pending appeals of one course, for the class record and the single assessment page.</summary>
+    public class FacultyAppealsViewModel
+    {
+        public string CourseId { get; set; }
+
+        /// <summary>Pending appeals, oldest first.</summary>
+        public List<AppealReviewItem> Pending { get; set; } = new List<AppealReviewItem>();
+
+        /// <summary>The appeal whose window opens by itself after a failed decision (null otherwise).</summary>
+        public string OpenAppealId { get; set; }
+
+        /// <summary>The problem shown inside that window.</summary>
+        public string OpenError { get; set; }
+
+        /// <summary>What the instructor typed before the failed decision.</summary>
+        public string TypedScore { get; set; }
+        public string TypedReply { get; set; }
+
+        public int MaxReplyLength { get; set; }
+
+        /// <summary>The pending appeal on one student's score, or null. Each score has at most one.</summary>
+        public AppealReviewItem For(string studentId, string assessmentId)
+        {
+            return Pending.FirstOrDefault(a => a.StudentId == studentId && a.AssessmentId == assessmentId && !a.RejectOnly);
+        }
+
+        public int CountFor(string assessmentId)
+        {
+            return Pending.Count(a => a.AssessmentId == assessmentId && !a.RejectOnly);
+        }
+    }
+
+    /// <summary>The outcome of approving or rejecting an appeal.</summary>
+    public class AppealDecisionResult
+    {
+        public bool Ok { get; set; }
+        public string Message { get; set; }
+
+        /// <summary>Set when the appeal was found, so the page can return to the right tab.</summary>
+        public GradeAppeal Appeal { get; set; }
     }
 }

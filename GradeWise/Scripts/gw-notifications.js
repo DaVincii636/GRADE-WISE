@@ -1,5 +1,5 @@
 /*
- * GradeWise student notifications (Phase 7): the bell button and its dropdown.
+ * GradeWise notifications (Phase 7, instructors added with grade appeals): the bell button and its dropdown.
  *
  * The server draws the list (Views/Notifications/Bell.cshtml). This file only handles clicks:
  * open and close, mark read or unread, delete, delete all and mark all read. Every change is a
@@ -90,8 +90,12 @@
         }
     }
 
-    function courseUrl(courseId) {
-        return URLS.course.replace("__ID__", encodeURIComponent(courseId)) + "#course-summary";
+    // Appeal notices open the appeals part of the page: the instructor's pending list or the student's My appeals.
+    function courseUrl(courseId, kind) {
+        var anchor = "#course-summary";
+        if (kind === "appeal-submitted") { anchor = "#gw-appeals"; }
+        else if (kind === "appeal-approved" || kind === "appeal-rejected") { anchor = "#gw-my-appeals"; }
+        return URLS.course.replace("__ID__", encodeURIComponent(courseId)) + anchor;
     }
 
     function fail() {
@@ -199,7 +203,7 @@
         var course = li.getAttribute("data-course");
         var canView = li.getAttribute("data-kind") !== "removed" && !!course;
         viewItem.hidden = !canView;
-        if (canView) { viewItem.setAttribute("href", courseUrl(course)); }
+        if (canView) { viewItem.setAttribute("href", courseUrl(course, li.getAttribute("data-kind"))); }
 
         menu.hidden = false;
         trigger.setAttribute("aria-expanded", "true");
@@ -221,8 +225,8 @@
 
     // ---------- actions ----------
 
-    function navigate(courseId) {
-        var target = courseUrl(courseId);
+    function navigate(courseId, kind) {
+        var target = courseUrl(courseId, kind);
         var here = root.location.pathname + root.location.search;
         if (target.split("#")[0] !== here) {
             try { root.sessionStorage.setItem("gwScroll", "1"); } catch (e) { }
@@ -244,9 +248,9 @@
         }
 
         marked.then(function () {
-            if (go) { navigate(course); }
+            if (go) { navigate(course, li.getAttribute("data-kind")); }
         }, function () {
-            if (go) { navigate(course); }
+            if (go) { navigate(course, li.getAttribute("data-kind")); }
         });
     }
 

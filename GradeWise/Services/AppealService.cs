@@ -14,7 +14,8 @@ using MongoDB.Driver.GridFS;
 namespace GradeWise.Services
 {
     /// <summary>
-    /// Grade appeals, student side. Every rule (deadline, both limits, ownership, picture checks) is enforced here on the
+    /// Grade appeals: the student side (send, list, own pictures) and the faculty side (review, approve, reject).
+    /// Every rule (deadline, both limits, ownership, picture checks) is enforced here on the
     /// server. The student id always comes from the signed-in account, never from the request.
     /// </summary>
     public static class AppealService
@@ -29,6 +30,9 @@ namespace GradeWise.Services
         public const int MaxPictureBytes = 5 * 1024 * 1024;
         public const int MaxTitleLength = 100;
         public const int MaxExplanationLength = 1000;
+
+        /// <summary>The instructor's reply: required on rejection, optional on approval.</summary>
+        public const int MaxReplyLength = 1000;
 
         private const long MaxPicturePixels = 50000000;
         private const double SameScoreTolerance = 0.005;
@@ -323,13 +327,9 @@ namespace GradeWise.Services
                 var faculty = string.IsNullOrEmpty(course.FacultyId) ? null : db.Users.Find(u => u.Id == course.FacultyId).FirstOrDefault();
                 if (faculty == null) return;
 
-                var label = category.Name + " / " + assessment.Name;
-
                 try
                 {
-                    NotificationService.Add(faculty.Id, course.Id, course.Code, NotificationKinds.AppealSubmitted,
-                        "Grade appeal in " + course.Code,
-                        studentName + " appealed a score: " + label + ".");
+                    NotificationService.NotifyAppealSubmitted(course, faculty.Id, studentName, category.Name, assessment.Name);
                 }
                 catch (Exception) { /* the appeal is saved; the in-app notice is best effort */ }
 
@@ -514,6 +514,306 @@ namespace GradeWise.Services
                 case AppealScoreStates.Locked: return "You already have " + MaxPendingPerCourse + " pending appeals in this course. Wait for one to be resolved first.";
                 default: return "This score cannot be appealed.";
             }
+        }
+
+
+        // =====================================================================
+        // Faculty side (Part 2): review, approve, reject.
+        // The faculty id always comes from the signed-in account; every call checks that the appeal's course is theirs.
+        // =====================================================================
+
+        /// <summary>
+        /// The pending appeals of one of the instructor's courses, oldest first, with what the review window shows.
+        /// Empty (never null) when the course is not theirs or the database cannot be read.
+        /// </summary>
+        public static FacultyAppealsViewModel PendingForFaculty(string facultyId, string courseId)
+        {
+            var model = new FacultyAppealsViewModel { CourseId = courseId, MaxReplyLength = MaxReplyLength };
+            if (string.IsNullOrEmpty(facultyId) || string.IsNullOrEmpty(courseId)) return model;
+
+            try
+            {
+                var db = new MongoDbContext();
+                var course = db.Courses.Find(c => c.Id == courseId && c.FacultyId == facultyId).FirstOrDefault();
+                if (course == null) return model;
+
+                var appeals = db.Appeals.Find(a => a.CourseId == course.Id && a.Status == AppealStatuses.Pending)
+                    .SortBy(a => a.CreatedAtUtc)
+                    .ToList();
+                if (appeals.Count == 0) return model;
+
+                var studentIds = appeals.Select(a => a.StudentId).Where(id => id != null).Distinct().ToList();
+                var users = db.Users.Find(u => studentIds.Contains(u.Id)).ToList()
+                    .GroupBy(u => u.Id).ToDictionary(g => g.Key, g => g.First());
+                var records = db.Grades.Find(g => g.CourseId == course.Id && studentIds.Contains(g.StudentId)).ToList()
+                    .GroupBy(g => g.StudentId).ToDictionary(g => g.Key, g => g.First());
+
+                foreach (var appeal in appeals)
+                {
+                    User student;
+                    GradeRecord record;
+                    users.TryGetValue(appeal.StudentId ?? string.Empty, out student);
+                    records.TryGetValue(appeal.StudentId ?? string.Empty, out record);
+                    model.Pending.Add(BuildReviewItem(course, appeal, student, record));
+                }
+            }
+            catch (Exception)
+            {
+                // A database problem must not break the class record: the alert buttons are just not shown.
+                return new FacultyAppealsViewModel { CourseId = courseId, MaxReplyLength = MaxReplyLength };
+            }
+
+            return model;
+        }
+
+        /// <summary>
+        /// Approves a pending appeal: saves the corrected score through the normal score saving (PS, totals and
+        /// history update) and marks the appeal Approved. The student is told afterwards; a failed notice or email
+        /// never undoes the decision.
+        /// </summary>
+        public static AppealDecisionResult Approve(string facultyId, string appealId, string finalScoreText, string replyText)
+        {
+            var result = new AppealDecisionResult();
+            try
+            {
+                var db = new MongoDbContext();
+                Course course;
+                var appeal = FindOwnedAppeal(db, facultyId, appealId, out course);
+                if (appeal == null) return Refuse(result, "That appeal was not found.");
+                result.Appeal = appeal;
+
+                if (appeal.Status != AppealStatuses.Pending) return Refuse(result, "This appeal was already decided.");
+
+                var record = db.Grades.Find(g => g.CourseId == course.Id && g.StudentId == appeal.StudentId).FirstOrDefault();
+                var item = BuildReviewItem(course, appeal, null, record);
+                if (item.AssessmentRemoved) return Refuse(result, "The assessment was removed from the course, so this appeal can only be rejected.");
+                if (item.StudentRemoved) return Refuse(result, "The student is no longer enrolled, so this appeal can only be rejected.");
+
+                double final;
+                if (!TryParseScore(finalScoreText, out final)) return Refuse(result, "Enter the correct score as a number.");
+                if (final < 0 || final > item.MaxScore + 0.0000001) return Refuse(result, "The correct score must be from 0 to " + Num(item.MaxScore) + ".");
+                final = Math.Round(final, 2);
+
+                var reply = (replyText ?? string.Empty).Trim();
+                if (reply.Length > MaxReplyLength) return Refuse(result, "The note must be " + MaxReplyLength + " characters or fewer.");
+
+                // Claim the decision first: only one request can move the appeal out of Pending.
+                var now = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Utc);
+                var claimed = db.Appeals.UpdateOne(
+                    a => a.Id == appeal.Id && a.Status == AppealStatuses.Pending,
+                    Builders<GradeAppeal>.Update
+                        .Set(a => a.Status, AppealStatuses.Approved)
+                        .Set(a => a.FinalScore, (double?)final)
+                        .Set(a => a.FacultyReply, reply.Length == 0 ? null : reply)
+                        .Set(a => a.ResolvedAtUtc, (DateTime?)now));
+                if (claimed.MatchedCount == 0) return Refuse(result, "This appeal was already decided.");
+
+                // Then the score, through the same logic as the class record.
+                List<string> errors;
+                bool saved;
+                try
+                {
+                    saved = CourseService.SaveSingleScore(course.Id, facultyId, appeal.StudentId, appeal.AssessmentId, final, out errors);
+                }
+                catch (Exception)
+                {
+                    saved = false;
+                    errors = new List<string>();
+                }
+
+                if (!saved)
+                {
+                    // Put the appeal back so the instructor can try again; the score was not changed.
+                    try
+                    {
+                        db.Appeals.UpdateOne(
+                            a => a.Id == appeal.Id && a.Status == AppealStatuses.Approved,
+                            Builders<GradeAppeal>.Update
+                                .Set(a => a.Status, AppealStatuses.Pending)
+                                .Set(a => a.FinalScore, (double?)null)
+                                .Set(a => a.FacultyReply, (string)null)
+                                .Set(a => a.ResolvedAtUtc, (DateTime?)null));
+                    }
+                    catch (Exception) { /* nothing more can be done */ }
+
+                    return Refuse(result, errors != null && errors.Count > 0
+                        ? "The score could not be saved: " + errors[0]
+                        : "The score could not be saved. Please try again.");
+                }
+
+                appeal.Status = AppealStatuses.Approved;
+                appeal.FinalScore = final;
+                appeal.FacultyReply = reply.Length == 0 ? null : reply;
+                appeal.ResolvedAtUtc = now;
+
+                TellStudent(db, course, appeal, item, true);
+
+                result.Ok = true;
+                result.Message = "Appeal approved. " + (item.StudentName ?? "The student") + "'s " + item.AssessmentName + " score is now " + Num(final) + ".";
+                return result;
+            }
+            catch (Exception)
+            {
+                return Refuse(result, "The appeal could not be approved. Please try again.");
+            }
+        }
+
+        /// <summary>Rejects a pending appeal with a reason. The score is not changed.</summary>
+        public static AppealDecisionResult Reject(string facultyId, string appealId, string reasonText)
+        {
+            var result = new AppealDecisionResult();
+            try
+            {
+                var db = new MongoDbContext();
+                Course course;
+                var appeal = FindOwnedAppeal(db, facultyId, appealId, out course);
+                if (appeal == null) return Refuse(result, "That appeal was not found.");
+                result.Appeal = appeal;
+
+                if (appeal.Status != AppealStatuses.Pending) return Refuse(result, "This appeal was already decided.");
+
+                var reason = (reasonText ?? string.Empty).Trim();
+                if (reason.Length == 0) return Refuse(result, "Enter the reason for rejecting this appeal.");
+                if (reason.Length > MaxReplyLength) return Refuse(result, "The reason must be " + MaxReplyLength + " characters or fewer.");
+
+                var now = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Utc);
+                var claimed = db.Appeals.UpdateOne(
+                    a => a.Id == appeal.Id && a.Status == AppealStatuses.Pending,
+                    Builders<GradeAppeal>.Update
+                        .Set(a => a.Status, AppealStatuses.Rejected)
+                        .Set(a => a.FacultyReply, reason)
+                        .Set(a => a.ResolvedAtUtc, (DateTime?)now));
+                if (claimed.MatchedCount == 0) return Refuse(result, "This appeal was already decided.");
+
+                appeal.Status = AppealStatuses.Rejected;
+                appeal.FacultyReply = reason;
+                appeal.ResolvedAtUtc = now;
+
+                var record = db.Grades.Find(g => g.CourseId == course.Id && g.StudentId == appeal.StudentId).FirstOrDefault();
+                var item = BuildReviewItem(course, appeal, null, record);
+                TellStudent(db, course, appeal, item, false);
+
+                result.Ok = true;
+                result.Message = "Appeal rejected. The score was not changed.";
+                return result;
+            }
+            catch (Exception)
+            {
+                return Refuse(result, "The appeal could not be rejected. Please try again.");
+            }
+        }
+
+        /// <summary>
+        /// One picture of an appeal in one of the instructor's own courses, or null when the course is not theirs
+        /// or the picture does not belong to the appeal.
+        /// </summary>
+        public static AppealPictureData OpenPictureForFaculty(string facultyId, string appealId, string pictureId)
+        {
+            if (string.IsNullOrEmpty(facultyId) || string.IsNullOrEmpty(appealId) || string.IsNullOrEmpty(pictureId)) return null;
+
+            ObjectId fileId;
+            if (!ObjectId.TryParse(pictureId, out fileId)) return null;
+
+            try
+            {
+                var db = new MongoDbContext();
+                Course course;
+                var appeal = FindOwnedAppeal(db, facultyId, appealId, out course);
+                if (appeal == null || appeal.PictureIds == null || !appeal.PictureIds.Contains(pictureId)) return null;
+
+                var bytes = db.AppealPictures.DownloadAsBytes(fileId);
+                var type = SniffType(bytes);
+                return type == null ? null : new AppealPictureData { Bytes = bytes, ContentType = type };
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
+
+        /// <summary>The appeal, only when its course belongs to this instructor.</summary>
+        private static GradeAppeal FindOwnedAppeal(MongoDbContext db, string facultyId, string appealId, out Course course)
+        {
+            course = null;
+            if (string.IsNullOrEmpty(facultyId) || string.IsNullOrEmpty(appealId)) return null;
+
+            var appeal = db.Appeals.Find(a => a.Id == appealId).FirstOrDefault();
+            if (appeal == null || string.IsNullOrEmpty(appeal.CourseId)) return null;
+
+            var courseId = appeal.CourseId;
+            course = db.Courses.Find(c => c.Id == courseId && c.FacultyId == facultyId).FirstOrDefault();
+            return course == null ? null : appeal;
+        }
+
+        private static AppealReviewItem BuildReviewItem(Course course, GradeAppeal appeal, User student, GradeRecord record)
+        {
+            GradeCategory category = null;
+            GradeAssessment assessment = null;
+            foreach (var c in course.Categories ?? new List<GradeCategory>())
+            {
+                var found = CourseService.OrderedAssessments(c).FirstOrDefault(a => a.Id == appeal.AssessmentId);
+                if (found == null) continue;
+                category = c;
+                assessment = found;
+                break;
+            }
+
+            var enrolled = course.StudentIds != null && course.StudentIds.Contains(appeal.StudentId);
+            var own = category == null ? null : FindBox(FindEntry(record, category.Name), assessment.Id);
+
+            return new AppealReviewItem
+            {
+                Id = appeal.Id,
+                CourseId = course.Id,
+                StudentId = appeal.StudentId,
+                StudentName = student == null || string.IsNullOrWhiteSpace(student.FullName) ? "Unknown student" : student.FullName,
+                StudentNo = student == null ? null : student.StudentNo,
+                Category = category != null ? category.Name : appeal.Category,
+                AssessmentId = appeal.AssessmentId,
+                AssessmentName = assessment != null ? assessment.Name : "Removed assessment",
+                MaxScore = assessment != null ? assessment.MaxScore : 0,
+                Period = category != null ? GradePeriods.Normalize(category.Period) : null,
+                Title = appeal.Title,
+                Explanation = appeal.Explanation,
+                RecordedScore = appeal.RecordedScore,
+                CurrentScore = own != null ? own.Score : null,
+                ClaimedScore = appeal.ClaimedScore,
+                PictureIds = appeal.PictureIds ?? new List<string>(),
+                Status = appeal.Status,
+                CreatedAtUtc = appeal.CreatedAtUtc,
+                AssessmentRemoved = assessment == null,
+                StudentRemoved = !enrolled
+            };
+        }
+
+        /// <summary>In-app notice and email to the student. Best effort: never undoes the decision.</summary>
+        private static void TellStudent(MongoDbContext db, Course course, GradeAppeal appeal, AppealReviewItem item, bool approved)
+        {
+            try
+            {
+                try
+                {
+                    NotificationService.NotifyAppealDecided(course, appeal.StudentId, item.Category, item.AssessmentName, approved, appeal.FinalScore, appeal.FacultyReply);
+                }
+                catch (Exception) { /* the decision is saved; the in-app notice is best effort */ }
+
+                var student = db.Users.Find(u => u.Id == appeal.StudentId).FirstOrDefault();
+                if (student == null || string.IsNullOrEmpty(student.Email)) return;
+
+                EmailService.SendAppealDecision(student.Email, student.FullName, course.Code, course.Name, item.Category, item.AssessmentName,
+                    approved, appeal.RecordedScore, appeal.FinalScore, appeal.FacultyReply);
+            }
+            catch (Exception)
+            {
+                // intentionally ignored
+            }
+        }
+
+        private static AppealDecisionResult Refuse(AppealDecisionResult result, string message)
+        {
+            result.Ok = false;
+            result.Message = message;
+            return result;
         }
 
         // ---------- helpers ----------

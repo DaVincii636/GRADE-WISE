@@ -412,6 +412,18 @@ namespace GradeWise.Services
             return true;
         }
 
+        /// <summary>
+        /// Saves one student's score for one assessment through the normal class record save (<see cref="SaveScores"/>),
+        /// so the PS, totals, progress history, posted date and the student's score notice all update the same way.
+        /// Used when an instructor approves a grade appeal.
+        /// </summary>
+        public static bool SaveSingleScore(string courseId, string facultyId, string studentId, string assessmentId, double score, out List<string> errors)
+        {
+            var field = CellFieldName(studentId, assessmentId);
+            var text = score.ToString("0.##", CultureInfo.InvariantCulture);
+            return SaveScores(courseId, facultyId, key => key == field ? text : null, out errors);
+        }
+
         /// <summary>A raw score from 0 up to the assessment's highest possible score. Blank is allowed (not graded yet).</summary>
         public static bool TryParseRawScore(string text, double max, out double? value)
         {

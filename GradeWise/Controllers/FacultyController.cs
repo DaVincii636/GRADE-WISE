@@ -11,7 +11,7 @@ using System.Web.Mvc;
 namespace GradeWise.Controllers
 {
     /// <summary>
-    /// Faculty module: courses, enrollment, grading categories and score entry.
+    /// Faculty module: courses, enrollment, grading categories, score entry and grade appeal review.
     /// A faculty member can only open the courses they own (the service checks this on every call).
     /// All changes are POST with an anti-forgery token and live in memory (SampleData).
     /// </summary>
@@ -60,9 +60,11 @@ namespace GradeWise.Controllers
         // GET: /Faculty/Course/{id}
         public ActionResult Course(string id, string tab)
         {
-            var model = CourseService.GetDetail(id, CurrentFacultyId(), null, tab);
+            var facultyId = CurrentFacultyId();
+            var model = CourseService.GetDetail(id, facultyId, null, tab);
             if (model == null) return HttpNotFound();
 
+            ViewBag.Appeals = LoadAppeals(facultyId, model.CourseId);
             return View(model);
         }
 
@@ -141,6 +143,7 @@ namespace GradeWise.Controllers
                 var model = CourseService.GetDetail(id, facultyId, key => Request.Form[key], Request.Form["tab"]);
                 if (model == null) return HttpNotFound();
                 model.Errors = errors;
+                ViewBag.Appeals = LoadAppeals(facultyId, model.CourseId);
                 return View("Course", model);
             }
 
@@ -151,8 +154,11 @@ namespace GradeWise.Controllers
         // ---------- Individual assessment score entry ----------
         public ActionResult Assessment(string id, string category, string assessment)
         {
-            var model = CourseService.GetAssessmentScores(id, CurrentFacultyId(), category, assessment);
+            var facultyId = CurrentFacultyId();
+            var model = CourseService.GetAssessmentScores(id, facultyId, category, assessment);
             if (model == null) return HttpNotFound();
+
+            ViewBag.Appeals = LoadAppeals(facultyId, model.CourseId);
             return View(model);
         }
 
@@ -177,6 +183,7 @@ namespace GradeWise.Controllers
                     var typed = Request.Form[CourseService.AssessmentFieldName(row.StudentId)];
                     if (typed != null) row.Score = typed;
                 }
+                ViewBag.Appeals = LoadAppeals(CurrentFacultyId(), model.CourseId);
                 return View("Assessment", model);
             }
             TempData["Message"] = "Assessment scores saved.";
@@ -202,6 +209,101 @@ namespace GradeWise.Controllers
             if (!CourseService.RemoveAssessment(id, facultyId, category, assessment)) TempData["Error"] = "The column could not be removed. Each category must keep at least one column.";
             else TempData["Message"] = "Column removed along with its scores.";
             return RedirectToAction("Course", new { id = id, tab = CourseService.TabOfCategory(id, facultyId, category) });
+        }
+
+        // ---------- Grade appeals (review) ----------
+
+        // GET: /Faculty/AppealPicture/{appealId}?pictureId=...  (only the instructor of the appeal's course gets it)
+        public ActionResult AppealPicture(string id, string pictureId)
+        {
+            var picture = AppealService.OpenPictureForFaculty(CurrentFacultyId(), id, pictureId);
+            if (picture == null) return HttpNotFound();
+
+            Response.Headers["X-Content-Type-Options"] = "nosniff";
+            Response.Cache.SetCacheability(System.Web.HttpCacheability.Private);
+            return File(picture.Bytes, picture.ContentType);
+        }
+
+        // POST: /Faculty/ApproveAppeal/{appealId}
+        // back = "assessment" returns to the single assessment page; anything else returns to the class record.
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public ActionResult ApproveAppeal(string id, string finalScore, string reply, string back)
+        {
+            var facultyId = CurrentFacultyId();
+            var result = AppealService.Approve(facultyId, id, finalScore, reply);
+            return AfterDecision(facultyId, id, result, back, finalScore, reply);
+        }
+
+        // POST: /Faculty/RejectAppeal/{appealId}
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public ActionResult RejectAppeal(string id, string reply, string finalScore, string back)
+        {
+            var facultyId = CurrentFacultyId();
+            var result = AppealService.Reject(facultyId, id, reply);
+            return AfterDecision(facultyId, id, result, back, finalScore, reply);
+        }
+
+        /// <summary>
+        /// Back to the page the decision was made on. On success the alert button is gone after the reload; on a
+        /// problem the same review window opens again with the message and what was typed.
+        /// </summary>
+        private ActionResult AfterDecision(string facultyId, string appealId, AppealDecisionResult result, string back, string typedScore, string typedReply)
+        {
+            if (result.Appeal == null)
+            {
+                // Not theirs or not found: tell nothing more. A database problem goes back to the course list.
+                if (!string.IsNullOrEmpty(result.Message) && result.Message != "That appeal was not found.")
+                {
+                    TempData["Error"] = result.Message;
+                    return RedirectToAction("Index");
+                }
+                return HttpNotFound();
+            }
+
+            var appeal = result.Appeal;
+            if (result.Ok)
+            {
+                TempData["Message"] = result.Message;
+            }
+            else
+            {
+                TempData["AppealOpen"] = appealId;
+                TempData["AppealError"] = result.Message;
+                TempData["AppealTypedScore"] = typedScore;
+                TempData["AppealTypedReply"] = typedReply;
+            }
+
+            if (back == "assessment")
+            {
+                // Only when the assessment still exists; otherwise fall back to the class record.
+                if (CourseService.GetAssessmentScores(appeal.CourseId, facultyId, appeal.Category, appeal.AssessmentId) != null)
+                    return RedirectToAction("Assessment", new { id = appeal.CourseId, category = appeal.Category, assessment = appeal.AssessmentId });
+            }
+
+            return RedirectToAction("Course", new { id = appeal.CourseId, tab = CourseService.TabOfCategory(appeal.CourseId, facultyId, appeal.Category) });
+        }
+
+        /// <summary>The course's pending appeals, plus the window to reopen after a failed decision.</summary>
+        private FacultyAppealsViewModel LoadAppeals(string facultyId, string courseId)
+        {
+            var appeals = AppealService.PendingForFaculty(facultyId, courseId);
+            var open = TempData["AppealOpen"] as string;
+            if (!string.IsNullOrEmpty(open) && appeals.Pending.Any(a => a.Id == open))
+            {
+                appeals.OpenAppealId = open;
+                appeals.OpenError = TempData["AppealError"] as string;
+                appeals.TypedScore = TempData["AppealTypedScore"] as string;
+                appeals.TypedReply = TempData["AppealTypedReply"] as string;
+            }
+            else if (!string.IsNullOrEmpty(open))
+            {
+                // The appeal is no longer pending (decided elsewhere): show the problem as a page message instead.
+                var error = TempData["AppealError"] as string;
+                if (!string.IsNullOrEmpty(error)) TempData["Error"] = error;
+            }
+            return appeals;
         }
 
         // ---------- Enrollment ----------

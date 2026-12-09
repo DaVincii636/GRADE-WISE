@@ -297,6 +297,7 @@
     <Content Include="Content\Site.css" />
     <Content Include="Scripts\account-force-password.js" />
     <Content Include="Scripts\appeal.js" />
+    <Content Include="Scripts\faculty-appeal.js" />
     <Content Include="Scripts\admin-accounts.js" />
     <Content Include="Scripts\admin-create-user.js" />
     <Content Include="Scripts\admin-terms.js" />
@@ -349,6 +350,7 @@
     <Content Include="Views\Faculty\Categories.cshtml" />
     <Content Include="Views\Faculty\_FacultyToolbar.cshtml" />
     <Content Include="Views\Faculty\Assessment.cshtml" />
+    <Content Include="Views\Faculty\_AppealReview.cshtml" />
     <Content Include="Views\Faculty\Course.cshtml" />
     <Content Include="Views\Faculty\Analytics.cshtml" />
     <Content Include="Views\Faculty\CreateCourse.cshtml" />

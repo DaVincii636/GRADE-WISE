@@ -16,6 +16,9 @@
     var editTerm = TempData["EditCourseTerm"] as string ?? edit.Term;
     var dash = "\u2014";
 
+    // Pending grade appeals (alert buttons beside the scores, the list and the review windows).
+    var appeals = ViewBag.Appeals as FacultyAppealsViewModel ?? new FacultyAppealsViewModel { CourseId = Model.CourseId };
+
     // Colours borrowed from the admin Accounts page: lime, blue, gold, plus lavender and orange.
     var tones = new[] { "lime", "blue", "gold", "lav", "orange" };
 
@@ -168,6 +171,9 @@ else if (!Model.PeriodsOk)
 
 @Html.Partial("_FacultyToolbar", new ViewDataDictionary { { "CourseId", Model.CourseId }, { "Active", "course" }, { "BackTo", "courses" }, { "Scope", Model.Scope }, { "ShowEdit", true } })
 
+@* Pending grade appeals: the list and one review window per appeal (outside the score form: forms cannot be nested). *@
+@Html.Partial("_AppealReview", appeals, new ViewDataDictionary { { "Back", "course" }, { "ShowPanel", true } })
+
 <section class="gw-panel gw-sr-panel">
     <div class="gw-panel-head">
         <h2 class="gw-panel-title">Score entry</h2>
@@ -261,8 +267,13 @@ else if (!Model.PeriodsOk)
                                         @foreach (var x in block.Items)
                                         {
                                             var p = periodCategories.IndexOf(x);
+                                            var catAppeals = x.Category.Assessments.Sum(a => appeals.CountFor(a.Id));
                                             <button type="button" class="gw-sr-chip gw-sr-chip-@tones[p % tones.Length]" data-sr-cat="@x.Index" aria-pressed="@(p == 0 ? "true" : "false")">
                                                 @x.Category.Name
+                                                @if (catAppeals > 0)
+                                                {
+                                                    <span class="gw-apr-chipbadge" title="@catAppeals pending grade @(catAppeals == 1 ? "appeal" : "appeals")">!<span class="gw-sr-only"> @catAppeals pending grade @(catAppeals == 1 ? "appeal" : "appeals")</span></span>
+                                                }
                                             </button>
                                         }
                                     </div>
@@ -374,13 +385,20 @@ else if (!Model.PeriodsOk)
                                                     @for (var j = 0; j < x.Category.Assessments.Count; j++)
                                                     {
                                                         var assessment = x.Category.Assessments[j];
-                                                        <span class="gw-sr-gi" data-name="@assessment.Name">
+                                                        var cellAppeal = appeals.For(row.StudentId, assessment.Id);
+                                                        <span class="gw-sr-gi @(cellAppeal != null ? "gw-apr-cell" : null)" data-name="@assessment.Name">
                                                             <input type="number" min="0" max="@GradeCalculator.Raw(assessment.MaxScore)" step="any" inputmode="decimal"
                                                                    class="gw-score-input gw-sr-input @(cells.Invalid[j] ? "gw-input-bad" : "")"
                                                                    name="@CourseService.CellFieldName(row.StudentId, assessment.Id)"
                                                                    value="@cells.Inputs[j]"
                                                                    placeholder="&mdash;"
                                                                    aria-label="@x.Category.Name @assessment.Name score for @row.FullName" />
+                                                            @if (cellAppeal != null)
+                                                            {
+                                                                <button type="button" class="gw-apr-alert" data-modal-open="gw-apr-@cellAppeal.Id" aria-haspopup="dialog"
+                                                                        aria-label="Review grade appeal of @row.FullName on @x.Category.Name @assessment.Name"
+                                                                        title="Grade appeal: @row.FullName says @GradeCalculator.Raw(cellAppeal.ClaimedScore)">!</button>
+                                                            }
                                                         </span>
                                                     }
                                                     <span class="gw-sr-gi gw-sr-gi-calc" data-name="Total">@GradeCalculator.Format(cells.Total)</span>
@@ -641,4 +659,6 @@ else if (!Model.PeriodsOk)
 @section scripts {
     @* The page script is in Scripts/faculty-course.js. *@
     <script src="@Url.Content("~/Scripts/faculty-course.js")?v=@System.IO.File.GetLastWriteTimeUtc(Server.MapPath("~/Scripts/faculty-course.js")).Ticks"></script>
+    @* Grade appeal review windows: checks, confirmation and the picture viewer. *@
+    <script src="@Url.Content("~/Scripts/faculty-appeal.js")?v=@System.IO.File.GetLastWriteTimeUtc(Server.MapPath("~/Scripts/faculty-appeal.js")).Ticks"></script>
 }
