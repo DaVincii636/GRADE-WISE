@@ -27,7 +27,7 @@
         <span class="gw-datebox-date" id="gw-date">@DateTime.Now.ToString("MM/dd/yyyy", CultureInfo.InvariantCulture)</span>
     </div>
 </div>
-<p class="gw-page-sub gw-sg-listsub">Pick a course to see your scores. Each line shows your grade so far and your goal.</p>
+<p class="gw-page-sub gw-sg-listsub">Pick a course to see your scores. Each course shows your professor, your grade so far and your goal.</p>
 
 @{
     // Shown after the student changes their email or password (see AccountController).
@@ -51,7 +51,7 @@
     return;
 }
 
-<section class="gw-panel gw-picker-panel gw-fc-panel" aria-labelledby="gw-sg-title">
+<section class="gw-panel gw-fc-panel" aria-labelledby="gw-sg-title">
     <div class="gw-panel-head">
         <h2 class="gw-panel-title" id="gw-sg-title">Your courses</h2>
     </div>
@@ -60,7 +60,7 @@
         <div class="gw-fc-filters" role="search" aria-label="Filter courses">
             <div class="gw-fc-filter gw-fc-filter-search">
                 <label for="gw-fc-search">Search</label>
-                <input type="search" id="gw-fc-search" class="gw-inline-select" placeholder="Course code, name or instructor" autocomplete="off" spellcheck="false" />
+                <input type="search" id="gw-fc-search" class="gw-inline-select" placeholder="Course code, name or professor" autocomplete="off" spellcheck="false" />
             </div>
             <button type="button" class="gw-btn gw-btn-small gw-btn-outline" id="gw-fc-clear">Clear filters</button>
         </div>
@@ -72,28 +72,44 @@
         {
             var c = Model.Courses[i];
             var tone = tones[i % tones.Length];
-            <li data-course-row data-course="@c.Id" data-ready="@(c.Ready ? "1" : "0")" data-earned="@GradeCalculator.Raw(c.Earned)" data-remaining="@GradeCalculator.Raw(c.RemainingWeight)" data-search="@((c.Code + " " + c.Name + " " + c.FacultyName).ToLowerInvariant())">
-                <a href="@Url.Action("Course", "Student", new { id = c.Id })" class="gw-collection-item gw-collection-row gw-fc-row gw-fc-row-@tone">
+            // Same colours as the faculty Class average chip: lime 75 and up, gold from 65, orange below.
+            var earnedClass = !c.EarnedGrade.HasValue ? "gw-fc-avg-none"
+                            : c.EarnedGrade.Value >= 75 ? "gw-fc-avg-high"
+                            : c.EarnedGrade.Value >= 65 ? "gw-fc-avg-mid"
+                            : "gw-fc-avg-low";
+            <li data-course-row data-course="@c.Id" data-ready="@(c.Ready ? "1" : "0")" data-earned="@GradeCalculator.Raw(c.Earned)" data-remaining="@GradeCalculator.Raw(c.RemainingWeight)" data-search="@((c.Code + " " + c.Name + " " + c.FacultyName + " " + c.Term + " " + c.Section).ToLowerInvariant())">
+                <div class="gw-collection-item gw-collection-row gw-fc-row gw-fc-row-@tone">
                     <span class="gw-collection-sticker gw-fc-sticker gw-fc-sticker-@tone" aria-hidden="true">@(c.Code.Length > 2 ? c.Code.Substring(0, 2) : c.Code)</span>
                     <span class="gw-collection-main">
                         <span class="gw-collection-code">@c.Code &middot; @c.Name</span>
                         <span class="gw-collection-meta gw-fc-meta">
-                            <span class="gw-fc-chip gw-fc-chip-section">@c.FacultyName</span>
-                        </span>
-                        <span class="gw-sg-rowtext">
-                            @if (c.EarnedGrade.HasValue)
+                            <span class="gw-fc-chip gw-fc-chip-term">@c.Term</span>
+                            @if (string.IsNullOrWhiteSpace(c.Section))
                             {
-                                <span class="gw-sg-earned">@c.ScopeLabel earned so far: <strong>@GradeCalculator.Format(c.EarnedGrade)</strong> out of 100</span>
+                                <span class="gw-fc-chip gw-fc-chip-plain">No section</span>
                             }
                             else
                             {
-                                <span class="gw-sg-earned">@c.ScopeLabel: no scores yet</span>
+                                <span class="gw-fc-chip gw-fc-chip-students">Section @c.Section</span>
                             }
+                            <span class="gw-fc-chip gw-fc-chip-section" title="Professor">Professor: @c.FacultyName</span>
+                            @if (c.EarnedGrade.HasValue)
+                            {
+                                <span class="gw-fc-chip @earnedClass">@c.ScopeLabel earned @GradeCalculator.Format(c.EarnedGrade) out of 100</span>
+                            }
+                            else
+                            {
+                                <span class="gw-fc-chip @earnedClass">@c.ScopeLabel: no scores yet</span>
+                            }
+                        </span>
+                        <span class="gw-sg-rowtext">
                             <span class="gw-sg-goaltext" data-goal-text>No goal yet. Set one in the What-If simulator.</span>
                         </span>
                     </span>
-                    <img src="@Url.Content("~/Content/img/icons/chevron-right.svg")" alt="" class="gw-collection-chevron" width="20" height="20" />
-                </a>
+                    <a href="@Url.Action("Course", "Student", new { id = c.Id })" class="gw-collection-go" aria-label="Open @c.Code">
+                        <img src="@Url.Content("~/Content/img/icons/chevron-right.svg")" alt="" class="gw-collection-chevron" width="20" height="20" />
+                    </a>
+                </div>
             </li>
         }
         <li class="gw-fc-empty" id="gw-fc-empty" hidden>

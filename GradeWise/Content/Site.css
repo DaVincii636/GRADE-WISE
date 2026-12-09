@@ -7042,18 +7042,9 @@ button.gw-legend-btn:focus-visible { box-shadow: 3px 3px 0 var(--gw-ink); backgr
    ===================================================================== */
 .gw-student-grades .gw-stat-lav { background: var(--gw-fc-lav-pale); }
 
-/* the course list: the arrow still points down to the numbers */
-.gw-student-grades .gw-fc-row .gw-collection-chevron {
-    transform: rotate(90deg);
-}
-
-.gw-student-grades .gw-fc-row[aria-current="true"] {
-    background: var(--fc-tone-pale);
-}
-
-.gw-student-grades .gw-fc-row:hover .gw-collection-chevron,
-.gw-student-grades .gw-fc-row:focus-visible .gw-collection-chevron {
-    transform: rotate(90deg) translateX(3px);
+/* the course list: same square arrow button as the faculty My courses page */
+.gw-student-grades .gw-fc-row .gw-collection-go:hover {
+    background: var(--fc-tone);
 }
 
 /* the panel head holds a title and a chip */
@@ -7407,7 +7398,7 @@ button.gw-legend-btn:focus-visible { box-shadow: 3px 3px 0 var(--gw-ink); backgr
     flex-wrap: wrap;
     align-items: baseline;
     gap: 4px 18px;
-    margin-top: 8px;
+    margin-top: 6px;
     font-size: 0.92rem;
     line-height: 1.4;
     color: var(--gw-ink);
@@ -8464,3 +8455,10 @@ button.gw-legend-btn:focus-visible { box-shadow: 3px 3px 0 var(--gw-ink); backgr
         grid-template-columns: repeat(auto-fit, minmax(min(100%, 60px), 1fr));
     }
 }
+
+/* ---------- Student course page: toolbar and goal banner ---------- */
+.gw-student-grades .gw-sg-showing { background: var(--gw-fc-lav-pale); color: var(--gw-ink); border-color: var(--gw-ink); }
+.gw-student-grades .gw-goal-btn { margin-left: auto; align-self: center; }
+.gw-student-grades .gw-goal-btn img { width: 16px; height: 16px; }
+.gw-student-grades .gw-sg-coursehead { margin-bottom: 14px; }
+.gw-student-grades .gw-sg-coursehead + .gw-toolbar { margin-bottom: 24px; }

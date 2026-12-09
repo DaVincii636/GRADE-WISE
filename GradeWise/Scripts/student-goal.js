@@ -55,5 +55,5 @@
     host.className = "gw-alert gw-alert-" + kind + " gw-goal-alert";
     if (valueEl) { valueEl.textContent = head; }
     textEl.textContent = text;
-    if (linkEl) { linkEl.textContent = "Change goal"; }
+    if (linkEl) { var lt = document.getElementById("gw-goal-link-text"); if (lt) { lt.textContent = "Change goal"; } else { linkEl.textContent = "Change goal"; } }
 })();

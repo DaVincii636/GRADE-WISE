@@ -176,7 +176,9 @@ namespace GradeWise.Services
                 Id = c.Id,
                 Code = c.Code,
                 Name = c.Name,
-                FacultyName = FacultyNameOf(names, c.FacultyId)
+                FacultyName = FacultyNameOf(names, c.FacultyId),
+                Term = c.Term,
+                Section = c.Section
             }).ToList();
         }
 

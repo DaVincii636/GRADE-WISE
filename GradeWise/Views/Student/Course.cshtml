@@ -12,6 +12,7 @@
     var goalKey = "gw.goal." + Model.StudentNo + "." + Model.SelectedId;
     var scaleText = string.Join(";", GradeCalculator.Scale().Select(st => GradeCalculator.Raw(st.MinAverage) + ":" + GradeCalculator.Raw(st.Grade)));
     var canShowGoal = Model.HasCategories && Model.WeightsOk;
+    var thisCourse = Model.Courses.FirstOrDefault(x => x.Id == Model.SelectedId);
 }
 
 @section scripts {
@@ -28,19 +29,36 @@
    3. where I stand (the big number first), 4. the scores behind it, 5. my progress, 6. how I compare. *@
 <header class="gw-sg-coursehead">
     <h1 class="gw-page-title">@Model.Code &middot; @Model.Name</h1>
-    <div class="gw-sg-headrow">
-        <p class="gw-page-sub">
-            <span class="gw-badge">@Model.Term</span>
-            <span class="gw-badge">Showing: @Model.ScopeLabel</span>
-        </p>
-        <div class="gw-form-buttons">
-            @Html.ActionLink("What-If simulator", "WhatIf", "Student", new { id = Model.SelectedId }, new { @class = "gw-btn gw-btn-small" })
-            @Html.ActionLink("Printable summary", "Summary", "Student", new { id = Model.SelectedId }, new { @class = "gw-btn gw-btn-small gw-btn-outline" })
-            <button type="button" class="gw-btn gw-btn-small gw-btn-outline" data-modal-open="gw-gradescale-modal" aria-haspopup="dialog">Grade scale</button>
-            @Html.ActionLink("All courses", "Index", "Student", null, new { @class = "gw-btn gw-btn-small gw-btn-outline" })
-        </div>
-    </div>
+    <p class="gw-page-sub gw-fcourse-sub">
+        <span class="gw-fc-chip gw-fc-chip-term">@Model.Term</span>
+        @if (string.IsNullOrWhiteSpace(thisCourse == null ? null : thisCourse.Section))
+        {
+            <span class="gw-fc-chip gw-fc-chip-plain">No section</span>
+        }
+        else
+        {
+            <span class="gw-fc-chip gw-fc-chip-students">Section @thisCourse.Section</span>
+        }
+        <span class="gw-fc-chip gw-fc-chip-section" title="Professor">Professor: @(thisCourse == null ? "Unassigned" : thisCourse.FacultyName)</span>
+        <span class="gw-fc-chip gw-fc-avg-none gw-sg-showing">Showing: @Model.ScopeLabel</span>
+    </p>
 </header>
+
+@* The one button row for the student course pages: same look as the faculty course toolbar, each button with its icon. *@
+<div class="gw-toolbar gw-acct-toolbar gw-fcourse-toolbar">
+    <a href="@Url.Action("Index", "Student")" class="gw-btn gw-btn-outline" title="Back to my courses">
+        <img src="@Url.Content("~/Content/img/icons/back.svg")" alt="" width="18" height="18" />Back to courses
+    </a>
+    <a href="@Url.Action("Summary", "Student", new { id = Model.SelectedId })" class="gw-btn gw-btn-outline" title="Printable summary">
+        <img src="@Url.Content("~/Content/img/icons/print.svg")" alt="" width="18" height="18" />Printable summary
+    </a>
+    <button type="button" class="gw-btn gw-btn-outline" data-modal-open="gw-gradescale-modal" aria-haspopup="dialog" title="Grade equivalents (percent grade to 1.00 - 5.00)">
+        <img src="@Url.Content("~/Content/img/icons/equivalents.svg")" alt="" width="18" height="18" />Grade scale
+    </button>
+    <a href="@Url.Action("WhatIf", "Student", new { id = Model.SelectedId })" class="gw-btn gw-acct-toolbar-end" title="What-If simulator">
+        <img src="@Url.Content("~/Content/img/icons/edit.svg")" alt="" width="18" height="18" />What-If simulator
+    </a>
+</div>
 
 @if (!Model.HasCategories)
 {
@@ -68,22 +86,24 @@ else if (!Model.WeightsOk)
             <span class="gw-goal-value" id="gw-goal-value">Not set</span>
         </div>
         <span class="gw-goal-text" id="gw-goal-text">Pick one in the What-If simulator to see what your remaining work must average.</span>
-        @Html.ActionLink("Set goal", "WhatIf", "Student", new { id = Model.SelectedId }, new { @class = "gw-goal-link", id = "gw-goal-link" })
+        <a href="@Url.Action("WhatIf", "Student", new { id = Model.SelectedId })" class="gw-btn gw-btn-small gw-goal-btn" id="gw-goal-link" title="Open the What-If simulator">
+            <img src="@Url.Content("~/Content/img/icons/edit.svg")" alt="" width="16" height="16" /><span id="gw-goal-link-text">Set goal</span>
+        </a>
     </div>
 }
 
 <section class="gw-stats gw-sg-hero" id="course-summary" aria-label="Summary">
     <div class="gw-stat gw-stat-lime" data-tab="Earned">
         <div class="gw-stat-value">@GradeCalculator.Format(Model.EarnedGrade)</div>
-        <div class="gw-stat-label">@Model.ScopeLabel earned so far <span class="gw-th-sub">/100</span></div>
+        <div class="gw-stat-label">Earned so far (@Model.ScopeLabel), out of 100</div>
     </div>
     <div class="gw-stat gw-stat-blue" data-tab="Equivalent">
         <div class="gw-stat-value">@equivalentText</div>
-        <div class="gw-stat-label">Equivalent</div>
+        <div class="gw-stat-label">@(Model.Incomplete ? "Incomplete (Final Term exam blank)" : "Equivalent grade (" + Model.ScopeLabel + ")")</div>
     </div>
     <div class="gw-stat gw-stat-gold" data-tab="Remaining">
         <div class="gw-stat-value">@(Model.HasCategories ? GradeCalculator.Format(Model.RemainingWeight) + "%" : "\u2014")</div>
-        <div class="gw-stat-label">Remaining weight</div>
+        <div class="gw-stat-label">Weight not yet graded</div>
     </div>
 </section>
 

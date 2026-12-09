@@ -12,6 +12,12 @@ namespace GradeWise.Models
         /// <summary>The instructor's full name, or "Unassigned" when the course has none.</summary>
         public string FacultyName { get; set; }
 
+        /// <summary>The course's term, for example "1st Semester, S.Y. 2026-2027".</summary>
+        public string Term { get; set; }
+
+        /// <summary>The course's section, or empty when it has none.</summary>
+        public string Section { get; set; }
+
         /// <summary>"Midterm", "Final Term" or "Final Grade": what the instructor currently shows.</summary>
         public string ScopeLabel { get; set; } = "Midterm";
 
