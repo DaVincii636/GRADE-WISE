@@ -113,47 +113,107 @@ else if (!Model.WeightsOk)
 
 @{
     var hasClass = Model.ClassAverage.HasValue;
-    string gapText = null;
-    if (hasClass && Model.EarnedGrade.HasValue)
+    var hasYou = Model.EarnedGrade.HasValue;
+    double diff = hasClass && hasYou ? Model.EarnedGrade.Value - Model.ClassAverage.Value : 0;
+    var diffTone = !(hasClass && hasYou) ? "none" : System.Math.Abs(diff) < 0.005 ? "same" : diff > 0 ? "up" : "down";
+    var diffText = !(hasClass && hasYou) ? "\u2014" : (diff > 0.004 ? "+" : "") + GradeCalculator.Format(System.Math.Round(diff, 2));
+    var diffWord = diffTone == "up" ? "points above the class average" : diffTone == "down" ? "points below the class average" : diffTone == "same" ? "the same as the class average" : "Waiting for your first score";
+    // Every category of the shown term(s), with the class average when enough students have a score.
+    var catRows = Model.Terms.SelectMany(t => t.Categories.Select(c => new
     {
-        var diff = Model.EarnedGrade.Value - Model.ClassAverage.Value;
-        gapText = System.Math.Abs(diff) < 0.005
-            ? "the same as the class"
-            : GradeCalculator.Format(System.Math.Abs(diff)) + " points " + (diff > 0 ? "above" : "below") + " the class";
-    }
+        Period = t.Period,
+        Name = c.Name,
+        Own = c.Percent,
+        Class = Model.CategoryAverages.Where(x => x.Period == t.Period && x.Name == c.Name).Select(x => (double?)x.Average).FirstOrDefault()
+    })).ToList();
+    var ungraded = catRows.Where(x => !x.Own.HasValue).ToList();
+    var showPeriod = Model.Terms.Count > 1;
+    Func<double?, string> pos = v => GradeCalculator.Raw(System.Math.Max(0, System.Math.Min(100, v ?? 0)));
 }
 
 <section class="@(hasClass ? "gw-panel gw-benchmark" : "gw-panel gw-benchmark gw-benchmark-empty")" aria-labelledby="benchmark-title">
     <div class="gw-panel-head">
-        <h2 id="benchmark-title" class="gw-panel-title">How you compare</h2>
+        <h2 id="benchmark-title" class="gw-panel-title">How you compare (@Model.ScopeLabel)</h2>
     </div>
+
+    @if (ungraded.Count > 0)
+    {
+        <div class="gw-panel-body gw-cmp-ungraded" role="status">
+            <strong>@ungraded.Count @(ungraded.Count == 1 ? "category is" : "categories are") not graded yet:</strong>
+            @foreach (var u in ungraded)
+            {
+                <span class="gw-fc-chip gw-fc-avg-none">@u.Name@(showPeriod ? " (" + u.Period + ")" : "")</span>
+            }
+            <span class="gw-muted">Your total so far counts these as 0, so your grade can still change.</span>
+        </div>
+    }
 
     @if (hasClass)
     {
-        <div class="gw-panel-body gw-benchmark-main">
-            <div class="gw-benchmark-figure">
-                <img src="@Url.Content("~/Content/img/icons/quote.svg")" alt="" class="gw-quote" width="28" height="28" />
-                <div class="gw-stat-value">@GradeCalculator.Format(Model.ClassAverage)</div>
+        <div class="gw-panel-body gw-cmp-tiles">
+            <div class="gw-cmp-tile gw-cmp-you">
+                <span class="gw-cmp-label">You</span>
+                <span class="gw-cmp-value">@GradeCalculator.Format(Model.EarnedGrade)</span>
+                <span class="gw-cmp-sub">Earned so far, out of 100</span>
             </div>
-            <p class="gw-benchmark-text">
-                Class @Model.ScopeLabel average: <strong>@GradeCalculator.Format(Model.ClassAverage)</strong> (@Model.ClassGraded students).
-                @if (gapText != null)
-                {
-                    <span class="gw-benchmark-you">You: <strong>@GradeCalculator.Format(Model.EarnedGrade)</strong>, <strong>@gapText</strong>.</span>
-                }
-            </p>
-            <p class="gw-benchmark-note">Only averages are shown, never other students' scores.</p>
+            <div class="gw-cmp-tile gw-cmp-class">
+                <span class="gw-cmp-label">Class average</span>
+                <span class="gw-cmp-value">@GradeCalculator.Format(Model.ClassAverage)</span>
+                <span class="gw-cmp-sub">Based on @Model.ClassGraded @(Model.ClassGraded == 1 ? "student" : "students")</span>
+            </div>
+            <div class="gw-cmp-tile gw-cmp-diff gw-cmp-diff-@diffTone">
+                <span class="gw-cmp-label">Difference</span>
+                <span class="gw-cmp-value">@diffText</span>
+                <span class="gw-cmp-sub">@diffWord</span>
+            </div>
         </div>
-        if (Model.CategoryAverages.Count > 0)
+
+        if (hasYou)
         {
-            <div class="gw-panel-body gw-benchmark-cats">
-                <span class="gw-sg-cat-avgs-label">Class PS by category</span>
-                @foreach (var ca in Model.CategoryAverages)
-                {
-                    <span class="gw-fc-chip gw-fc-chip-term">@ca.Name @GradeCalculator.Format(ca.Average)</span>
-                }
+            <div class="gw-panel-body gw-cmp-scale" role="img" aria-label="Scale from 0 to 100. You are at @GradeCalculator.Format(Model.EarnedGrade) and the class average is @GradeCalculator.Format(Model.ClassAverage).">
+                <div class="gw-cmp-track">
+                    <span class="gw-cmp-pass" style="left:@(pos(GradeCalculator.PassingAverage))%"><span class="gw-cmp-pass-label">pass @GradeCalculator.PassingAverage.ToString("0")</span></span>
+                    <span class="gw-cmp-pin gw-cmp-pin-class" style="left:@(pos(Model.ClassAverage))%"><span class="gw-cmp-pin-label">Class</span></span>
+                    <span class="gw-cmp-pin gw-cmp-pin-you" style="left:@(pos(Model.EarnedGrade))%"><span class="gw-cmp-pin-label">You</span></span>
+                </div>
+                <div class="gw-cmp-ticks" aria-hidden="true"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div>
             </div>
         }
+
+        if (catRows.Count > 0)
+        {
+            <div class="gw-table-wrap gw-cmp-cats">
+                <table class="gw-table">
+                    <caption class="gw-cmp-caption">By category (PS)</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Category</th>
+                            <th scope="col" class="gw-num">You</th>
+                            <th scope="col" class="gw-num">Class</th>
+                            <th scope="col" class="gw-num">Difference</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var cr in catRows)
+                        {
+                            double? cdiff = cr.Own.HasValue && cr.Class.HasValue ? System.Math.Round(cr.Own.Value - cr.Class.Value, 2) : (double?)null;
+                            var ctone = !cdiff.HasValue ? "none" : System.Math.Abs(cdiff.Value) < 0.005 ? "same" : cdiff.Value > 0 ? "up" : "down";
+                            <tr class="@(cr.Own.HasValue ? "" : "gw-cmp-row-ungraded")">
+                                <td><strong>@cr.Name</strong>@if (showPeriod) { <span class="gw-th-sub"> (@cr.Period)</span> }</td>
+                                <td class="gw-num">
+                                    @if (cr.Own.HasValue) { @GradeCalculator.Format(cr.Own) }
+                                    else { <span class="gw-fc-chip gw-fc-avg-none">Not graded yet</span> }
+                                </td>
+                                <td class="gw-num">@(cr.Class.HasValue ? GradeCalculator.Format(cr.Class) : "\u2014")</td>
+                                <td class="gw-num"><span class="gw-cmp-chip gw-cmp-chip-@ctone"><span class="gw-sr-only">@(ctone == "up" ? "Above " : ctone == "down" ? "Below " : "")</span>@(cdiff.HasValue ? (cdiff.Value > 0 ? "+" : "") + GradeCalculator.Format(cdiff) : "\u2014")</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+
+        <div class="gw-panel-body gw-cmp-foot">Only averages are shown, never other students' scores.</div>
     }
     else
     {

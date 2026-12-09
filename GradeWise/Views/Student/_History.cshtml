@@ -13,7 +13,7 @@
     const int MoreStep = 10;
 
     // Chart size and margins. Earned Grade runs from 0 to 100 up the side.
-    const double W = 600, H = 190, L = 40, R = 16, T = 12, B = 30;
+    const double W = 1000, H = 250, L = 44, R = 20, T = 14, B = 34;
     var pass = GradeCalculator.PassingAverage;
     Func<int, double> px = i => points.Count == 1 ? L + (W - L - R) / 2 : L + (W - L - R) * i / (points.Count - 1);
     Func<double, double> py = v => T + (H - T - B) * (1 - v / 100.0);
@@ -61,7 +61,7 @@
         if (points.Count >= 2)
         {
             <div class="gw-panel-body">
-                <svg class="gw-chart" viewBox="0 0 @W @H" role="img"
+                <svg class="gw-chart gw-history-chart" viewBox="0 0 @W @H" role="img"
                      aria-label="Line chart of your @gradeHead over time, from @GradeCalculator.Format(points[0].Earned) to @GradeCalculator.Format(points[points.Count - 1].Earned) out of 100. Passing is @(pass.ToString("0")).">
                     @foreach (var tick in new[] { 0, 100 })
                     {
@@ -70,6 +70,9 @@
                     }
                     <line class="gw-chart-pass" x1="@GradeCalculator.Raw(L)" x2="@GradeCalculator.Raw(W - R)" y1="@GradeCalculator.Raw(py(pass))" y2="@GradeCalculator.Raw(py(pass))" />
                     @Html.Raw(label(L - 6, py(pass) + 4, "end", pass.ToString("0")))
+
+                    @Html.Raw(label(L, H - 10, "start", "Oldest"))
+                    @Html.Raw(label(W - R, H - 10, "end", "Latest"))
 
                     <polygon class="gw-chart-area" points="@areaPoints" />
                     <polyline class="gw-chart-line" points="@linePoints" />
@@ -81,8 +84,9 @@
                         // Plain words only, no symbols: "11/23/2026 3:39 AM, Midterm grade 66.75, Equivalent 3.00, up 2.00".
                         var tip = points[i].Label + ", " + gradeHead + " " + GradeCalculator.Format(points[i].Earned)
                                   + ", Equivalent " + (points[i].HasGrades ? GradeCalculator.Format(points[i].Equivalent) : "none yet")
-                                  + (points[i].Change.HasValue ? ", " + (points[i].Change.Value >= 0 ? "up " : "down ") + GradeCalculator.Format(Math.Abs(points[i].Change.Value)) : "");
-                        <g class="gw-hit gw-history-hit" data-tooltip="@tip" data-iso="@points[i].Iso" tabindex="0" role="img" aria-label="@tip">
+                                  + (points[i].Change.HasValue ? ", " + (points[i].Change.Value >= 0 ? "up " : "down ") + GradeCalculator.Format(Math.Abs(points[i].Change.Value)) : "")
+                                  + ". Click to view details";
+                        <g class="gw-hit gw-history-hit" data-tooltip="@tip" data-iso="@points[i].Iso" data-modal-target="gw-hist-modal-@i" tabindex="0" role="button" aria-label="@tip">
                             <rect class="gw-hit-area" x="@GradeCalculator.Raw(px(i) - step / 2)" y="@GradeCalculator.Raw(T)" width="@GradeCalculator.Raw(step)" height="@GradeCalculator.Raw(H - T - B)" />
                             <circle class="gw-chart-dot" cx="@GradeCalculator.Raw(px(i))" cy="@GradeCalculator.Raw(py(points[i].Earned))" r="4" />
                         </g>
@@ -96,11 +100,11 @@
             <table class="gw-table gw-history-table" id="gw-history-table">
                 <thead>
                     <tr>
-                        <th>When</th>
-                        <th>What changed</th>
-                        <th class="gw-num">@gradeHead</th>
-                        <th class="gw-num">Equivalent</th>
-                        <th class="gw-num">Change</th>
+                        <th scope="col">When</th>
+                        <th scope="col">What changed</th>
+                        <th scope="col" class="gw-num">@gradeHead</th>
+                        <th scope="col" class="gw-num">Equivalent</th>
+                        <th scope="col" class="gw-num">Change</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -110,28 +114,31 @@
                         var rowNumber = points.Count - 1 - i;   // 0 is the newest row
 
                         // "A, B, C and 2 more" becomes "A, B, C" + a button; the button swaps in the full list (h.Details).
-                        var more = System.Text.RegularExpressions.Regex.Match(h.Summary ?? "", @"^(.*) and (\d+) more$");
-                        var canExpand = more.Success && !string.IsNullOrEmpty(h.Details) && h.Details != h.Summary;
-                        <tr class="gw-history-row" hidden="@(rowNumber >= FirstShown)">
+                        var summaryText = (h.Summary ?? "").Replace(" -> ", " to ");
+                        var detailsText = (h.Details ?? "").Replace(" -> ", " to ");
+                        var more = System.Text.RegularExpressions.Regex.Match(summaryText, @"^(.*) and (\d+) more$");
+                        var canExpand = more.Success && !string.IsNullOrEmpty(detailsText) && detailsText != summaryText;
+                        var eqFail = h.HasGrades && h.Equivalent.HasValue && h.Equivalent.Value >= GradeCalculator.FailingGrade;
+                        <tr class="gw-history-row" data-modal-target="gw-hist-modal-@i" title="Click to view details" hidden="@(rowNumber >= FirstShown)">
                             <td><time class="gw-history-time" datetime="@h.Iso">@h.Label</time></td>
-                            <td class="gw-history-what" title="@h.Details">
+                            <td class="gw-history-what" title="@detailsText">
                                 @if (canExpand)
                                 {
                                     <span class="gw-what-short">@more.Groups[1].Value</span>
                                     <button type="button" class="gw-what-toggle gw-what-more" aria-expanded="false">and @more.Groups[2].Value more</button>
-                                    <span class="gw-what-full" hidden>@h.Details <button type="button" class="gw-what-toggle gw-what-less" aria-expanded="true">show less</button></span>
+                                    <span class="gw-what-full" hidden>@detailsText <button type="button" class="gw-what-toggle gw-what-less" aria-expanded="true">show less</button></span>
                                 }
                                 else
                                 {
-                                    @h.Summary
+                                    @summaryText
                                 }
                             </td>
-                            <td class="gw-num">@GradeCalculator.Format(h.Earned)</td>
-                            <td class="gw-num">@GradeCalculator.Format(h.Equivalent)</td>
+                            <td class="gw-num gw-history-grade">@GradeCalculator.Format(h.Earned)</td>
+                            <td class="gw-num"><span class="@(eqFail ? "gw-eq-fail gw-history-eq" : "gw-history-eq")">@GradeCalculator.Format(h.Equivalent)</span></td>
                             <td class="gw-num">
                                 @if (h.Change.HasValue)
                                 {
-                                    @((h.Change.Value >= 0 ? "+" : "") + GradeCalculator.Format(h.Change))
+                                    <span class="gw-history-chg @(h.Change.Value > 0 ? "gw-history-up" : h.Change.Value < 0 ? "gw-history-down" : "gw-history-same")"><span class="gw-sr-only">@(h.Change.Value > 0 ? "Up " : h.Change.Value < 0 ? "Down " : "No change ")</span>@((h.Change.Value > 0 ? "+" : "") + GradeCalculator.Format(h.Change))</span>
                                 }
                                 else
                                 {
@@ -153,6 +160,56 @@
         }
     }
 </section>
+
+@* One small popup per snapshot: opened by clicking a chart point or a table row (same shared popup as the faculty Analytics charts). *@
+@for (var mi = 0; mi < points.Count; mi++)
+{
+    var mp = points[mi];
+    var mDetails = (string.IsNullOrEmpty(mp.Details) ? (mp.Summary ?? "") : mp.Details).Replace(" -> ", " to ");
+    var mFail = mp.HasGrades && mp.Equivalent.HasValue && mp.Equivalent.Value >= GradeCalculator.FailingGrade;
+    <div id="gw-hist-modal-@mi" class="gw-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="gw-hist-modal-@(mi)-title" hidden>
+        <div class="gw-panel gw-card-raised gw-modal-card">
+            <div class="gw-panel-head">
+                <h3 id="gw-hist-modal-@(mi)-title" class="gw-panel-title">Update @(mi + 1) of @points.Count</h3>
+            </div>
+            <div class="gw-modal-top">
+                <div class="gw-modal-meta">
+                    <span class="gw-badge gw-status-active">@GradeCalculator.Format(mp.Earned)</span>
+                    <time class="gw-history-time gw-muted" datetime="@mp.Iso">@mp.Label</time>
+                </div>
+                <button type="button" class="gw-iconbtn gw-modal-close" data-modal-close aria-label="Close modal" title="Close">
+                    <img src="@Url.Content("~/Content/img/icons/close.svg")" alt="" width="20" height="20" />
+                </button>
+            </div>
+            <div class="gw-table-wrap gw-modal-table-wrap">
+                <table class="gw-table">
+                    <tbody>
+                        <tr><th scope="row">What changed</th><td>@mDetails</td></tr>
+                        <tr><th scope="row">@gradeHead</th><td><strong>@GradeCalculator.Format(mp.Earned)</strong> out of 100</td></tr>
+                        <tr><th scope="row">Equivalent</th><td><strong class="@(mFail ? "gw-eq-fail gw-history-eq" : "")">@GradeCalculator.Format(mp.Equivalent)</strong></td></tr>
+                        <tr>
+                            <th scope="row">Change</th>
+                            <td>
+                                @if (mp.Change.HasValue)
+                                {
+                                    <span class="gw-history-chg @(mp.Change.Value > 0 ? "gw-history-up" : mp.Change.Value < 0 ? "gw-history-down" : "gw-history-same")">@((mp.Change.Value > 0 ? "+" : "") + GradeCalculator.Format(mp.Change))</span>
+                                    <span class="gw-muted">@(mp.Change.Value > 0 ? "up" : mp.Change.Value < 0 ? "down" : "no change") from the update before</span>
+                                }
+                                else
+                                {
+                                    <span class="gw-muted">First update, nothing to compare with.</span>
+                                }
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="gw-modal-foot">
+                <button type="button" class="gw-btn gw-btn-outline" data-modal-close>Close</button>
+            </div>
+        </div>
+    </div>
+}
 
 <script>
     (function () {
@@ -208,7 +265,15 @@
             if (hours === 0) hours = 12;
             var shown = pad(d.getMonth() + 1) + "/" + pad(d.getDate()) + "/" + d.getFullYear() +
                 " " + hours + ":" + pad(d.getMinutes()) + " " + suffix;
-            times[t].textContent = shown;
+            times[t].textContent = "";
+            var dayEl = document.createElement("span");
+            dayEl.className = "gw-history-day";
+            dayEl.textContent = pad(d.getMonth() + 1) + "/" + pad(d.getDate()) + "/" + d.getFullYear();
+            var clockEl = document.createElement("span");
+            clockEl.className = "gw-history-clock";
+            clockEl.textContent = hours + ":" + pad(d.getMinutes()) + " " + suffix;
+            times[t].appendChild(dayEl);
+            times[t].appendChild(clockEl);
             localTimes[times[t].getAttribute("datetime")] = shown;
         }
 
@@ -223,6 +288,27 @@
             hits[k].setAttribute("data-tooltip", fixed);
             hits[k].setAttribute("aria-label", fixed);
         }
+
+        // Chart points and table rows open their popup through the shared component (gw-modal.js).
+        function openFrom(el) {
+            var id = el.getAttribute("data-modal-target");
+            if (id && window.GW && GW.modal) GW.modal.open(id);
+        }
+        document.addEventListener("click", function (e) {
+            var node = e.target;
+            if (!node || !node.closest) return;
+            if (node.closest(".gw-what-toggle") || node.closest(".gw-history-more")) return;
+            var trigger = node.closest("[data-modal-target^='gw-hist-modal-']");
+            if (trigger) openFrom(trigger);
+        });
+        document.addEventListener("keydown", function (e) {
+            if (e.key !== "Enter" && e.key !== " ") return;
+            var focused = document.activeElement;
+            if (focused && focused.getAttribute && (focused.getAttribute("data-modal-target") || "").indexOf("gw-hist-modal-") === 0 && focused.tagName.toLowerCase() !== "button") {
+                e.preventDefault();
+                openFrom(focused);
+            }
+        });
 
         // "and N more" in the What changed column: show the full list, "show less" folds it back.
         document.addEventListener("click", function (e) {

@@ -7854,12 +7854,16 @@ button.gw-legend-btn:focus-visible { box-shadow: 3px 3px 0 var(--gw-ink); backgr
 .gw-sg-course .gw-goal-alert::before { top: 50%; margin-top: -12px; }
 
 /* progress chart: the picture is 600 x 190, so on a wide screen it was drawn over 450px tall; keep it to a sensible width, centred, with its key */
+/* progress chart: spans the full width of the panel (the picture is drawn wide, so it stays short) */
 .gw-sg-course .gw-history-panel .gw-chart,
 .gw-sg-course .gw-history-panel .gw-chart-legend {
-    max-width: 920px;
-    margin-left: auto;
-    margin-right: auto;
+    max-width: none;
+    margin-left: 0;
+    margin-right: 0;
 }
+.gw-history-chart .gw-chart-label { font-size: 15px; }
+.gw-history-chart .gw-chart-line { stroke-width: 3; }
+.gw-history-chart .gw-chart-dot { r: 5; }
 
 /* How this is calculated: the rounding note and the PS / Earned key share one line under the table */
 .gw-student-whatif .gw-calc .gw-panel-body > .gw-table-wrap { margin-bottom: 0; }
@@ -8462,3 +8466,173 @@ button.gw-legend-btn:focus-visible { box-shadow: 3px 3px 0 var(--gw-ink); backgr
 .gw-student-grades .gw-goal-btn img { width: 16px; height: 16px; }
 .gw-student-grades .gw-sg-coursehead { margin-bottom: 14px; }
 .gw-student-grades .gw-sg-coursehead + .gw-toolbar { margin-bottom: 24px; }
+
+/* ---------- Progress history table: easier to read ---------- */
+.gw-history-table thead th {
+    background: var(--gw-head);
+    font-size: 0.8rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+.gw-history-table tbody tr.gw-history-row:nth-child(even) { background: var(--gw-lime-pale); }
+.gw-history-table tbody tr.gw-history-row:hover { background: var(--gw-note); }
+.gw-history-table .gw-history-day { display: block; font-weight: 700; }
+.gw-history-table .gw-history-clock { display: block; color: var(--gw-muted); font-size: 0.85rem; }
+.gw-history-table .gw-history-what { max-width: 360px; }
+.gw-history-table .gw-history-grade { font-size: 1.1rem; font-weight: 700; }
+.gw-history-table .gw-history-eq { display: inline-block; padding: 0 8px; }
+.gw-history-table .gw-history-chg {
+    display: inline-block;
+    min-width: 4.2em;
+    padding: 1px 8px;
+    border: 1.5px solid var(--gw-ink);
+    background: var(--gw-head);
+    font-weight: 700;
+    text-align: center;
+}
+.gw-history-table .gw-history-up   { background: var(--gw-lime); }
+.gw-history-table .gw-history-down { background: var(--gw-fc-orange); }
+.gw-history-table .gw-history-same { background: var(--gw-head); color: var(--gw-muted); border-color: var(--gw-line); }
+
+/* clickable progress history: points and rows open a small popup */
+.gw-history-chart .gw-hit[data-modal-target] { cursor: pointer; }
+.gw-history-chart .gw-hit:hover .gw-chart-dot,
+.gw-history-chart .gw-hit:focus-visible .gw-chart-dot { fill: var(--gw-note); r: 7; }
+.gw-history-table tbody tr.gw-history-row[data-modal-target] { cursor: pointer; }
+.gw-history-table tbody tr.gw-history-row .gw-what-toggle { cursor: pointer; }
+.gw-modal-card .gw-history-time .gw-history-day,
+.gw-modal-card .gw-history-time .gw-history-clock { display: inline; font-weight: 400; margin-right: 6px; }
+/* the printable summary has no popups, so nothing there looks clickable */
+.gw-summary-sheet .gw-hit[data-modal-target],
+.gw-summary-sheet .gw-history-table tbody tr.gw-history-row[data-modal-target] { cursor: default; }
+
+/* ---------- How you compare: three tiles, a 0-100 scale, then a by-category table ---------- */
+.gw-sg-course .gw-benchmark { background: var(--gw-paper); }
+.gw-cmp-tiles {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    padding-top: 20px;
+}
+.gw-cmp-tile {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 12px 16px 14px;
+    border: var(--gw-outline);
+    background: var(--gw-paper);
+}
+.gw-cmp-you   { background: var(--gw-lime-pale); box-shadow: 4px 4px 0 var(--gw-lime); }
+.gw-cmp-class { background: var(--gw-fc-lav-pale); }
+.gw-cmp-label {
+    font-family: var(--gw-font-pixel);
+    font-size: 0.7rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+.gw-cmp-value { font-size: 2.4rem; font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; }
+.gw-cmp-sub { color: var(--gw-muted); font-size: 0.9rem; }
+.gw-cmp-diff-up   { background: var(--gw-lime); }
+.gw-cmp-diff-down { background: var(--gw-fc-orange-pale); box-shadow: 4px 4px 0 var(--gw-fc-orange); }
+.gw-cmp-diff-same,
+.gw-cmp-diff-none { background: var(--gw-head); }
+.gw-cmp-diff-up .gw-cmp-sub,
+.gw-cmp-diff-down .gw-cmp-sub { color: var(--gw-ink); }
+
+.gw-cmp-scale { padding-top: 34px; padding-bottom: 10px; }
+.gw-cmp-track {
+    position: relative;
+    height: 14px;
+    border: var(--gw-outline);
+    background: var(--gw-head);
+}
+.gw-cmp-pass {
+    position: absolute;
+    top: -4px;
+    bottom: -4px;
+    border-left: 2px dashed var(--gw-orange);
+}
+.gw-cmp-pass-label {
+    position: absolute;
+    top: 22px;
+    left: 4px;
+    color: var(--gw-orange);
+    font-size: 0.78rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+.gw-cmp-pin {
+    position: absolute;
+    top: 50%;
+    width: 18px;
+    height: 18px;
+    margin: -9px 0 0 -9px;
+    border: 2px solid var(--gw-ink);
+    border-radius: 50%;
+}
+.gw-cmp-pin-you   { background: var(--gw-lime); z-index: 2; }
+.gw-cmp-pin-class { background: var(--gw-fc-lav); z-index: 1; }
+.gw-cmp-pin-label {
+    position: absolute;
+    bottom: 22px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 0.8rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+.gw-cmp-ticks {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 6px;
+    color: var(--gw-muted);
+    font-size: 0.8rem;
+}
+
+.gw-cmp-cats { border-top: var(--gw-outline); margin-top: 18px; }
+.gw-cmp-caption {
+    padding: 12px 16px 6px;
+    caption-side: top;
+    text-align: left;
+    font-family: var(--gw-font-pixel);
+    font-size: 0.7rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+.gw-cmp-chip {
+    display: inline-block;
+    min-width: 4.2em;
+    padding: 1px 8px;
+    border: 1.5px solid var(--gw-ink);
+    background: var(--gw-head);
+    font-weight: 700;
+    text-align: center;
+}
+.gw-cmp-chip-up   { background: var(--gw-lime); }
+.gw-cmp-chip-down { background: var(--gw-fc-orange); }
+.gw-cmp-chip-same,
+.gw-cmp-chip-none { color: var(--gw-muted); border-color: var(--gw-line); }
+.gw-cmp-foot {
+    border-top: 1px solid var(--gw-line);
+    color: var(--gw-muted);
+    font-size: 0.88rem;
+}
+
+@media (max-width: 719.98px) {
+    .gw-cmp-tiles { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* categories the student has no score in yet */
+.gw-cmp-ungraded {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    border-bottom: var(--gw-outline);
+    background: var(--gw-fc-orange-pale);
+    border-left: 8px solid var(--gw-fc-orange);
+}
+.gw-cmp-ungraded .gw-fc-chip { background: var(--gw-paper); color: var(--gw-ink); border-color: var(--gw-ink); }
+.gw-cmp-row-ungraded td { background: var(--gw-fc-orange-pale); }
+.gw-cmp-row-ungraded .gw-fc-chip { background: var(--gw-paper); color: var(--gw-ink); border-color: var(--gw-ink); }
