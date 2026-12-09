@@ -6477,6 +6477,72 @@ html.gw-loading button {
 .gw-fpage .gw-fp-avatar-lav    { background: var(--gw-fc-lav); }
 .gw-fpage .gw-fp-avatar-orange { background: var(--gw-fc-orange); }
 
+/* Enrolled students: one-line rows and pages, same look as the Accounts list */
+.gw-fpage .gw-en-resultbar[hidden],
+.gw-fpage .gw-en-footbar[hidden] { display: none; }
+.gw-fpage .gw-en-resultbar,
+.gw-fpage .gw-en-footbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 16px;
+    padding: 10px 18px;
+    border-top: var(--gw-outline);
+    background: var(--gw-paper);
+}
+.gw-fpage .gw-en-footbar { font-size: 0.9rem; color: var(--gw-muted); }
+.gw-fpage .gw-en-pager { display: flex; align-items: center; gap: 8px; }
+.gw-fpage .gw-en-range { min-width: 9em; font-weight: 700; }
+.gw-fpage .gw-en-pagebtn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    background: var(--gw-paper);
+    color: var(--gw-ink);
+    border: var(--gw-outline);
+    border-radius: 0;
+    box-shadow: 3px 3px 0 var(--gw-ink);
+    font-size: 1.4rem;
+    line-height: 1;
+    cursor: pointer;
+}
+.gw-fpage .gw-en-pagebtn:hover:not(:disabled) { background: var(--gw-lime); }
+.gw-fpage .gw-en-pagebtn:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--gw-ink); }
+.gw-fpage .gw-en-pagebtn:disabled { opacity: 0.35; box-shadow: none; cursor: default; }
+.gw-fpage .gw-en-sortbox { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.gw-fpage .gw-en-sortbox label { margin: 0; color: var(--gw-muted); font-size: 0.9rem; }
+.gw-fpage .gw-en-sortbox select { height: 36px; }
+
+.gw-fpage .gw-fp-table.gw-en-table { table-layout: auto; }
+.gw-fpage .gw-fp-table.gw-en-table .gw-sr-name { white-space: nowrap; }
+.gw-fpage .gw-fp-table.gw-en-table .gw-sr-id { display: inline-block; white-space: nowrap; }
+.gw-fpage .gw-fp-table.gw-en-table .gw-fp-col-student { width: auto; }
+.gw-fpage .gw-fp-table.gw-en-table .gw-en-col-id { width: 14%; }
+.gw-fpage .gw-fp-table.gw-en-table .gw-en-col-status { width: 12%; }
+.gw-fpage .gw-fp-table.gw-en-table .gw-status { align-self: auto; }
+.gw-fpage .gw-fp-table.gw-en-table .gw-en-col-check { width: 44px; padding-right: 0; text-align: center; }
+.gw-fpage .gw-en-check { width: 18px; height: 18px; margin: 0; accent-color: var(--gw-ink); cursor: pointer; }
+.gw-fpage .gw-fp-table.gw-en-table tbody tr.is-picked:nth-child(n) td { background: var(--gw-lime-pale); box-shadow: none; }
+.gw-fpage .gw-en-savebar { border-top: var(--gw-outline); }
+/* stripes follow the rows on the current page (hidden rows would break :nth-child) */
+.gw-fpage .gw-fp-table.gw-en-table tbody tr:nth-child(n) td { background: var(--gw-paper); }
+.gw-fpage .gw-fp-table.gw-en-table tbody tr.is-alt:nth-child(n) td { background: var(--gw-acct-blue-pale); }
+.gw-fpage .gw-fp-table.gw-en-table tbody tr[data-student]:hover td { background: var(--gw-lime-pale); }
+
+@media (max-width: 767.98px) {
+    .gw-fpage .gw-fp-table.gw-en-table .gw-fp-col-student { width: auto; }
+    .gw-fpage .gw-en-table .gw-sr-avatar { display: none; }
+}
+@media (max-width: 575.98px) {
+    .gw-fpage .gw-en-resultbar,
+    .gw-fpage .gw-en-footbar { padding: 10px 12px; }
+    .gw-fpage .gw-fp-table.gw-en-table .gw-en-col-id { display: none; }
+}
+
 /* students that can be added: a grid of tick cards */
 .gw-fpage .gw-fp-picks {
     display: grid;
@@ -6621,7 +6687,7 @@ html.gw-loading button {
 @media (max-width: 767.98px) {
     .gw-fpage .gw-fp-col-student { width: 60%; }
     .gw-fpage .gw-fp-email { display: none; }
-    .gw-fpage .gw-fp-table thead th:nth-child(2) { display: none; }
+    .gw-fpage .gw-fp-table thead th.gw-en-col-email { display: none; }
     .gw-fpage .gw-fp-col-action { width: 96px; }
 }
 

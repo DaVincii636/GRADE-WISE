@@ -248,6 +248,27 @@ namespace GradeWise.Controllers
             return RedirectToAction("Enroll", new { id = id });
         }
 
+        // POST: /Faculty/UnenrollStudents/{id}
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public ActionResult UnenrollStudents(string id)
+        {
+            var facultyId = CurrentFacultyId();
+            if (CourseService.GetEnrollment(id, facultyId) == null) return HttpNotFound();
+
+            var chosen = (Request.Form.GetValues("studentIds") ?? new string[0]).Distinct().ToList();
+            var removed = 0;
+            foreach (var studentId in chosen)
+            {
+                if (CourseService.Unenroll(id, facultyId, studentId) != null) removed++;
+            }
+
+            if (removed == 0) TempData["Error"] = "Choose at least one enrolled student to remove.";
+            else TempData["Message"] = removed == 1 ? "1 student was removed from the course along with their scores." : removed + " students were removed from the course along with their scores.";
+
+            return RedirectToAction("Enroll", new { id = id });
+        }
+
         // ---------- Categories and weights ----------
 
         // GET: /Faculty/Categories/{id}
