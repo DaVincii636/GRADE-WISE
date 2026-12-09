@@ -12,6 +12,8 @@
     --gw-lime: #a9d56e;
     --gw-lime-pale: #eef6df;
     --gw-orange: #f26b21;
+    --gw-red: #d62828;
+    --gw-red-pale: #fde0e0;
     --gw-lavender: #a9a4f5;
     --gw-note: #f2e36b;
     --gw-outline: 1.5px solid #111111;
@@ -6868,11 +6870,13 @@ html.gw-loading button {
 
 /* column chart */
 .gw-col-bar { fill: var(--gw-lime); stroke: var(--gw-ink); stroke-width: 1.5; }
-.gw-col-fail { fill: var(--gw-orange); }
+.gw-col-fail { fill: var(--gw-red); }
+.gw-col-fail-label { fill: var(--gw-red); font-weight: 700; }
+.gw-eq-fail { color: var(--gw-red); font-weight: 700; background: var(--gw-red-pale); }
 .gw-hit:hover .gw-col-bar,
 .gw-hit:focus-visible .gw-col-bar { fill: var(--gw-note); }
 .gw-hit:hover .gw-col-fail,
-.gw-hit:focus-visible .gw-col-fail { fill: #ff8a4d; }
+.gw-hit:focus-visible .gw-col-fail { fill: #ef4b4b; }
 .gw-col-value { fill: var(--gw-ink); font-size: 12px; font-weight: 700; text-anchor: middle; }
 
 /* range chart */
@@ -7963,7 +7967,7 @@ button.gw-legend-btn:focus-visible { box-shadow: 3px 3px 0 var(--gw-ink); backgr
 .gw-gs-table thead th { background: var(--gw-head); color: var(--gw-ink); font-weight: 700; text-transform: uppercase; font-size: 0.85rem; letter-spacing: 0.02em; }
 .gw-gs-table .gw-gs-grade { font-weight: 600; }
 .gw-gs-table .gw-gs-eq { font-weight: 700; font-size: 1.15rem; background: var(--gw-lime-pale); }
-.gw-gs-table .gw-gs-eq-fail { background: var(--gw-fc-orange); }
+.gw-gs-table .gw-gs-eq-fail { background: var(--gw-red-pale); color: var(--gw-red); font-weight: 700; }
 .gw-gs-table .gw-gs-remark { text-align: left; }
 .gw-gs-table .gw-gs-remark:empty { background: transparent; }
 .gw-gs-table .gw-gs-remarks-head { text-align: center; }

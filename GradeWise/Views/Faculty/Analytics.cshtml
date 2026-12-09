@@ -18,6 +18,9 @@
         label + ": " + count + " of " + total + " " + (total == 1 ? "student" : "students")
         + " (" + n2(total > 0 ? Math.Round(count * 100.0 / total, 2) : 0) + "%)" + (clickable ? ". Click to view students" : "");
 
+    // true when an average lands on the failing equivalent grade (5.00)
+    Func<double?, bool> isFailEq = avg => { var e = GradeCalculator.EquivalentGrade(avg); return e.HasValue && e.Value >= GradeCalculator.FailingGrade; };
+
     // ---- popups opened by clicking a chart (rendered once, at the bottom of the page) ----
     var modalDefs = new List<StudentModalDef>();
     Action<string, string, string, string, string, string, List<StudentModalRow>> addModal =
@@ -202,6 +205,81 @@
         <div class="gw-stat gw-stat-lav" data-tab="Entered">
             <div class="gw-stat-value">@(Model.CompletionPercent.HasValue ? GradeCalculator.Format(Model.CompletionPercent) + "%" : GradeCalculator.Format(Model.CompletionPercent))</div>
             <div class="gw-stat-label">Scores entered: @Model.ScoresEntered of @Model.ScoresExpected</div>
+        </div>
+    </section>
+}
+
+
+@if (Model.StudentCount > 0 && graded > 0)
+{
+    var passLabels = new[] { "Passing (64.5 and up)", "Below passing", "Not graded yet" };
+    var passCls = new[] { "gw-seg-pass", "gw-seg-fail", "gw-seg-none" };
+    var passCounts = new[] { Model.Passing, Model.Failing, Model.NotGraded };
+    var passTargets = new string[] { Model.Passing > 0 ? "gw-pass-modal" : null, Model.Failing > 0 ? "gw-fail-modal" : null, Model.NotGraded > 0 ? "gw-bin-modal-notgraded" : null };
+    var passTips = new string[3];
+    for (var pi = 0; pi < 3; pi++) { passTips[pi] = tipOf(passLabels[pi], passCounts[pi], Model.StudentCount, passTargets[pi] != null); }
+
+    <section class="gw-panel gw-sr-panel">
+        <div class="gw-panel-head">
+            <h2 class="gw-panel-title">Passing vs below passing</h2>
+        </div>
+        <div class="gw-panel-body gw-fp-note">
+            <p class="gw-hint-block gw-muted">Hover a slice for numbers. Click a slice or a row to see the students.</p>
+        </div>
+        <div class="gw-donut-wrap">
+            @Html.Raw(donut("Passing, below passing and not graded students", passCls, passCounts, passTargets, passTips, GradeCalculator.Format(Model.PassRate) + "%", "pass of graded"))
+            <ul class="gw-legend">
+                @Html.Raw(legend(passLabels, passCls, passCounts, passTargets, passTips))
+            </ul>
+        </div>
+    </section>
+
+    // Column chart of graded students per equivalent grade.
+    var eqMax = 1;
+    foreach (var eb in Model.EquivalentBins) { if (eb.Count > eqMax) { eqMax = eb.Count; } }
+    var eqStep = (int)Math.Ceiling(eqMax / 4.0);
+    var eqTop = eqStep * 4;
+    double plotL = 40, plotR = 632, plotT = 24, plotB = 212;
+    var colW = (plotR - plotL) / Model.EquivalentBins.Count;
+    var cs = new System.Text.StringBuilder();
+    cs.Append("<svg class=\"gw-chart gw-col-chart\" viewBox=\"0 0 640 262\" role=\"img\" aria-label=\"Graded students per equivalent grade\">");
+    for (var gi = 0; gi <= 4; gi++)
+    {
+        var gy = plotB - (plotB - plotT) * gi / 4.0;
+        cs.Append("<line class=\"gw-chart-grid\" x1=\"" + n2(plotL) + "\" x2=\"" + n2(plotR) + "\" y1=\"" + n2(gy) + "\" y2=\"" + n2(gy) + "\"></line>");
+        cs.Append(svgText("gw-chart-label gw-chart-ytick", plotL - 8, gy + 4, (eqStep * gi).ToString()));
+    }
+    for (var ci = 0; ci < Model.EquivalentBins.Count; ci++)
+    {
+        var ebar = Model.EquivalentBins[ci];
+        var cx0 = plotL + colW * ci;
+        var bw = colW * 0.62;
+        var bx = cx0 + (colW - bw) / 2;
+        var bh = (plotB - plotT) * ebar.Count / (double)eqTop;
+        var colTip = tipOf("Equivalent " + ebar.Label, ebar.Count, graded, ebar.Count > 0).Replace(" students (", " graded (").Replace(" student (", " graded (");
+        var colAttr = ebar.Count > 0 ? " data-modal-target=\"gw-eq-modal-" + ci + "\" role=\"button\" tabindex=\"0\" aria-label=\"" + enc(colTip) + "\"" : "";
+        cs.Append("<g class=\"gw-hit\" data-tooltip=\"" + enc(colTip) + "\"" + colAttr + ">");
+        cs.Append("<rect class=\"gw-hit-area\" x=\"" + n2(cx0) + "\" y=\"" + n2(plotT - 14) + "\" width=\"" + n2(colW) + "\" height=\"" + n2(plotB - plotT + 14) + "\"></rect>");
+        if (ebar.Count > 0)
+        {
+            cs.Append("<rect class=\"gw-col-bar" + (ebar.Label == "5.00" ? " gw-col-fail" : "") + "\" x=\"" + n2(bx) + "\" y=\"" + n2(plotB - bh) + "\" width=\"" + n2(bw) + "\" height=\"" + n2(bh) + "\"></rect>");
+            cs.Append(svgText("gw-col-value" + (ebar.Label == "5.00" ? " gw-col-fail-label" : ""), bx + bw / 2, plotB - bh - 6, ebar.Count.ToString()));
+        }
+        cs.Append("</g>");
+        cs.Append(svgText("gw-chart-label gw-chart-xtick" + (ebar.Label == "5.00" ? " gw-col-fail-label" : ""), cx0 + colW / 2, plotB + 18, ebar.Label));
+    }
+    cs.Append("<line class=\"gw-chart-axis-line\" x1=\"" + n2(plotL) + "\" x2=\"" + n2(plotR) + "\" y1=\"" + n2(plotB) + "\" y2=\"" + n2(plotB) + "\"></line>");
+    cs.Append(svgText("gw-chart-label gw-chart-xtick", (plotL + plotR) / 2, 254, "Equivalent grade (1.00 is best, 5.00 is failed)"));
+    cs.Append("</svg>");
+    <section class="gw-panel gw-sr-panel">
+        <div class="gw-panel-head">
+            <h2 class="gw-panel-title">@Model.ScopeLabel equivalent grades</h2>
+        </div>
+        <div class="gw-panel-body gw-fp-note">
+            <p class="gw-hint-block gw-muted">Graded students per equivalent grade. Hover a column, click it to see the students.</p>
+        </div>
+        <div class="gw-chart-scroll">
+            <div class="gw-chart-pad gw-chart-min">@Html.Raw(cs.ToString())</div>
         </div>
     </section>
 }
@@ -407,77 +485,6 @@
 
 @if (Model.StudentCount > 0 && graded > 0)
 {
-    var passLabels = new[] { "Passing (64.5 and up)", "Below passing", "Not graded yet" };
-    var passCls = new[] { "gw-seg-pass", "gw-seg-fail", "gw-seg-none" };
-    var passCounts = new[] { Model.Passing, Model.Failing, Model.NotGraded };
-    var passTargets = new string[] { Model.Passing > 0 ? "gw-pass-modal" : null, Model.Failing > 0 ? "gw-fail-modal" : null, Model.NotGraded > 0 ? "gw-bin-modal-notgraded" : null };
-    var passTips = new string[3];
-    for (var pi = 0; pi < 3; pi++) { passTips[pi] = tipOf(passLabels[pi], passCounts[pi], Model.StudentCount, passTargets[pi] != null); }
-
-    <section class="gw-panel gw-sr-panel">
-        <div class="gw-panel-head">
-            <h2 class="gw-panel-title">Passing vs below passing</h2>
-        </div>
-        <div class="gw-panel-body gw-fp-note">
-            <p class="gw-hint-block gw-muted">Hover a slice for numbers. Click a slice or a row to see the students.</p>
-        </div>
-        <div class="gw-donut-wrap">
-            @Html.Raw(donut("Passing, below passing and not graded students", passCls, passCounts, passTargets, passTips, GradeCalculator.Format(Model.PassRate) + "%", "pass of graded"))
-            <ul class="gw-legend">
-                @Html.Raw(legend(passLabels, passCls, passCounts, passTargets, passTips))
-            </ul>
-        </div>
-    </section>
-
-    // Column chart of graded students per equivalent grade.
-    var eqMax = 1;
-    foreach (var eb in Model.EquivalentBins) { if (eb.Count > eqMax) { eqMax = eb.Count; } }
-    var eqStep = (int)Math.Ceiling(eqMax / 4.0);
-    var eqTop = eqStep * 4;
-    double plotL = 40, plotR = 632, plotT = 24, plotB = 212;
-    var colW = (plotR - plotL) / Model.EquivalentBins.Count;
-    var cs = new System.Text.StringBuilder();
-    cs.Append("<svg class=\"gw-chart gw-col-chart\" viewBox=\"0 0 640 262\" role=\"img\" aria-label=\"Graded students per equivalent grade\">");
-    for (var gi = 0; gi <= 4; gi++)
-    {
-        var gy = plotB - (plotB - plotT) * gi / 4.0;
-        cs.Append("<line class=\"gw-chart-grid\" x1=\"" + n2(plotL) + "\" x2=\"" + n2(plotR) + "\" y1=\"" + n2(gy) + "\" y2=\"" + n2(gy) + "\"></line>");
-        cs.Append(svgText("gw-chart-label gw-chart-ytick", plotL - 8, gy + 4, (eqStep * gi).ToString()));
-    }
-    for (var ci = 0; ci < Model.EquivalentBins.Count; ci++)
-    {
-        var ebar = Model.EquivalentBins[ci];
-        var cx0 = plotL + colW * ci;
-        var bw = colW * 0.62;
-        var bx = cx0 + (colW - bw) / 2;
-        var bh = (plotB - plotT) * ebar.Count / (double)eqTop;
-        var colTip = tipOf("Equivalent " + ebar.Label, ebar.Count, graded, ebar.Count > 0).Replace(" students (", " graded (").Replace(" student (", " graded (");
-        var colAttr = ebar.Count > 0 ? " data-modal-target=\"gw-eq-modal-" + ci + "\" role=\"button\" tabindex=\"0\" aria-label=\"" + enc(colTip) + "\"" : "";
-        cs.Append("<g class=\"gw-hit\" data-tooltip=\"" + enc(colTip) + "\"" + colAttr + ">");
-        cs.Append("<rect class=\"gw-hit-area\" x=\"" + n2(cx0) + "\" y=\"" + n2(plotT - 14) + "\" width=\"" + n2(colW) + "\" height=\"" + n2(plotB - plotT + 14) + "\"></rect>");
-        if (ebar.Count > 0)
-        {
-            cs.Append("<rect class=\"gw-col-bar" + (ebar.Label == "5.00" ? " gw-col-fail" : "") + "\" x=\"" + n2(bx) + "\" y=\"" + n2(plotB - bh) + "\" width=\"" + n2(bw) + "\" height=\"" + n2(bh) + "\"></rect>");
-            cs.Append(svgText("gw-col-value", bx + bw / 2, plotB - bh - 6, ebar.Count.ToString()));
-        }
-        cs.Append("</g>");
-        cs.Append(svgText("gw-chart-label gw-chart-xtick", cx0 + colW / 2, plotB + 18, ebar.Label));
-    }
-    cs.Append("<line class=\"gw-chart-axis-line\" x1=\"" + n2(plotL) + "\" x2=\"" + n2(plotR) + "\" y1=\"" + n2(plotB) + "\" y2=\"" + n2(plotB) + "\"></line>");
-    cs.Append(svgText("gw-chart-label gw-chart-xtick", (plotL + plotR) / 2, 254, "Equivalent grade (1.00 is best, 5.00 is failed)"));
-    cs.Append("</svg>");
-    <section class="gw-panel gw-sr-panel">
-        <div class="gw-panel-head">
-            <h2 class="gw-panel-title">@Model.ScopeLabel equivalent grades</h2>
-        </div>
-        <div class="gw-panel-body gw-fp-note">
-            <p class="gw-hint-block gw-muted">Graded students per equivalent grade. Hover a column, click it to see the students.</p>
-        </div>
-        <div class="gw-chart-scroll">
-            <div class="gw-chart-pad gw-chart-min">@Html.Raw(cs.ToString())</div>
-        </div>
-    </section>
-
     <div class="gw-an-pair">
         <section class="gw-panel gw-sr-panel">
             <div class="gw-panel-head">
@@ -498,7 +505,7 @@
                             <tr>
                                 <td><strong>@t.FullName</strong><br /><span class="gw-muted gw-small">@t.StudentNo</span></td>
                                 <td class="gw-num"><span class="gw-fc-chip gw-sr-ps gw-sr-ps-high"><strong>@GradeCalculator.Format(t.Average)</strong></span></td>
-                                <td class="gw-num">@GradeCalculator.Format(GradeCalculator.EquivalentGrade(t.Average))</td>
+                                <td class="gw-num @(isFailEq(t.Average) ? "gw-eq-fail" : "")">@GradeCalculator.Format(GradeCalculator.EquivalentGrade(t.Average))</td>
                             </tr>
                         }
                     </tbody>
@@ -531,7 +538,7 @@
                                 <tr>
                                     <td><strong>@a.FullName</strong><br /><span class="gw-muted gw-small">@a.StudentNo</span></td>
                                     <td class="gw-num"><span class="gw-fc-chip gw-sr-ps gw-sr-ps-low"><strong>@GradeCalculator.Format(a.Average)</strong></span></td>
-                                    <td class="gw-num">@GradeCalculator.Format(GradeCalculator.EquivalentGrade(a.Average))</td>
+                                    <td class="gw-num @(isFailEq(a.Average) ? "gw-eq-fail" : "")">@GradeCalculator.Format(GradeCalculator.EquivalentGrade(a.Average))</td>
                                 </tr>
                             }
                         </tbody>
