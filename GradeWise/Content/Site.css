@@ -8322,3 +8322,30 @@ button.gw-legend-btn:focus-visible { box-shadow: 3px 3px 0 var(--gw-ink); backgr
 .gw-fcourse:not(.gw-student-grades) > .gw-sr-panel .gw-sr-legend-list > div { flex-direction: row; align-items: baseline; gap: 8px; }
 .gw-fcourse:not(.gw-student-grades) > .gw-sr-panel .gw-sr-legend-list dt { font-size: 0.75rem; background: none; border: 0; padding: 0; color: var(--gw-ink); font-weight: 700; }
 .gw-fcourse:not(.gw-student-grades) > .gw-sr-panel .gw-sr-legend-list dd { color: var(--gw-muted); font-size: 0.9rem; }
+
+/* =====================================================================
+   Faculty button row: same look as the admin "Accounts and terms" toolbar
+   (.gw-btn / .gw-btn-outline) with the icon kept in front of each label.
+   Used by Views/Faculty/_FacultyToolbar.cshtml and the Create course button.
+   ===================================================================== */
+.gw-faculty-courses .gw-btn > img {
+    width: 18px;
+    height: 18px;
+    margin-right: 8px;
+    vertical-align: -3px;
+}
+
+/* the icons are dark line art: flip them to paper colour on the solid ink buttons, back to ink on hover */
+.gw-faculty-courses .gw-btn:not(.gw-btn-outline) > img {
+    filter: invert(1);
+}
+.gw-faculty-courses .gw-btn:not(.gw-btn-outline):hover > img,
+.gw-faculty-courses .gw-btn:not(.gw-btn-outline):focus-visible > img {
+    filter: none;
+}
+
+/* the page you are on, in the faculty button row */
+.gw-fpage .gw-btn[aria-current="page"] {
+    background: var(--gw-lime);
+    box-shadow: inset 0 -4px 0 var(--gw-ink);
+}

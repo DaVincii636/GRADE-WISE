@@ -1,0 +1,60 @@
+@* The one button row shared by every faculty course page (scores, students, categories, analytics, score entry).
+   Same buttons, same order, same look as the admin "Accounts and terms" toolbar (gw-btn, gw-btn-outline), each with its icon.
+   Pass with: @Html.Partial("_FacultyToolbar", new ViewDataDictionary { { "CourseId", Model.CourseId }, { "Active", "students" } })
+   Optional keys:
+     Active    "course" | "students" | "categories" | "analytics"  (marks the page you are on)
+     Scope     scope key for Export CSV (none = the course's own scope)
+     BackTo    "courses" (default for the scores page) or "scores"
+     ShowEdit  true to add the "Edit course" button (scores page only, its window lives on that page)
+     Minimal   true for the score-entry page: only the back button *@
+@{
+    var courseId = (string)ViewData["CourseId"];
+    var active = (ViewData["Active"] as string) ?? "";
+    var scope = ViewData["Scope"] as string;
+    var backToCourses = ((ViewData["BackTo"] as string) ?? "scores") == "courses";
+    var showEdit = ViewData["ShowEdit"] is bool && (bool)ViewData["ShowEdit"];
+    var minimal = ViewData["Minimal"] is bool && (bool)ViewData["Minimal"];
+    var backText = (ViewData["BackText"] as string) ?? (backToCourses ? "Back to courses" : "Back to scores");
+
+    Func<string, string> current = key => active == key ? "page" : null;
+}
+
+<div class="gw-toolbar gw-acct-toolbar gw-fcourse-toolbar">
+    @if (backToCourses)
+    {
+        <a href="@Url.Action("Index", "Faculty")" class="gw-btn gw-btn-outline" title="Back to courses">
+            <img src="@Url.Content("~/Content/img/icons/back.svg")" alt="" width="18" height="18" />@backText
+        </a>
+    }
+    else
+    {
+        <a href="@Url.Action("Course", "Faculty", new { id = courseId })" class="gw-btn gw-btn-outline" title="@backText" aria-current="@current("course")">
+            <img src="@Url.Content("~/Content/img/icons/back.svg")" alt="" width="18" height="18" />@backText
+        </a>
+    }
+
+    @if (!minimal)
+    {
+        <a href="@Url.Action("Enroll", "Faculty", new { id = courseId })" class="gw-btn gw-btn-outline" title="Students" aria-current="@current("students")">
+            <img src="@Url.Content("~/Content/img/icons/user.svg")" alt="" width="18" height="18" />Students
+        </a>
+        <a href="@Url.Action("Categories", "Faculty", new { id = courseId })" class="gw-btn gw-btn-outline" title="Categories and weights" aria-current="@current("categories")">
+            <img src="@Url.Content("~/Content/img/icons/list.svg")" alt="" width="18" height="18" />Categories
+        </a>
+        <a href="@Url.Action("Analytics", "Faculty", new { id = courseId })" class="gw-btn gw-btn-outline" title="Analytics" aria-current="@current("analytics")">
+            <img src="@Url.Content("~/Content/img/icons/calendar.svg")" alt="" width="18" height="18" />Analytics
+        </a>
+        <a href="@Url.Action("ExportCsv", "Faculty", new { id = courseId, scope = scope })" class="gw-btn gw-btn-outline" title="Export class record (CSV)">
+            <img src="@Url.Content("~/Content/img/icons/download.svg")" alt="" width="18" height="18" />Export CSV
+        </a>
+        <button type="button" class="gw-btn gw-btn-outline" data-modal-open="gw-gradescale-modal" aria-haspopup="dialog" title="Grade equivalents (percent grade to 1.00 - 5.00)">
+            <img src="@Url.Content("~/Content/img/icons/equivalents.svg")" alt="" width="18" height="18" />Equivalents
+        </button>
+        if (showEdit)
+        {
+            <button type="button" class="gw-btn gw-acct-toolbar-end" data-modal-open="gw-editcourse-modal" aria-haspopup="dialog" title="Edit course">
+                <img src="@Url.Content("~/Content/img/icons/edit.svg")" alt="" width="18" height="18" />Edit course
+            </button>
+        }
+    }
+</div>

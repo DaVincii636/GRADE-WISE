@@ -166,15 +166,7 @@ else if (!Model.PeriodsOk)
     </div>
 </section>
 
-<div class="gw-toolbar gw-acct-toolbar gw-fcourse-toolbar">
-    <a href="@Url.Action("Index", "Faculty")" class="gw-btn gw-btn-outline" title="Back to courses">Back to courses</a>
-    <a href="@Url.Action("Enroll", "Faculty", new { id = Model.CourseId })" class="gw-btn gw-btn-outline" title="Students">Students</a>
-    <a href="@Url.Action("Categories", "Faculty", new { id = Model.CourseId })" class="gw-btn gw-btn-outline" title="Categories and weights">Categories</a>
-    <a href="@Url.Action("Analytics", "Faculty", new { id = Model.CourseId })" class="gw-btn gw-btn-outline" title="Analytics">Analytics</a>
-    <a href="@Url.Action("ExportCsv", "Faculty", new { id = Model.CourseId, scope = Model.Scope })" class="gw-btn gw-btn-outline" title="Export CSV">Export CSV</a>
-    <button type="button" class="gw-btn gw-btn-outline" data-modal-open="gw-gradescale-modal" aria-haspopup="dialog" title="Grade scale">Grade scale</button>
-    <button type="button" class="gw-btn gw-acct-toolbar-end" data-modal-open="gw-editcourse-modal" aria-haspopup="dialog" title="Edit course">Edit course</button>
-</div>
+@Html.Partial("_FacultyToolbar", new ViewDataDictionary { { "CourseId", Model.CourseId }, { "Active", "course" }, { "BackTo", "courses" }, { "Scope", Model.Scope }, { "ShowEdit", true } })
 
 <section class="gw-panel gw-sr-panel">
     <div class="gw-panel-head">

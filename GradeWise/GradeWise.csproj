@@ -266,6 +266,7 @@
     <Content Include="Content\fonts\LICENSES.txt" />
     <Content Include="Content\img\grid-tile.svg" />
     <Content Include="Content\img\icons\add.svg" />
+    <Content Include="Content\img\icons\equivalents.svg" />
     <Content Include="Content\img\icons\back.svg" />
     <Content Include="Content\img\icons\bell.svg" />
     <Content Include="Content\img\icons\calendar.svg" />
@@ -343,6 +344,7 @@
     <Content Include="Views\Admin\Index.cshtml" />
     <Content Include="Views\Admin\Terms.cshtml" />
     <Content Include="Views\Faculty\Categories.cshtml" />
+    <Content Include="Views\Faculty\_FacultyToolbar.cshtml" />
     <Content Include="Views\Faculty\Assessment.cshtml" />
     <Content Include="Views\Faculty\Course.cshtml" />
     <Content Include="Views\Faculty\Analytics.cshtml" />

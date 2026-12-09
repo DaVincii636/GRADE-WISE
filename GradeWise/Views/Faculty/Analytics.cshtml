@@ -141,28 +141,7 @@
     <span class="gw-fc-chip gw-fc-chip-students">@Model.StudentCount @(Model.StudentCount == 1 ? "student" : "students")</span>
 </p>
 
-<div class="gw-toolbar gw-fcourse-toolbar">
-    <a href="@Url.Action("Course", "Faculty", new { id = Model.CourseId })" class="gw-iconbtn gw-iconbtn-text" title="Back to scores">
-        <img src="@Url.Content("~/Content/img/icons/back.svg")" alt="" width="24" height="24" />
-        <span>Back to scores</span>
-    </a>
-    <a href="@Url.Action("Enroll", "Faculty", new { id = Model.CourseId })" class="gw-iconbtn gw-iconbtn-text gw-tone-blue" title="Students">
-        <img src="@Url.Content("~/Content/img/icons/user.svg")" alt="" width="24" height="24" />
-        <span>Students</span>
-    </a>
-    <a href="@Url.Action("Categories", "Faculty", new { id = Model.CourseId })" class="gw-iconbtn gw-iconbtn-text gw-tone-gold" title="Categories and weights">
-        <img src="@Url.Content("~/Content/img/icons/list.svg")" alt="" width="24" height="24" />
-        <span>Categories</span>
-    </a>
-    <a href="@Url.Action("Analytics", "Faculty", new { id = Model.CourseId })" class="gw-iconbtn gw-iconbtn-text gw-tone-lav" aria-current="page" title="Analytics">
-        <img src="@Url.Content("~/Content/img/icons/calendar.svg")" alt="" width="24" height="24" />
-        <span>Analytics</span>
-    </a>
-    <a href="@Url.Action("ExportCsv", "Faculty", new { id = Model.CourseId, scope = Model.Scope })" class="gw-iconbtn gw-iconbtn-text gw-tone-lime" title="Export class record (CSV)">
-        <img src="@Url.Content("~/Content/img/icons/download.svg")" alt="" width="24" height="24" />
-        <span>Export CSV</span>
-    </a>
-</div>
+@Html.Partial("_FacultyToolbar", new ViewDataDictionary { { "CourseId", Model.CourseId }, { "Active", "analytics" }, { "Scope", Model.Scope } })
 
 <div class="gw-fcourse-scopebar">
     <div class="gw-scope-form">
@@ -793,6 +772,8 @@
 }
 
 </div>
+
+@Html.Partial("_GradeScaleModal")
 
 @section scripts {
     <script>
