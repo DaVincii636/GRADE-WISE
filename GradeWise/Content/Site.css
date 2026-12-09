@@ -7885,3 +7885,18 @@ button.gw-legend-btn:focus-visible { box-shadow: 3px 3px 0 var(--gw-ink); backgr
 .gw-fcourse.gw-sg-course.gw-student-grades > .gw-sg-scores .gw-sr-chip-w,
 .gw-fcourse.gw-sg-course.gw-student-grades > .gw-sg-scores .gw-sr-group-w,
 .gw-fcourse.gw-sg-course.gw-student-grades > .gw-sg-scores .gw-sr-catsub { font-size: 0.92rem; }
+
+/* Faculty My courses: the "Create Course" button stands out (lime, labelled, offset shadow) */
+.gw-iconbtn-add.gw-iconbtn-text {
+    height: 44px;
+    padding: 0 18px 0 12px;
+    background: var(--gw-lime);
+    font-size: 1.05rem;
+    box-shadow: 3px 3px 0 var(--gw-ink);
+}
+.gw-iconbtn-add.gw-iconbtn-text:hover,
+.gw-iconbtn-add.gw-iconbtn-text:focus-visible {
+    background: var(--gw-acct-gold);
+    transform: translate(-1px, -1px);
+    box-shadow: 4px 4px 0 var(--gw-ink);
+}

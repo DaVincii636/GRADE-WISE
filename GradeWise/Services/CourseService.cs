@@ -56,11 +56,21 @@ namespace GradeWise.Services
             var model = new CreateCourseViewModel();
             var db = new MongoDbContext();
             var terms = db.Terms.Find(_ => true).ToList();
-            model.TermNames = terms.Select(t => t.Name).ToList();
+            // A term whose end date has passed is Completed on the admin Terms page: it cannot take new courses.
+            model.TermNames = terms.Where(t => !IsCompletedTerm(t)).Select(t => t.Name).ToList();
             model.SectionNames = GetAvailableSections();
-            var current = terms.FirstOrDefault(t => t.IsCurrent);
+            var current = terms.FirstOrDefault(t => t.IsCurrent && !IsCompletedTerm(t));
             model.Term = current == null ? null : current.Name;
             return model;
+        }
+
+        /// <summary>
+        /// True when the term's end date is before today (the "Completed" status on the admin Terms page).
+        /// Terms saved without dates are never completed.
+        /// </summary>
+        public static bool IsCompletedTerm(AcademicTerm term)
+        {
+            return term != null && term.EndDate.HasValue && DateTime.Now.Date > term.EndDate.Value.Date;
         }
 
         public static string CreateCourse(string facultyId, string code, string name, string section, string term, out List<string> errors)
@@ -71,7 +81,7 @@ namespace GradeWise.Services
             term = (term ?? string.Empty).Trim();
 
             var db = new MongoDbContext();
-            errors = ValidateCourseFields(db, facultyId, null, code, name, section, true, term, out var chosenTerm);
+            errors = ValidateCourseFields(db, facultyId, null, code, name, section, true, term, out var chosenTerm, true);
             if (errors.Count > 0) return null;
 
             var course = new Course
@@ -88,7 +98,7 @@ namespace GradeWise.Services
             return course.Id;
         }
 
-        private static List<string> ValidateCourseFields(MongoDbContext db, string facultyId, string excludeCourseId, string code, string name, string section, bool checkSection, string term, out AcademicTerm chosenTerm)
+        private static List<string> ValidateCourseFields(MongoDbContext db, string facultyId, string excludeCourseId, string code, string name, string section, bool checkSection, string term, out AcademicTerm chosenTerm, bool blockCompletedTerm = false)
         {
             var errors = new List<string>();
             if (code.Length == 0) errors.Add("Course code is required.");
@@ -102,6 +112,7 @@ namespace GradeWise.Services
             var termKey = term.ToLower();
             chosenTerm = db.Terms.Find(t => t.Name.ToLower() == termKey).FirstOrDefault();
             if (chosenTerm == null) errors.Add("Choose a term from the list.");
+            else if (blockCompletedTerm && IsCompletedTerm(chosenTerm)) errors.Add("That term has already ended. Choose a term that is current or upcoming.");
 
             if (errors.Count == 0)
             {
