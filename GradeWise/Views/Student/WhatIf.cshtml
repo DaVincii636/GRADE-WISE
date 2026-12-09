@@ -234,14 +234,15 @@ else
                 <div class="gw-panel-head">
                     <h2 class="gw-panel-title">Already graded</h2>
                 </div>
-                <div class="gw-table-wrap">
-                    <table class="gw-table">
+                <div class="gw-panel-body">
+                <div class="gw-table-wrap gw-wt">
+                    <table class="gw-table gw-wt-graded">
                         <thead>
                             <tr>
                                 <th>Category</th>
                                 <th class="gw-num">Weight <span class="gw-th-sub">(@weightOf)</span></th>
                                 <th class="gw-num">PS</th>
-                                <th class="gw-num">Earned</th>
+                                <th class="gw-num">Points earned</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -261,7 +262,16 @@ else
                                 }
                             }
                         </tbody>
+                        <tfoot>
+                            <tr>
+                                <th scope="row">Total earned</th>
+                                <td class="gw-num">@GradeCalculator.Format(Model.Graded.Sum(r => r.Weight))%</td>
+                                <td></td>
+                                <td class="gw-num">@GradeCalculator.Format(Model.Earned)</td>
+                            </tr>
+                        </tfoot>
                     </table>
+                </div>
                 </div>
             </section>
         }
@@ -271,10 +281,8 @@ else
                 <h2 class="gw-panel-title">How this is calculated</h2>
             </div>
             <div class="gw-panel-body">
-                <div class="gw-fp-note gw-sw-note">
-                    <p>Projected = <strong>Earned</strong> + <strong>weight &times; PS &divide; 100</strong> for each remaining category. Final Grade = &frac12; Midterm + &frac12; Final Term.</p>
-                </div>
-                <div class="gw-table-wrap">
+                <p class="gw-wt-formula">Projected = <strong>Earned</strong> + <strong>weight &times; PS &divide; 100</strong> for each remaining category. Final Grade = &frac12; Midterm + &frac12; Final Term.</p>
+                <div class="gw-table-wrap gw-wt">
                     <table class="gw-table gw-calc-table">
                         <thead>
                             <tr>
@@ -318,13 +326,10 @@ else
                         </tfoot>
                     </table>
                 </div>
-            </div>
-            @* One line under the table: the rounding note, then what PS and Earned mean (it wraps only when the screen is narrow). *@
-            <div class="gw-panel-body gw-calc-foot">
-                <p class="gw-calc-foot-note">Lines are rounded. The total uses exact values.</p>
-                <dl class="gw-sr-legend-list">
+                <dl class="gw-wt-key">
                     <div><dt>PS</dt><dd>Total &divide; highest possible &times; 100. Weights apply to PS.</dd></div>
                     <div><dt>Earned</dt><dd>Points out of 100. Ungraded work counts as 0.</dd></div>
+                    <div><dt>Rounding</dt><dd>Lines are rounded. The total uses exact values.</dd></div>
                 </dl>
             </div>
         </section>
