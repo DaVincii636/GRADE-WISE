@@ -1,0 +1,399 @@
+/*
+ * GRADE-WISE responsive layout layer
+ * Loaded after Site.css so these rules only refine layout at constrained widths.
+ * Keeps existing colours, components, page content, and application behaviour intact.
+ */
+
+/* Prevent long labels, inputs, and nested flex/grid children from forcing page overflow. */
+html {
+    width: 100%;
+    min-width: 0;
+    overflow-x: clip;
+    -webkit-text-size-adjust: 100%;
+}
+
+body {
+    width: 100%;
+    min-width: 0;
+    overflow-x: clip;
+}
+
+*, *::before, *::after {
+    box-sizing: border-box;
+}
+
+img, svg, video, canvas {
+    max-width: 100%;
+}
+
+.gw-page,
+.gw-page > *,
+.gw-panel,
+.gw-panel-body,
+.gw-panel-head,
+.gw-summary,
+.gw-summary-sheet,
+.gw-tabs-wrap,
+.gw-tabpanel,
+.gw-toolbar,
+.gw-topbar-inner,
+.gw-user,
+.gw-collection-main {
+    min-width: 0;
+}
+
+.gw-page {
+    width: 100%;
+}
+
+.gw-panel,
+.gw-summary,
+.gw-stat,
+.gw-card {
+    max-width: 100%;
+}
+
+.gw-page-title,
+.gw-panel-title,
+.gw-collection-code,
+.gw-user-name,
+.gw-page-sub,
+.gw-muted,
+.gw-alert {
+    overflow-wrap: anywhere;
+}
+
+input, select, textarea, button {
+    max-width: 100%;
+}
+
+input, select, textarea {
+    min-width: 0;
+}
+
+/* Score tables retain their full, readable columns and scroll inside their own panel.
+   This avoids crushing score inputs or hiding columns on phones and narrow windows. */
+.gw-table-wrap {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-gutter: stable;
+    touch-action: pan-x pan-y;
+}
+
+.gw-table-wrap > .gw-table {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+}
+
+.gw-sr-table {
+    min-width: 680px;
+}
+
+.gw-sg-detail {
+    min-width: 560px;
+}
+
+.gw-as-table {
+    min-width: 760px;
+}
+
+.gw-table th,
+.gw-table td {
+    overflow-wrap: normal;
+    word-break: normal;
+}
+
+.gw-table input,
+.gw-table select {
+    min-width: 4.5rem;
+    max-width: 100%;
+}
+
+.gw-num {
+    white-space: nowrap;
+}
+
+/* Wide tablet / compact laptop. */
+@media (max-width: 1100px) {
+    .gw-page {
+        padding: 24px 20px 32px;
+    }
+
+    .gw-topbar-inner {
+        padding-right: 20px;
+        padding-left: 20px;
+    }
+
+    .gw-footer {
+        padding-right: 20px;
+        padding-left: 20px;
+    }
+
+    .gw-stats {
+        grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
+        gap: 14px;
+    }
+
+    .gw-toolbar {
+        gap: 8px;
+    }
+}
+
+/* Tablet and small landscape windows. */
+@media (max-width: 800px) {
+    .gw-page {
+        padding: 20px 16px 28px;
+    }
+
+    .gw-topbar-inner {
+        align-items: flex-start;
+        gap: 10px 16px;
+        padding: 10px 16px;
+    }
+
+    .gw-user {
+        flex: 1 1 100%;
+        justify-content: flex-start;
+    }
+
+    .gw-page-head,
+    .gw-panel-head {
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .gw-toolbar,
+    .gw-panel-head > :last-child {
+        flex-wrap: wrap;
+    }
+
+    .gw-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    .gw-field {
+        grid-template-columns: minmax(110px, 32%) minmax(0, 1fr);
+    }
+
+    .gw-tabs {
+        overflow-x: auto;
+        flex-wrap: nowrap;
+        max-width: 100%;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .gw-tab {
+        flex: 0 0 auto;
+        white-space: nowrap;
+    }
+
+    .gw-modal-card {
+        width: min(100% - 24px, 640px);
+        max-width: calc(100vw - 24px);
+        max-height: calc(100dvh - 24px);
+        overflow-y: auto;
+    }
+}
+
+/* Phones and narrow portrait layouts. */
+@media (max-width: 600px) {
+    .gw-page {
+        padding: 16px 12px 24px;
+    }
+
+    .gw-topbar-inner {
+        padding: 9px 12px;
+    }
+
+    .gw-brand {
+        font-size: 1.15rem;
+    }
+
+    .gw-brand-mark {
+        width: 30px;
+        height: 30px;
+    }
+
+    .gw-page-title {
+        font-size: clamp(1.35rem, 6vw, 1.65rem);
+    }
+
+    .gw-page-sub {
+        margin-bottom: 18px;
+    }
+
+    .gw-panel-head,
+    .gw-panel-body {
+        padding-right: 12px;
+        padding-left: 12px;
+    }
+
+    .gw-stats {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 10px;
+    }
+
+    .gw-stat {
+        padding: 13px 14px;
+    }
+
+    .gw-stat-value {
+        font-size: clamp(1.8rem, 8vw, 2.25rem);
+    }
+
+    .gw-toolbar {
+        display: flex;
+        align-items: stretch;
+        gap: 8px;
+    }
+
+    .gw-toolbar > .gw-btn,
+    .gw-toolbar > a.gw-btn {
+        flex: 1 1 auto;
+        justify-content: center;
+    }
+
+    .gw-field {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .gw-field label {
+        border-right: 0;
+        border-bottom: 1.5px solid var(--gw-ink);
+        padding: 8px 11px;
+    }
+
+    .gw-field input,
+    .gw-field select,
+    .gw-field textarea {
+        width: 100%;
+        min-height: 44px;
+    }
+
+    .gw-table-wrap {
+        margin-right: -2px;
+        max-width: 100%;
+        padding-bottom: 5px;
+    }
+
+    .gw-sr-table {
+        min-width: 640px;
+    }
+
+    .gw-as-table {
+        min-width: 700px;
+    }
+
+    .gw-sg-detail {
+        min-width: 520px;
+    }
+
+    .gw-table th,
+    .gw-table td {
+        padding: 8px 9px;
+        font-size: 0.88rem;
+    }
+
+    .gw-table input,
+    .gw-table select {
+        min-width: 4rem;
+        padding: 7px 8px;
+    }
+
+    .gw-tabs {
+        margin-bottom: 10px;
+    }
+
+    .gw-tab {
+        padding: 8px 12px;
+        font-size: 0.9rem;
+    }
+
+    .gw-alert {
+        padding: 10px 12px 10px 42px;
+    }
+
+    .gw-footer {
+        padding: 14px 12px;
+        font-size: 0.68rem;
+    }
+
+    .gw-modal-card {
+        width: calc(100vw - 20px);
+        max-width: calc(100vw - 20px);
+        max-height: calc(100dvh - 20px);
+        margin: 10px;
+    }
+
+    .gw-modal-foot {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .gw-modal-foot > * {
+        flex: 1 1 auto;
+    }
+}
+
+/* Very narrow phones. */
+@media (max-width: 380px) {
+    .gw-page {
+        padding-right: 9px;
+        padding-left: 9px;
+    }
+
+    .gw-topbar-inner {
+        padding-right: 9px;
+        padding-left: 9px;
+    }
+
+    .gw-brand {
+        font-size: 1.02rem;
+    }
+
+    .gw-user {
+        gap: 6px 9px;
+        font-size: 0.88rem;
+    }
+
+    .gw-panel-head,
+    .gw-panel-body {
+        padding-right: 9px;
+        padding-left: 9px;
+    }
+
+    .gw-btn,
+    .gw-iconbtn {
+        max-width: 100%;
+        white-space: normal;
+    }
+}
+
+/* Landscape phones: use the available width without making the page excessively tall. */
+@media (max-height: 520px) and (orientation: landscape) {
+    .gw-page {
+        padding-top: 12px;
+        padding-bottom: 18px;
+    }
+
+    .gw-modal-card {
+        max-height: calc(100dvh - 16px);
+        overflow-y: auto;
+    }
+}
+
+/* Preserve usability for users who request reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+    .gw-table-wrap {
+        scroll-behavior: auto;
+    }
+}
