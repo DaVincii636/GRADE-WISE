@@ -234,3 +234,173 @@
 
     refreshLayout();
 })();
+
+
+// ---------- Edit course window ----------
+// Same field behavior as the Create course page (faculty-create-course.js): a required field turns red
+// (dashed orange border, pale fill) with a message under it once it is left empty, or when Save changes is
+// pressed. Closing the window by any route (Cancel, the X, Esc, a click outside) throws away what was typed.
+(function () {
+    var formEl = document.getElementById("editcourse-form");
+    var modalEl = document.getElementById("gw-editcourse-modal");
+    if (!(formEl instanceof HTMLFormElement) || !(modalEl instanceof HTMLElement)) { return; }
+    var form = formEl;
+    var modal = modalEl;
+
+    /** @param {string} id @returns {HTMLInputElement} */
+    function requireInput(id) {
+        var el = document.getElementById(id);
+        if (!(el instanceof HTMLInputElement)) { throw new Error("Edit course window: #" + id + " is missing or is the wrong kind of element."); }
+        return el;
+    }
+    /** @param {string} id @returns {HTMLSelectElement} */
+    function requireSelect(id) {
+        var el = document.getElementById(id);
+        if (!(el instanceof HTMLSelectElement)) { throw new Error("Edit course window: #" + id + " is missing or is the wrong kind of element."); }
+        return el;
+    }
+    /** @param {string} id @returns {HTMLButtonElement} */
+    function requireButton(id) {
+        var el = document.getElementById(id);
+        if (!(el instanceof HTMLButtonElement)) { throw new Error("Edit course window: #" + id + " is missing or is the wrong kind of element."); }
+        return el;
+    }
+
+    var code = requireInput("gw-ec-code");
+    var name = requireInput("gw-ec-name");
+    var term = requireSelect("gw-ec-term");
+    var sectionEl = document.getElementById("gw-ec-section");   // missing when no sections exist yet
+    var section = sectionEl instanceof HTMLSelectElement ? sectionEl : null;
+    var submit = requireButton("editcourse-submit");
+
+    var MAX_CODE = code.maxLength > 0 ? code.maxLength : 20;
+    var MAX_NAME = name.maxLength > 0 ? name.maxLength : 100;
+
+    /** @type {Record<string, boolean>} fields the user has left at least once */
+    var touched = {};
+    var tried = false;
+
+    /** @param {string | null | undefined} value */
+    function clean(value) { return (value || "").replace(/\s+/g, " ").trim(); }
+
+    /**
+     * Shows (or clears) the message under a field and marks the field invalid.
+     * @param {HTMLElement} input
+     * @param {string} text  "" clears the message
+     */
+    function showError(input, text) {
+        var errorEl = document.getElementById(input.id + "-error");
+        if (!errorEl) { return; }
+        errorEl.textContent = text || "";
+        errorEl.hidden = !text;
+        input.classList.toggle("gw-input-bad", !!text);
+        input.setAttribute("aria-invalid", text ? "true" : "false");
+    }
+
+    /** @returns {string} */
+    function codeProblem() {
+        var v = clean(code.value);
+        if (!v) { return "Enter the course code."; }
+        if (v.length > MAX_CODE) { return "The course code must be " + MAX_CODE + " characters or fewer."; }
+        return "";
+    }
+
+    /** @returns {string} */
+    function nameProblem() {
+        var v = clean(name.value);
+        if (!v) { return "Enter the course name."; }
+        if (v.length > MAX_NAME) { return "The course name must be " + MAX_NAME + " characters or fewer."; }
+        return "";
+    }
+
+    /** @returns {string} */
+    function termProblem() {
+        return term.value ? "" : "Choose a term.";
+    }
+
+    /** @param {HTMLElement} input @param {string} key @param {string} problem */
+    function show(input, key, problem) {
+        showError(input, (touched[key] || tried) ? problem : "");
+        return !problem;
+    }
+
+    function validateCode() { return show(code, "code", codeProblem()); }
+    function validateName() { return show(name, "name", nameProblem()); }
+    function validateTerm() { return show(term, "term", termProblem()); }
+
+    code.addEventListener("input", validateCode);
+    code.addEventListener("blur", function () { code.value = clean(code.value); touched.code = true; validateCode(); });
+    name.addEventListener("input", validateName);
+    name.addEventListener("blur", function () { name.value = clean(name.value); touched.name = true; validateName(); });
+    term.addEventListener("change", function () { touched.term = true; validateTerm(); });
+    term.addEventListener("blur", function () { touched.term = true; validateTerm(); });
+    if (section) {
+        var sectionSelect = section;
+        sectionSelect.addEventListener("change", function () { showError(sectionSelect, ""); });
+    }
+
+    form.addEventListener("submit", function (e) {
+        tried = true;
+        code.value = clean(code.value);
+        name.value = clean(name.value);
+        var okCode = validateCode();
+        var okName = validateName();
+        var okTerm = validateTerm();
+        if (!(okCode && okName && okTerm)) {
+            e.preventDefault();
+            var bad = form.querySelector('[aria-invalid="true"]');
+            if (bad instanceof HTMLElement) { bad.focus(); }
+            return;
+        }
+        submit.disabled = true;   // send once
+        submit.textContent = "Saving changes...";
+    });
+
+    // After a failed save the server's reasons are listed at the top; also mark the fields they are about.
+    if (form.getAttribute("data-server-errors") === "true") {
+        tried = true;
+        validateCode();
+        validateName();
+        validateTerm();
+        var alertBox = form.querySelector(".gw-error-list");
+        if (alertBox) {
+            var items = alertBox.querySelectorAll("li");
+            for (var i = 0; i < items.length; i++) {
+                var reason = clean(items[i].textContent);
+                if (section && /section/i.test(reason)) { showError(section, reason); }
+                else if (/term/i.test(reason) && termProblem() === "") { showError(term, reason); }
+                else if (/code/i.test(reason) && codeProblem() === "") { showError(code, reason); }
+            }
+        }
+        var firstBad = form.querySelector('[aria-invalid="true"]');
+        if (firstBad instanceof HTMLElement) { firstBad.focus(); }
+    }
+
+    // ---------- Cancel means cancel ----------
+    // The window is only hidden when it closes, so without this the typed text (and any red marks) would
+    // still be there the next time it opens, looking like the change was kept. Put the saved values back.
+    /** @param {HTMLInputElement | HTMLSelectElement} field */
+    function restore(field) {
+        var original = field.getAttribute("data-original");
+        field.value = original === null ? "" : original;
+        showError(field, "");
+    }
+
+    function discardChanges() {
+        restore(code);
+        restore(name);
+        restore(term);
+        if (section) { restore(section); }
+        touched = {};
+        tried = false;
+        var banner = form.querySelector(".gw-alert");
+        if (banner instanceof HTMLElement) { banner.hidden = true; }
+        submit.disabled = false;
+        submit.textContent = "Save changes";
+    }
+
+    // Watches the window's own "hidden" attribute, so every way of closing it is covered (Cancel, X, Esc, backdrop).
+    new MutationObserver(function () {
+        if (modal.hidden) { discardChanges(); }
+    }).observe(modal, { attributes: true, attributeFilter: ["hidden"] });
+})();

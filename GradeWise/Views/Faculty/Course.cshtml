@@ -560,7 +560,7 @@ else if (!Model.PeriodsOk)
             </button>
         </div>
 
-        @using (Html.BeginForm("EditCourse", "Faculty", new { id = Model.CourseId }, FormMethod.Post, new { @class = "gw-editcourse-form" }))
+        @using (Html.BeginForm("EditCourse", "Faculty", new { id = Model.CourseId }, FormMethod.Post, new { @class = "gw-editcourse-form", id = "editcourse-form", novalidate = "novalidate", data_server_errors = editErrors.Count > 0 ? "true" : "false" }))
         {
             @Html.AntiForgeryToken()
             <div class="gw-panel-body gw-editinfo-body gw-ec-body">
@@ -586,12 +586,14 @@ else if (!Model.PeriodsOk)
                     <legend class="gw-ec-legend"><span class="gw-ec-no">1</span> Course</legend>
                     <div class="gw-ec-grid gw-ec-grid-course">
                         <div class="gw-ec-control gw-ec-small">
-                            <label for="gw-ec-code">Course code</label>
-                            <input type="text" id="gw-ec-code" name="code" value="@editCode" maxlength="20" required data-autofocus />
+                            <label for="gw-ec-code">Course code <span class="gw-ec-req">required</span></label>
+                            <input type="text" id="gw-ec-code" name="code" value="@editCode" data-original="@edit.Code" maxlength="20" required autocomplete="off" placeholder="IT101" aria-describedby="gw-ec-code-error" data-autofocus />
+                            <p class="gw-ec-error" id="gw-ec-code-error" hidden></p>
                         </div>
                         <div class="gw-ec-control">
-                            <label for="gw-ec-name">Course name</label>
-                            <input type="text" id="gw-ec-name" name="name" value="@editName" maxlength="100" required />
+                            <label for="gw-ec-name">Course name <span class="gw-ec-req">required</span></label>
+                            <input type="text" id="gw-ec-name" name="name" value="@editName" data-original="@edit.Name" maxlength="100" required autocomplete="off" placeholder="Introduction to Programming" aria-describedby="gw-ec-name-error" />
+                            <p class="gw-ec-error" id="gw-ec-name-error" hidden></p>
                         </div>
                     </div>
                 </fieldset>
@@ -600,31 +602,33 @@ else if (!Model.PeriodsOk)
                     <legend class="gw-ec-legend"><span class="gw-ec-no">2</span> Term and section</legend>
                     <div class="gw-ec-grid gw-ec-grid-term">
                         <div class="gw-ec-control">
-                            <label for="gw-ec-term">Term</label>
-                            <select id="gw-ec-term" name="term" required>
+                            <label for="gw-ec-term">Term <span class="gw-ec-req">required</span></label>
+                            <select id="gw-ec-term" name="term" required data-original="@edit.Term" aria-describedby="gw-ec-term-error">
                                 @foreach (var t in edit.TermNames)
                                 {
                                     <option value="@t" selected="@(t == editTerm)">@t</option>
                                 }
                             </select>
+                            <p class="gw-ec-error" id="gw-ec-term-error" hidden></p>
                         </div>
                         @if (edit.SectionNames.Count > 0)
                         {
                             <div class="gw-ec-control">
-                                <label for="gw-ec-section">Section</label>
-                                <select id="gw-ec-section" name="section">
+                                <label for="gw-ec-section">Section <span class="gw-ec-opt">optional</span></label>
+                                <select id="gw-ec-section" name="section" data-original="@edit.Section" aria-describedby="gw-ec-section-error">
                                     <option value="">No section</option>
                                     @foreach (var s in edit.SectionNames)
                                     {
                                         <option value="@s" selected="@(s == editSection)">@s</option>
                                     }
                                 </select>
+                                <p class="gw-ec-error" id="gw-ec-section-error" hidden></p>
                             </div>
                         }
                         else
                         {
                             <div class="gw-ec-control">
-                                <label>Section</label>
+                                <label>Section <span class="gw-ec-opt">optional</span></label>
                                 <div class="gw-ec-static">@(string.IsNullOrWhiteSpace(edit.Section) ? "No section" : edit.Section)</div>
                             </div>
                         }
@@ -633,7 +637,7 @@ else if (!Model.PeriodsOk)
             </div>
 
             <div class="gw-modal-foot">
-                <button type="submit" class="gw-btn">Save changes</button>
+                <button type="submit" class="gw-btn" id="editcourse-submit">Save changes</button>
                 <button type="button" class="gw-btn gw-btn-outline" data-modal-close>Cancel</button>
             </div>
         }

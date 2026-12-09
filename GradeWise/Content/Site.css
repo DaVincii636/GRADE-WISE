@@ -6707,6 +6707,25 @@ html.gw-loading button {
     box-shadow: 0 0 0 6px var(--gw-lime);
 }
 
+.gw-ec-req,
+.gw-ec-opt {
+    margin-left: 4px;
+    color: var(--gw-muted);
+    font-size: 0.75rem;
+    font-weight: 400;
+}
+
+/* message under a field (same look as the Create course page) */
+.gw-ec-error {
+    margin: 6px 0 0;
+    color: #b3470d;
+    font-size: 0.88rem;
+    font-weight: 700;
+}
+
+.gw-ec-error[hidden],
+.gw-editcourse-form .gw-alert[hidden] { display: none; }
+
 .gw-ec-static {
     display: flex;
     align-items: center;
