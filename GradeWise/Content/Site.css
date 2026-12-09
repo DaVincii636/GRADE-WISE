@@ -7693,12 +7693,32 @@ button.gw-legend-btn:focus-visible { box-shadow: 3px 3px 0 var(--gw-ink); backgr
 .gw-sg-course .gw-sg-hero .gw-stat:first-child .gw-stat-value { font-size: 3.5rem; }
 .gw-sg-course .gw-sg-hero .gw-stat:not(:first-child) .gw-stat-value { font-size: 2.2rem; }
 
-/* What-if: the projected grade is the lime card; the equivalent beside it is raised but plain */
-.gw-student-whatif .gw-stat-lav { background: var(--gw-lime-pale); }
-.gw-student-whatif .gw-stat-lav[data-tab]::before { background: var(--gw-lime); }
-.gw-student-whatif .gw-stat-lav .gw-stat-value { text-shadow: 3px 3px 0 var(--gw-lime); font-size: 2.6rem; }
-.gw-student-whatif .gw-stat-orange { background: var(--gw-paper); }
-.gw-student-whatif .gw-stat-orange[data-tab]::before { background: var(--gw-head); }
+/* What-if: one tint per card (earned lime, remaining gold, projected lavender, equivalent orange) */
+.gw-student-whatif .gw-stat-lime { background: var(--gw-lime-pale); }
+.gw-student-whatif .gw-stat-lime[data-tab]::before { background: var(--gw-lime); }
+.gw-student-whatif .gw-stat-lime .gw-stat-value { text-shadow: 3px 3px 0 var(--gw-lime); }
+.gw-student-whatif .gw-stat-gold { background: var(--gw-acct-gold-pale); }
+.gw-student-whatif .gw-stat-gold[data-tab]::before { background: var(--gw-acct-gold); }
+.gw-student-whatif .gw-stat-gold .gw-stat-value { text-shadow: 3px 3px 0 var(--gw-acct-gold); }
+.gw-student-whatif .gw-stat-lav { background: var(--gw-fc-lav-pale); }
+.gw-student-whatif .gw-stat-lav[data-tab]::before { background: var(--gw-fc-lav); }
+.gw-student-whatif .gw-stat-lav .gw-stat-value { text-shadow: 3px 3px 0 var(--gw-fc-lav); font-size: 3rem; }
+.gw-student-whatif .gw-stat-orange { background: var(--gw-fc-orange-pale); }
+.gw-student-whatif .gw-stat-orange[data-tab]::before { background: var(--gw-fc-orange); }
+.gw-student-whatif .gw-stat-orange .gw-stat-value { text-shadow: 3px 3px 0 var(--gw-fc-orange); font-size: 3rem; }
+.gw-student-whatif .gw-stat-blue { background: var(--gw-acct-blue-pale); }
+.gw-student-whatif .gw-stat-blue[data-tab]::before { background: var(--gw-acct-blue); }
+.gw-student-whatif .gw-stat-blue .gw-stat-value { text-shadow: 3px 3px 0 var(--gw-acct-blue); }
+
+/* the label is a title with a quiet explanation on its own line */
+.gw-student-whatif .gw-stat-label { font-weight: 700; }
+.gw-student-whatif .gw-stat-label .gw-th-sub {
+    display: block;
+    margin-top: 2px;
+    font-weight: 400;
+    font-size: 0.85rem;
+    line-height: 1.35;
+}
 
 /* ---------- Course page: goal alert ---------- */
 .gw-sg-course .gw-goal-alert { padding: 16px 20px 16px 62px; margin-bottom: 28px; gap: 8px 24px; }
@@ -8700,3 +8720,252 @@ button.gw-legend-btn:focus-visible { box-shadow: 3px 3px 0 var(--gw-ink); backgr
 .gw-student-whatif .gw-fc-filters .gw-btn-outline { background: var(--gw-paper); }
 .gw-student-whatif .gw-fc-filters .gw-btn-outline:hover,
 .gw-student-whatif .gw-fc-filters .gw-btn-outline:focus-visible { background: var(--gw-lime); }
+
+/* =====================================================================
+   What-If: Your scenario and Target grade, made easier to follow
+   ===================================================================== */
+/* numbered how-to band */
+.gw-student-whatif .gw-sw-howto {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    background: var(--gw-acct-gold-pale);
+}
+.gw-student-whatif .gw-sw-step {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border: 1.5px solid var(--gw-ink);
+    background: var(--gw-acct-gold);
+    font-family: var(--gw-font-pixel);
+    font-size: 0.85rem;
+    font-weight: 700;
+}
+.gw-student-whatif .gw-sw-target .gw-sw-step { background: var(--gw-lime); }
+.gw-student-whatif .gw-sw-lead { margin: 0; font-size: 1rem; font-weight: 700; }
+.gw-student-whatif .gw-sw-howto .gw-sw-sub,
+.gw-student-whatif .gw-sw-howto .gw-goal-note {
+    margin: 2px 0 0;
+    color: var(--gw-muted);
+    font-size: 0.88rem;
+    font-weight: 400;
+}
+
+/* scenario table: full width, set widths, lavender header, number box stands out */
+.gw-student-whatif .gw-sim-table { width: 100%; }
+.gw-student-whatif .gw-sim-table th:nth-child(1) { width: 28%; }
+.gw-student-whatif .gw-sim-table th:nth-child(2) { width: 18%; }
+.gw-student-whatif .gw-sim-table .gw-sim-num {
+    font-weight: 700;
+    background: var(--gw-fc-lav-pale);
+    border-width: 2px;
+}
+.gw-student-whatif .gw-sim-table .gw-sim-num:focus { background: var(--gw-paper); }
+.gw-student-whatif .gw-sw-hint { font-size: 0.88rem; }
+.gw-student-whatif .gw-sw-scenario .gw-form-buttons { align-items: center; }
+
+/* small field titles in Target grade */
+.gw-student-whatif .gw-sw-field-label {
+    margin: 0 0 8px;
+    font-weight: 700;
+    font-size: 0.95rem;
+}
+.gw-student-whatif .gw-sw-field-label .gw-th-sub { font-weight: 400; }
+.gw-student-whatif .gw-sw-target .gw-sim-target {
+    padding: 12px 14px;
+    border: 1.5px solid var(--gw-ink);
+    background: var(--gw-acct-blue-pale);
+}
+
+/* the answer: needed average is the loudest thing in the card */
+.gw-student-whatif .gw-sw-target .gw-sim-msg { font-size: 1.02rem; line-height: 1.5; }
+.gw-student-whatif .gw-sim-need {
+    display: inline-block;
+    padding: 0 8px;
+    border: 1.5px solid var(--gw-ink);
+    background: var(--gw-lime);
+    font-size: 1.15em;
+}
+.gw-student-whatif .gw-sw-target .gw-sim-compare {
+    padding: 8px 12px;
+    border-left: 6px solid var(--gw-line);
+    background: var(--gw-head);
+    color: var(--gw-ink);
+}
+.gw-student-whatif .gw-sw-target .gw-sim-compare-ok    { border-left-color: var(--gw-lime); background: var(--gw-lime-pale); }
+.gw-student-whatif .gw-sw-target .gw-sim-compare-short { border-left-color: var(--gw-fc-orange); background: var(--gw-fc-orange-pale); }
+
+/* ---------- What-If round 3: full-width scenario table, secured grade, one result card ---------- */
+.gw-student-whatif .gw-sw-scenario .gw-table-wrap {
+    width: calc(100% + 44px);
+    max-width: none;
+}
+@media (max-width: 575.98px) {
+    .gw-student-whatif .gw-sw-scenario .gw-table-wrap { width: calc(100% + 32px); }
+}
+.gw-student-whatif .gw-sim-table { min-width: 100%; }
+
+/* "Already secured" badge at the right end of the step 2 band */
+.gw-student-whatif .gw-sw-howto { align-items: center; }
+.gw-student-whatif .gw-sw-howto > div:not(.gw-sw-have) { flex: 1 1 auto; min-width: 0; }
+.gw-student-whatif .gw-sw-have {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 6px 14px;
+    border: 1.5px solid var(--gw-ink);
+    background: var(--gw-lime);
+    box-shadow: 3px 3px 0 var(--gw-ink);
+    text-align: center;
+    line-height: 1.2;
+}
+.gw-student-whatif .gw-sw-have-label {
+    font-family: var(--gw-font-pixel);
+    font-size: 0.62rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+.gw-student-whatif .gw-sw-have-grade { font-size: 1.6rem; font-weight: 800; }
+.gw-student-whatif .gw-sw-have-sub { font-size: 0.78rem; }
+@media (max-width: 575.98px) {
+    .gw-student-whatif .gw-sw-howto { flex-wrap: wrap; }
+}
+
+/* the status message and the scenario line become one card with a divider */
+.gw-student-whatif .gw-sim-result {
+    margin: 0 0 6px;
+    border: 1.5px solid var(--gw-ink);
+    background: var(--gw-paper);
+}
+.gw-student-whatif .gw-sim-result .gw-sim-msg {
+    margin: 0;
+    border: 0;
+    border-left: 8px solid var(--gw-ink);
+    padding: 14px 16px 14px 54px;
+    font-size: 1.02rem;
+}
+.gw-student-whatif .gw-sim-result .gw-sim-msg::before { left: 16px; top: 14px; }
+.gw-student-whatif .gw-sim-result .gw-alert-ok   { border-left-color: var(--gw-lime); }
+.gw-student-whatif .gw-sim-result .gw-alert-warn { border-left-color: var(--gw-note); }
+.gw-student-whatif .gw-sim-result .gw-alert-info { border-left-color: var(--gw-acct-blue); background: var(--gw-acct-blue-pale); }
+.gw-student-whatif .gw-sw-target .gw-sim-result .gw-sim-compare {
+    margin: 0;
+    padding: 10px 16px 10px 62px;
+    border: 0;
+    border-top: 1.5px solid var(--gw-ink);
+    border-left: 8px solid var(--gw-line);
+}
+.gw-student-whatif .gw-sw-target .gw-sim-result .gw-sim-compare-ok    { border-left-color: var(--gw-lime); }
+.gw-student-whatif .gw-sw-target .gw-sim-result .gw-sim-compare-short { border-left-color: var(--gw-fc-orange); }
+.gw-student-whatif .gw-sim-result .gw-sim-compare:empty { display: none; }
+
+/* ---------- What-If round 4: secured grade as a two-line note, Clear goal inside the band ---------- */
+.gw-student-whatif .gw-sw-have {
+    flex: none;
+    display: block;
+    padding: 4px 0 4px 16px;
+    border: 0;
+    border-left: 3px solid var(--gw-ink);
+    background: none;
+    box-shadow: none;
+    text-align: left;
+    line-height: 1.5;
+}
+.gw-student-whatif .gw-sw-have .gw-sw-lead { white-space: nowrap; }
+.gw-student-whatif .gw-sw-have .gw-sw-sub { margin: 2px 0 0; color: var(--gw-muted); font-size: 0.88rem; }
+.gw-student-whatif .gw-sw-have-grade {
+    display: inline-block;
+    padding: 0 8px;
+    border: 1.5px solid var(--gw-ink);
+    background: var(--gw-lime);
+    font-weight: 800;
+}
+.gw-student-whatif .gw-sw-subrow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+}
+.gw-student-whatif .gw-sw-subrow .gw-sw-sub { margin: 2px 0 0; }
+.gw-student-whatif .gw-sw-clear {
+    padding: 2px 10px;
+    font-size: 0.82rem;
+    background: var(--gw-paper);
+}
+.gw-student-whatif .gw-sw-clear[hidden] { display: none; }
+@media (max-width: 575.98px) {
+    .gw-student-whatif .gw-sw-have { padding-left: 0; border-left: 0; }
+}
+
+/* ---------- What-If round 5: step 1 and step 2 bands are exactly the same height ---------- */
+.gw-student-whatif .gw-sw-howto {
+    box-sizing: border-box;
+    min-height: 72px;
+    align-items: center;
+}
+.gw-student-whatif .gw-sw-howto .gw-sw-lead,
+.gw-student-whatif .gw-sw-howto .gw-sw-sub { line-height: 1.45; }
+.gw-student-whatif .gw-sw-have { padding: 0 0 0 16px; }
+.gw-student-whatif .gw-sw-have .gw-sw-lead { margin: 0; }
+.gw-student-whatif .gw-sw-have-grade {
+    padding: 0 8px;
+    line-height: 1.25;
+    vertical-align: baseline;
+}
+.gw-student-whatif .gw-sw-subrow { min-height: 0; gap: 0 12px; }
+.gw-student-whatif .gw-sw-clear {
+    height: 22px;
+    margin: -2px 0;
+    padding: 0 10px;
+    line-height: 1;
+    font-size: 0.8rem;
+}
+
+/* ---------- What-If round 6: table reaches the box edge, note under the table ---------- */
+.gw-student-whatif .gw-sw-scenario .gw-table-wrap {
+    margin: 0 -23.5px 0 -22px;
+    width: calc(100% + 45.5px);
+}
+@media (max-width: 575.98px) {
+    .gw-student-whatif .gw-sw-scenario .gw-table-wrap {
+        margin: 0 -17.5px 0 -16px;
+        width: calc(100% + 33.5px);
+    }
+}
+.gw-student-whatif .gw-sw-foot {
+    margin: 0;
+    padding: 12px 0 2px;
+    color: var(--gw-muted);
+    font-size: 0.9rem;
+}
+.gw-student-whatif .gw-sw-foot strong { color: var(--gw-ink); }
+.gw-student-whatif #sim-scenario-msg { margin: 12px 0 0; }
+
+/* ---------- What-If round 7: icon and a short explanation on the scenario line ---------- */
+.gw-student-whatif .gw-chip[hidden] { display: none; }
+.gw-student-whatif .gw-sw-target .gw-sim-result .gw-sim-compare {
+    position: relative;
+    padding: 10px 16px 10px 54px;
+}
+.gw-student-whatif .gw-sim-result .gw-sim-compare-ok::before,
+.gw-student-whatif .gw-sim-result .gw-sim-compare-short::before {
+    content: "";
+    position: absolute;
+    left: 16px;
+    top: 11px;
+    width: 24px;
+    height: 24px;
+    background: center / 24px 24px no-repeat;
+}
+.gw-student-whatif .gw-sim-result .gw-sim-compare-ok::before    { background-image: url(img/icons/check.svg); }
+.gw-student-whatif .gw-sim-result .gw-sim-compare-short::before { background-image: url(img/icons/warning.svg); }
+.gw-student-whatif .gw-sim-compare-note {
+    display: block;
+    margin-top: 2px;
+    color: var(--gw-muted);
+    font-size: 0.86rem;
+}

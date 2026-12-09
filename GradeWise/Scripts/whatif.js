@@ -90,7 +90,7 @@
         var remaining = parseFloat(host.getAttribute("data-remaining"));
         var defaultScore = parseFloat(host.getAttribute("data-default"));
         var targetAttr = parseFloat(host.getAttribute("data-target"));
-        var defaultTarget = isFinite(targetAttr) ? targetAttr : 64.5;   // 64.5 = GradeCalculator.PassingAverage
+        var defaultTarget = isFinite(targetAttr) ? targetAttr : 64.5;   // 64.5 = GradeCalculator.PassingAverage (raised to the earned floor below)
 
         var finalOut = document.getElementById("sim-final");
         var gradeOut = document.getElementById("sim-grade");
@@ -99,7 +99,11 @@
         var targetNum = document.getElementById("sim-target-num");
         var targetMsg = document.getElementById("sim-target-msg");
         var compareMsg = document.getElementById("sim-compare");
-        var applyBtn = document.getElementById("sim-apply");
+        if (isFinite(earned) && earned > defaultTarget) defaultTarget = Math.min(100, Math.ceil(earned * 2) / 2);
+        // The target never goes below the points already earned: that part is already secured.
+        var targetFloor = parseFloat(targetRange.getAttribute("min"));
+        if (!isFinite(targetFloor)) targetFloor = 0;
+        function atLeastFloor(v) { return v < targetFloor ? targetFloor : v; }
         var resetBtn = document.getElementById("sim-reset");
 
         // "How this is calculated" table: one row per slider row, in the same order.
@@ -146,6 +150,12 @@
         function setMessage(el, kind, text) {
             el.className = "gw-alert gw-sim-msg" + (kind ? " gw-alert-" + kind : "");
             el.textContent = text;
+        }
+
+        // Same, with a few <strong> parts. Only numbers from fmt() and fixed words are ever put in, never typed text.
+        function setMessageHtml(el, kind, html) {
+            el.className = "gw-alert gw-sim-msg" + (kind ? " gw-alert-" + kind : "");
+            el.innerHTML = html;
         }
 
         function short(value) {
@@ -220,8 +230,8 @@
             // --- target: what the remaining work must average ---
             var target = readNumber(targetNum);
             mark(targetNum, target === null);
-            applyBtn.style.display = "none";
             compareMsg.textContent = "";
+            compareMsg.classList.remove("gw-sim-compare-ok", "gw-sim-compare-short");
 
             chips.forEach(function (chip) {
                 var on = target !== null && Math.abs(target - parseFloat(chip.getAttribute("data-min"))) < 1e-9;
@@ -236,28 +246,29 @@
 
             var result = checkTarget(target, earned, remaining);
             var targetGrade = fmt(equivalentGrade(target, scale));
-            var head = "Target " + fmt(target) + "% (grade " + targetGrade + "). ";
+            var goalText = "grade <strong>" + targetGrade + "</strong> (<strong>" + fmt(target) + "%</strong>)";
 
             if (result.status === "Secured") {
-                setMessage(targetMsg, "ok", head + "Secured. Your " + fmt(earned) + " points already meet it.");
+                setMessageHtml(targetMsg, "ok", "<strong>Secured.</strong> Your " + fmt(earned) + " points already meet " + goalText + ".");
             } else if (result.status === "OutOfReach") {
                 var best = earned + remaining;
-                setMessage(targetMsg, "warn", head + "Out of reach. Even 100 on everything left gives " +
-                    fmt(best) + "% at most (grade " + fmt(equivalentGrade(best, scale)) + ").");
+                setMessageHtml(targetMsg, "warn", "<strong>Out of reach.</strong> " + goalText + " cannot be met: even 100 on everything left gives <strong>" +
+                    fmt(best) + "%</strong> at most (grade " + fmt(equivalentGrade(best, scale)) + ").");
             } else if (result.status === "Reachable") {
-                setMessage(targetMsg, "info", head + "You need an average of " + fmt(result.required) +
-                    "% on the remaining " + fmt(remaining) + "%.");
-                applyBtn.style.display = "";
-                applyBtn.setAttribute("data-required", String(roundUpScore(result.required)));
+                setMessageHtml(targetMsg, "info", "To reach " + goalText + ", your remaining <strong>" + fmt(remaining) +
+                    "%</strong> of work must average <strong class=\"gw-sim-need\">" + fmt(result.required) + "%</strong>.");
             }
 
             if (projected !== null) {
                 var gap = projected - target;
+                var scenarioNote = "<span class=\"gw-sim-compare-note\">This is where you would finish if you score what the sliders in Your scenario say on the work still ungraded.</span>";
                 if (gap >= -TARGET_TOLERANCE) {
-                    compareMsg.textContent = "Your scenario ends at " + fmt(projected) + "%. Target met.";
+                    compareMsg.classList.add("gw-sim-compare-ok");
+                    compareMsg.innerHTML = "Your scenario ends at <strong>" + fmt(projected) + "%</strong> \u2014 target met." + scenarioNote;
                 } else {
-                    compareMsg.textContent = "Your scenario ends at " + fmt(projected) + "%, " +
-                        fmt(-gap) + " points short.";
+                    compareMsg.classList.add("gw-sim-compare-short");
+                    compareMsg.innerHTML = "Your scenario ends at <strong>" + fmt(projected) + "%</strong> \u2014 " +
+                        fmt(-gap) + " points short of the target." + scenarioNote;
                 }
             }
         }
@@ -285,20 +296,6 @@
                 targetRange.value = min;
                 update();
             });
-        });
-
-        applyBtn.addEventListener("click", function () {
-            var required = parseFloat(applyBtn.getAttribute("data-required"));
-            if (!isFinite(required)) return;
-            required = clampScore(required);
-            rows.forEach(function (row) {
-                row.num.value = String(required);
-                row.range.value = String(required);
-            });
-            update();
-            if (window.GW && window.GW.toast) {
-                window.GW.toast("success", "Score applied. Every remaining item is now set to " + fmt(required) + ".", { title: "Done" });
-            }
         });
 
         // The target is the student's goal. It is kept in this browser under the key the page gives us, so the Course
@@ -332,6 +329,7 @@
 
         var firstGoal = readSavedGoal();
         if (firstGoal !== null) {
+            firstGoal = atLeastFloor(firstGoal);
             targetNum.value = String(firstGoal);
             targetRange.value = String(firstGoal);
         }
@@ -348,6 +346,15 @@
         // One toast per choice (a chip click, or when a slider or number box is let go), not one per step.
         chips.forEach(function (chip) { chip.addEventListener("click", goalToast); });
         targetRange.addEventListener("change", goalToast);
+        targetNum.addEventListener("change", function () {
+            var n = readNumber(targetNum);
+            if (n !== null && n < targetFloor) {
+                targetNum.value = String(targetFloor);
+                targetRange.value = String(targetFloor);
+                update();
+                saveGoal();
+            }
+        });
         targetNum.addEventListener("change", goalToast);
 
         if (clearGoalBtn) {

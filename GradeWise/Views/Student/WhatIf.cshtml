@@ -26,6 +26,13 @@
     Func<string, string, string> blockName = (period, group) => isFinalGrade ? period + " \u00b7 " + group : group;
     var weightOf = isFinalGrade ? "of final" : "of term";
 
+    // What the points already earned are worth: the best grade whose minimum is already met.
+    var securedStep = Model.Scale.Where(st => st.MinAverage <= Model.Earned + 1e-9).OrderBy(st => st.Grade).FirstOrDefault();
+    // Quick picks only for grades that are still ahead; the target slider starts at the earned points, never below.
+    var pickSteps = Model.Scale.Where(st => st.MinAverage > Model.Earned + 1e-9).ToList();
+    var targetMin = System.Math.Min(100.0, System.Math.Ceiling(Model.Earned * 2.0) / 2.0);
+    var targetStart = System.Math.Max(GradeCalculator.PassingAverage, targetMin);
+
     var ungradedBlocks = GradePeriods.All
         .SelectMany(p => GradeGroups.All.Select(g => new
         {
@@ -137,19 +144,19 @@ else
             <section class="gw-stats" aria-label="Projection">
                 <div class="gw-stat gw-stat-lime" data-tab="Earned">
                     <div class="gw-stat-value">@GradeCalculator.Format(Model.Earned)</div>
-                    <div class="gw-stat-label">Earned <span class="gw-th-sub">/100 (ungraded = 0)</span></div>
+                    <div class="gw-stat-label">Earned so far <span class="gw-th-sub">Out of 100, ungraded counts as 0</span></div>
                 </div>
                 <div class="gw-stat gw-stat-gold" data-tab="Remaining">
                     <div class="gw-stat-value">@GradeCalculator.Format(Model.RemainingWeight)%</div>
-                    <div class="gw-stat-label">Remaining weight <span class="gw-th-sub">(not graded yet)</span></div>
+                    <div class="gw-stat-label">Weight not yet graded <span class="gw-th-sub">What your scenario can still change</span></div>
                 </div>
                 <div class="gw-stat gw-stat-live gw-stat-lav" data-tab="Projected">
                     <div class="gw-stat-value" id="sim-final" aria-live="polite">&mdash;</div>
-                    <div class="gw-stat-label">@projectedLabel</div>
+                    <div class="gw-stat-label">@projectedLabel <span class="gw-th-sub">Updates as you move the sliders</span></div>
                 </div>
                 <div class="gw-stat gw-stat-live gw-stat-orange" data-tab="Grade">
                     <div class="gw-stat-value" id="sim-grade" aria-live="polite">&mdash;</div>
-                    <div class="gw-stat-label">Projected Equivalent</div>
+                    <div class="gw-stat-label">Projected equivalent <span class="gw-th-sub">1.00 to 5.00 scale</span></div>
                 </div>
             </section>
 
@@ -158,8 +165,15 @@ else
                     <h2 class="gw-panel-title">Your scenario</h2>
                 </div>
                 <div class="gw-panel-body">
-                    <div class="gw-fp-note gw-sw-note">
-                        <p>Each term: <strong>Class Standing 60%</strong> + <strong>Exam 40%</strong>. Drag a slider or type a PS for each ungraded category.</p>
+                    <div class="gw-fp-note gw-sw-note gw-sw-howto">
+                        <span class="gw-sw-step" aria-hidden="true">1</span>
+                        <div>
+                            <p class="gw-sw-lead">Try a score for each category you have not been graded on yet.</p>
+                            <div class="gw-sw-subrow">
+                                <p class="gw-sw-sub">Drag a slider or type a PS from 0 to 100. The <strong>Projected</strong> cards at the top update as you go.</p>
+                                <button type="button" id="sim-reset" class="gw-btn gw-btn-small gw-btn-outline gw-sw-clear" title="Puts every slider back to its starting score: your current average, or 75 if nothing is graded yet. Your saved goal stays.">Reset</button>
+                            </div>
+                        </div>
                     </div>
                     <div class="gw-table-wrap">
                         <table class="gw-table gw-sim-table">
@@ -167,7 +181,7 @@ else
                                 <tr>
                                     <th>Category</th>
                                     <th class="gw-num">Weight <span class="gw-th-sub">(@weightOf)</span></th>
-                                    <th>PS you might get</th>
+                                    <th>PS you might get <span class="gw-th-sub">(0 to 100)</span></th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -198,10 +212,8 @@ else
                             </tbody>
                         </table>
                     </div>
+                    <p class="gw-sw-foot">Each term counts <strong>Class Standing 60%</strong> + <strong>Exam 40%</strong>. Only the sliders change the Projected cards; your real grades are never changed.</p>
                     <div id="sim-scenario-msg" class="gw-alert gw-sim-msg" role="status" style="display:none"></div>
-                    <div class="gw-form-buttons">
-                        <button type="button" id="sim-reset" class="gw-btn gw-btn-small gw-btn-outline">Reset</button>
-                    </div>
                 </div>
             </section>
 
@@ -210,37 +222,55 @@ else
                     <h2 class="gw-panel-title">Target grade</h2>
                 </div>
                 <div class="gw-panel-body">
-                    <div class="gw-fp-note gw-sw-note">
-                        <p>Pick your goal to see what your remaining work must average.</p>
-                        <p id="sim-goal-note" class="gw-goal-note" aria-live="polite"></p>
+                    <div class="gw-fp-note gw-sw-note gw-sw-howto">
+                        <span class="gw-sw-step" aria-hidden="true">2</span>
+                        <div>
+                            <p class="gw-sw-lead">Pick the grade you are aiming for to see what your remaining work must average.</p>
+                            <div class="gw-sw-subrow">
+                                <p id="sim-goal-note" class="gw-goal-note gw-sw-sub" aria-live="polite"></p>
+                                <button type="button" id="sim-goal-clear" class="gw-btn gw-btn-small gw-btn-outline gw-sw-clear" hidden
+                                        data-confirm="Your saved goal will be removed."
+                                        data-confirm-title="Clear goal?"
+                                        data-confirm-ok="Clear">Clear goal</button>
+                            </div>
+                        </div>
+                        @if (securedStep != null)
+                        {
+                            <div class="gw-sw-have" title="Your earned points already reach this grade">
+                                <p class="gw-sw-lead">Already secured: <span class="gw-sw-have-grade">@GradeCalculator.Format(securedStep.Grade)</span></p>
+                                <p class="gw-sw-sub">with @GradeCalculator.Format(Model.Earned) points earned</p>
+                            </div>
+                        }
                     </div>
 
+                    @if (pickSteps.Count > 0)
+                    {
+                        <p class="gw-sw-field-label">Quick pick <span class="gw-th-sub">grades still ahead and the % each needs</span></p>
+                    }
+
                     <div class="gw-chips" role="group" aria-label="Target equivalent grade">
+                        @* Every step stays in the page because the script reads the grade scale from these buttons; steps already reached are only hidden. *@
                         @foreach (var step in Model.Scale)
                         {
-                            <button type="button" class="gw-chip" aria-pressed="false"
+                            <button type="button" class="gw-chip" aria-pressed="false" hidden="@(step.MinAverage <= Model.Earned + 1e-9 ? "hidden" : null)"
                                     data-min="@GradeCalculator.Raw(step.MinAverage)" data-grade="@GradeCalculator.Raw(step.Grade)">
                                 @GradeCalculator.Format(step.Grade) <span class="gw-th-sub">@GradeCalculator.Raw(step.MinAverage)%</span>
                             </button>
                         }
                     </div>
 
+                    <p class="gw-sw-field-label">Or set an exact target</p>
                     <div class="gw-sim-control gw-sim-target">
                         <label for="sim-target-num" class="gw-sim-label">@targetLabel</label>
-                        <input type="range" id="sim-target-range" min="0" max="100" step="0.5" value="@GradeCalculator.Raw(GradeCalculator.PassingAverage)"
+                        <input type="range" id="sim-target-range" min="@GradeCalculator.Raw(targetMin)" max="100" step="0.5" value="@GradeCalculator.Raw(targetStart)"
                                aria-label="Target slider" />
-                        <input type="number" id="sim-target-num" class="gw-score-input" min="0" max="100" step="0.01" value="@GradeCalculator.Raw(GradeCalculator.PassingAverage)" />
+                        <input type="number" id="sim-target-num" class="gw-score-input" min="@GradeCalculator.Raw(targetMin)" max="100" step="0.01" value="@GradeCalculator.Raw(targetStart)" />
                         <span class="gw-muted">%</span>
                     </div>
 
-                    <div id="sim-target-msg" class="gw-alert gw-sim-msg" role="status" aria-live="polite"></div>
-                    <p id="sim-compare" class="gw-muted gw-sim-compare" aria-live="polite"></p>
-                    <div class="gw-form-buttons">
-                        <button type="button" id="sim-apply" class="gw-btn gw-btn-small" style="display:none">Use this score for all remaining work</button>
-                        <button type="button" id="sim-goal-clear" class="gw-btn gw-btn-small gw-btn-outline" hidden
-                                data-confirm="Your saved goal will be removed."
-                                data-confirm-title="Clear goal?"
-                                data-confirm-ok="Clear">Clear goal</button>
+                    <div class="gw-sim-result">
+                        <div id="sim-target-msg" class="gw-alert gw-sim-msg" role="status" aria-live="polite"></div>
+                        <p id="sim-compare" class="gw-muted gw-sim-compare" aria-live="polite"></p>
                     </div>
                 </div>
             </section>
