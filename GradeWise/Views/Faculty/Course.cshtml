@@ -265,13 +265,12 @@ else if (!Model.PeriodsOk)
                             @foreach (var block in groupBlocks)
                             {
                                 <div class="gw-sr-chipgroup gw-sr-chipgroup-@block.Key" role="group" aria-label="@block.Name categories">
-                                    <span class="gw-sr-chipgroup-name">@block.Name <span class="gw-sr-chip-w">@GradeCalculator.Format(block.Items.Sum(i => i.Category.Weight))%</span></span>
                                     <div class="gw-sr-chips">
                                         @foreach (var x in block.Items)
                                         {
                                             var p = periodCategories.IndexOf(x);
                                             <button type="button" class="gw-sr-chip gw-sr-chip-@tones[p % tones.Length]" data-sr-cat="@x.Index" aria-pressed="@(p == 0 ? "true" : "false")">
-                                                @x.Category.Name <span class="gw-sr-chip-w">@GradeCalculator.Format(x.Category.Weight)%</span>
+                                                @x.Category.Name
                                             </button>
                                         }
                                     </div>
@@ -412,7 +411,7 @@ else if (!Model.PeriodsOk)
                         </table>
 
                         <div class="gw-panel-body gw-sr-savebar">
-                            <span class="gw-sr-savehint">All categories are saved together.</span>
+                            <span class="gw-sr-savehint">Leave a box blank if not graded yet.</span>
                             <div class="gw-form-buttons">
                                 <button type="submit" class="gw-btn"
                                         data-confirm="Saves all scores and highest possible scores in every category and tab."
@@ -422,11 +421,10 @@ else if (!Model.PeriodsOk)
                         </div>
 
                         <div class="gw-panel-body gw-sr-legend">
-                            <p class="gw-sr-legend-lead">Score each box out of its column's highest possible score. Leave it blank if not given yet.</p>
                             <dl class="gw-sr-legend-list">
-                                <div><dt>Total</dt><dd>Sum of scores entered.</dd></div>
-                                <div><dt>PS</dt><dd>Total &divide; highest possible &times; 100. Weights apply to PS.</dd></div>
-                                <div><dt>Earned</dt><dd>Points out of 100. Ungraded work counts as 0.</dd></div>
+                                <div><dt>Total</dt><dd>Sum of scores.</dd></div>
+                                <div><dt>PS</dt><dd>Percent of the highest possible.</dd></div>
+                                <div><dt>Earned</dt><dd>Points out of 100.</dd></div>
                             </dl>
                         </div>
                     }
@@ -434,10 +432,6 @@ else if (!Model.PeriodsOk)
             }
 
             <div class="gw-tabpanel" role="tabpanel" id="panel-final-grade" aria-labelledby="tab-final-grade" hidden="@("final-grade" == Model.ActiveTab ? null : "hidden")">
-                <div class="gw-panel-body gw-sr-bar">
-                    <span class="gw-sr-bar-label">Read only</span>
-                    <span class="gw-sr-bar-text">Enter scores in the Midterm and Final Term tabs.</span>
-                </div>
                 <table class="gw-table gw-sr-table gw-sr-final">
                     <thead>
                         <tr>
