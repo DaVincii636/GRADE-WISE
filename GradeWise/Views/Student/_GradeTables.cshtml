@@ -47,6 +47,10 @@
     <div class="gw-panel-head">
         <h2 class="gw-panel-title">Your scores</h2>
         <span class="gw-fc-chip gw-fc-chip-term">@Model.Code &middot; @Model.ScopeLabel</span>
+        @if (!print)
+        {
+            <button type="button" class="gw-btn gw-btn-small gw-btn-outline gw-gs-open" data-modal-open="gw-gradescale-modal" aria-haspopup="dialog" title="Show the grade scale">Grade scale</button>
+        }
     </div>
 
     @if (!print)
@@ -314,3 +318,8 @@
         }
     }
 </section>
+
+@if (!print)
+{
+    @Html.Partial("_GradeScaleModal")
+}

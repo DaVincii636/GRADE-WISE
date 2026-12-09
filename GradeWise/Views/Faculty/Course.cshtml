@@ -196,6 +196,7 @@ else if (!Model.PeriodsOk)
 <section class="gw-panel gw-sr-panel">
     <div class="gw-panel-head">
         <h2 class="gw-panel-title">Score entry</h2>
+        <button type="button" class="gw-btn gw-btn-small gw-btn-outline" data-modal-open="gw-gradescale-modal" aria-haspopup="dialog" title="Show the grade scale">Grade scale</button>
     </div>
 
     @if (Model.Categories.Count == 0)
@@ -566,6 +567,8 @@ else if (!Model.PeriodsOk)
         </div>
     }
 }
+
+@Html.Partial("_GradeScaleModal")
 
 <div id="gw-editcourse-modal" class="gw-modal-backdrop" hidden @(editErrors.Count > 0 ? "data-open-on-load" : null)>
     <div class="gw-panel gw-card-raised gw-modal-card" role="dialog" aria-modal="true" aria-labelledby="gw-editcourse-title">

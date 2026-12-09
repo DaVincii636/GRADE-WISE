@@ -1,0 +1,78 @@
+@* The school's grade table: grade (percent), equivalent and remarks. Shared by the faculty Course page and the student score tables.
+   Open it with: <button type="button" data-modal-open="gw-gradescale-modal">. The window itself is handled by gw-modal.js. *@
+@{
+    var left = new[]
+    {
+        new { Grade = "97 - 100", Eq = "1.00" },
+        new { Grade = "93 - 96",  Eq = "1.25" },
+        new { Grade = "89 - 92",  Eq = "1.50" },
+        new { Grade = "85 - 88",  Eq = "1.75" },
+        new { Grade = "81 - 84",  Eq = "2.00" }
+    };
+    var right = new[]
+    {
+        new { Grade = "77 - 80",       Eq = "2.25" },
+        new { Grade = "73 - 76",       Eq = "2.50" },
+        new { Grade = "69 - 72",       Eq = "2.75" },
+        new { Grade = "65 - 68",       Eq = "3.00" },
+        new { Grade = "Less than 65",  Eq = "5.00" }
+    };
+    var remarks = new[]
+    {
+        new { Code = "INC", Text = "Incomplete" },
+        new { Code = "OD",  Text = "Officially Dropped" },
+        new { Code = "UD",  Text = "Unofficially Dropped" },
+        new { Code = "OW",  Text = "Officially Withdrawn" }
+    };
+}
+
+<div id="gw-gradescale-modal" class="gw-modal-backdrop" hidden>
+    <div class="gw-panel gw-card-raised gw-modal-card gw-gs-card" role="dialog" aria-modal="true" aria-labelledby="gw-gradescale-title">
+        <div class="gw-panel-head">
+            <h2 id="gw-gradescale-title" class="gw-panel-title">Grade scale</h2>
+        </div>
+        <div class="gw-modal-top">
+            <div class="gw-modal-meta">
+                <span class="gw-muted">Percent grade, its equivalent and the remarks.</span>
+            </div>
+            <button type="button" class="gw-iconbtn gw-modal-close" data-modal-close aria-label="Close" title="Close">
+                <img src="@Url.Content("~/Content/img/icons/close.svg")" alt="" width="20" height="20" />
+            </button>
+        </div>
+        <div class="gw-panel-body gw-gs-body">
+            <div class="gw-table-wrap">
+                <table class="gw-table gw-gs-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Grade</th>
+                            <th scope="col">Equivalent</th>
+                            <th scope="col">Grade</th>
+                            <th scope="col">Equivalent</th>
+                            <th scope="col" class="gw-gs-remarks-head">Remarks</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for (var i = 0; i < left.Length; i++)
+                        {
+                            <tr>
+                                <td class="gw-gs-grade">@left[i].Grade</td>
+                                <td class="gw-gs-eq">@left[i].Eq</td>
+                                <td class="gw-gs-grade">@right[i].Grade</td>
+                                <td class="gw-gs-eq @(right[i].Eq == "5.00" ? "gw-gs-eq-fail" : "")">@right[i].Eq</td>
+                                <td class="gw-gs-remark">
+                                    @if (i < remarks.Length)
+                                    {
+                                        <strong>@remarks[i].Code</strong><span> - @remarks[i].Text</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="gw-modal-foot">
+            <button type="button" class="gw-btn gw-btn-outline" data-modal-close>Close</button>
+        </div>
+    </div>
+</div>

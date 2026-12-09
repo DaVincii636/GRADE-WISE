@@ -7778,3 +7778,75 @@ button.gw-legend-btn:focus-visible { box-shadow: 3px 3px 0 var(--gw-ink); backgr
 @media (max-width: 575.98px) {
     .gw-student-whatif .gw-calc-foot { padding: 14px 16px 16px; }
 }
+
+/* =====================================================================
+   Score tables: larger percentage equivalents + the Grade scale window
+   (faculty Course page and student score tables share these rules).
+   ===================================================================== */
+
+/* Score entry head on the faculty page: title on the left, Grade scale button on the right (the student head is already a flex row). */
+.gw-fcourse .gw-sr-panel > .gw-panel-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+}
+
+/* Category PS chips and the Earned chip */
+.gw-fcourse .gw-sr-table .gw-sr-ps {
+    font-size: 1.3rem;
+    font-weight: 700;
+    padding: 3px 12px;
+    line-height: 1.3;
+}
+.gw-fcourse .gw-sr-table .gw-sr-ps strong { font-size: inherit; }
+
+/* PS and Eq. inside the open category and the Eq. column */
+.gw-fcourse .gw-sr-table td .gw-sr-gi-calc[data-name="PS"],
+.gw-fcourse .gw-sr-table td .gw-sr-gi-calc[data-name="PS"] strong { font-size: 1.15rem; font-weight: 700; }
+.gw-fcourse .gw-sr-table td.gw-sr-eq { font-size: 1.3rem; font-weight: 700; }
+.gw-fcourse .gw-sr-table th.gw-sr-fin { font-size: 1rem; }
+
+/* wider Earned and Eq. columns so the bigger numbers fit */
+.gw-fcourse .gw-sr-table .gw-sr-fin { width: 104px; }
+.gw-fcourse .gw-sr-table .gw-sr-eq { width: 84px; }
+.gw-fcourse.gw-sg-course.gw-student-grades > .gw-sg-scores .gw-sr-table .gw-sr-fin { width: 112px; }
+.gw-fcourse.gw-sg-course.gw-student-grades > .gw-sg-scores .gw-sr-table .gw-sr-eq { width: 90px; }
+
+/* Final Grade table */
+.gw-fcourse .gw-sr-final tbody td.gw-num { font-size: 1.25rem; }
+.gw-fcourse .gw-sr-final tbody td.gw-num .gw-sr-ps { font-size: 1.3rem; }
+
+@media (max-width: 767.98px) {
+    .gw-fcourse .gw-sr-table .gw-sr-ps { font-size: 1.1rem; padding: 2px 8px; }
+    .gw-fcourse .gw-sr-table .gw-sr-fin { width: 78px; }
+    .gw-fcourse.gw-sg-course.gw-student-grades > .gw-sg-scores .gw-sr-table .gw-sr-fin { width: 78px; }
+    .gw-fcourse .gw-sr-final tbody td.gw-num { font-size: 1.1rem; }
+}
+
+/* ---------- Grade scale window ---------- */
+.gw-gs-card { max-width: 760px; }
+.gw-gs-body { padding: 16px 18px; overflow-y: auto; }
+.gw-gs-table { width: 100%; border-collapse: collapse; border: var(--gw-outline); background: var(--gw-paper); }
+.gw-gs-table th,
+.gw-gs-table td {
+    padding: 8px 12px;
+    border: 1.5px solid var(--gw-ink);
+    text-align: center;
+    font-size: 1rem;
+    white-space: nowrap;
+}
+.gw-gs-table thead th { background: var(--gw-head); color: var(--gw-ink); font-weight: 700; text-transform: uppercase; font-size: 0.85rem; letter-spacing: 0.02em; }
+.gw-gs-table .gw-gs-grade { font-weight: 600; }
+.gw-gs-table .gw-gs-eq { font-weight: 700; font-size: 1.15rem; background: var(--gw-lime-pale); }
+.gw-gs-table .gw-gs-eq-fail { background: var(--gw-fc-orange); }
+.gw-gs-table .gw-gs-remark { text-align: left; }
+.gw-gs-table .gw-gs-remark:empty { background: transparent; }
+.gw-gs-table .gw-gs-remarks-head { text-align: center; }
+
+@media (max-width: 575.98px) {
+    .gw-gs-body { padding: 12px; }
+    .gw-gs-table th, .gw-gs-table td { padding: 6px 8px; font-size: 0.9rem; }
+    .gw-gs-table .gw-gs-eq { font-size: 1rem; }
+}
