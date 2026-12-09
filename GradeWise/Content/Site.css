@@ -7917,3 +7917,290 @@ button.gw-legend-btn:focus-visible { box-shadow: 3px 3px 0 var(--gw-ink); backgr
     transform: translate(-1px, -1px);
     box-shadow: 4px 4px 0 var(--gw-ink);
 }
+
+/* =====================================================================
+   Printable summary: "What to print" window and paper-size safe printing
+   ===================================================================== */
+
+/* ---------- "What to print" window (before the browser's print window) ---------- */
+.gw-print-card {
+    max-width: 480px;
+}
+
+.gw-print-card .gw-modal-body {
+    overflow-y: auto;
+}
+
+.gw-print-quick {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 12px 0;
+}
+
+.gw-print-options {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.gw-print-option {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin: 0;
+    padding: 10px 12px;
+    border: 1.5px solid var(--gw-ink);
+    background: var(--gw-paper);
+    font-weight: 400;
+    cursor: pointer;
+}
+
+    .gw-print-option:hover {
+        background: var(--gw-lime-pale);
+    }
+
+    .gw-print-option input {
+        flex: 0 0 auto;
+        width: 18px;
+        height: 18px;
+        margin: 2px 0 0;
+        accent-color: var(--gw-ink);
+    }
+
+    .gw-print-option > span {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+    }
+
+    .gw-print-option .gw-muted {
+        font-size: 0.85rem;
+    }
+
+.gw-print-warn {
+    margin: 12px 0 0;
+    color: var(--gw-ink);
+    font-weight: 700;
+}
+
+    .gw-print-warn[hidden] {
+        display: none;
+    }
+
+/* ---------- Printing, on any paper size ----------
+   On paper the "screen width" is the width of the page, so the phone and tablet rules above used to switch on
+   for smaller paper (Letter with margins, A5, ...): closed categories and the Eq. column disappeared and the
+   fixed column widths ran off the edge. These rules put the same complete layout on every paper size. */
+@page {
+    margin: 12mm;
+}
+
+@media print {
+
+    /* parts the student did not tick in the "What to print" window */
+    .gw-print-off,
+    .gw-modal-backdrop {
+        display: none !important;
+    }
+
+    html,
+    body {
+        width: auto !important;
+        min-width: 0 !important;
+        margin: 0;
+    }
+
+    .gw-page {
+        max-width: none;
+        padding: 0;
+    }
+
+        .gw-page::before,
+        .gw-page::after {
+            display: none !important;
+        }
+
+    .gw-summary-sheet {
+        max-width: none;
+        width: 100%;
+        margin: 0;
+    }
+
+        /* header, student details and totals: same arrangement on every paper size */
+        .gw-summary-sheet .gw-page-title {
+            font-size: 18pt;
+        }
+
+        .gw-summary-sheet .gw-facts {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px 16px;
+        }
+
+        .gw-summary-sheet .gw-stats {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+
+        .gw-summary-sheet .gw-stat {
+            padding: 10px 10px 8px;
+            min-width: 0;
+        }
+
+        .gw-summary-sheet .gw-stat[data-tab] {
+            padding-top: 18px;
+        }
+
+        .gw-summary-sheet .gw-stat-value {
+            font-size: 20pt;
+        }
+
+        .gw-summary-sheet .gw-stat-label {
+            font-size: 8.5pt;
+        }
+
+        /* the score table: every category, Earned and Eq., never wider than the page */
+        .gw-summary-sheet .gw-table-wrap {
+            overflow: visible !important;
+            max-width: 100%;
+        }
+
+        .gw-summary-sheet .gw-sr-table {
+            table-layout: auto !important;
+            width: 100% !important;
+            max-width: 100%;
+            font-size: clamp(6.5pt, 1.6vw, 9.5pt);
+            break-inside: avoid;
+            page-break-inside: avoid;
+        }
+
+            .gw-summary-sheet .gw-sr-table th,
+            .gw-summary-sheet .gw-sr-table td {
+                padding: 4px 3px !important;
+                font-size: inherit !important;
+                overflow-wrap: anywhere;
+            }
+
+            .gw-summary-sheet .gw-sr-table col {
+                width: auto !important;
+            }
+
+            .gw-summary-sheet .gw-sr-table .gw-sr-student {
+                width: auto !important;
+                text-align: left;
+            }
+
+            .gw-summary-sheet .gw-sr-table .gw-sr-fin {
+                width: auto !important;
+            }
+
+            /* bring back what the phone rules hide */
+            .gw-summary-sheet .gw-sr-table th.gw-sr-cat,
+            .gw-summary-sheet .gw-sr-table td.gw-sr-cat,
+            .gw-summary-sheet .gw-sr-table th.gw-sr-fin,
+            .gw-summary-sheet .gw-sr-table td.gw-sr-fin,
+            .gw-summary-sheet .gw-sr-table th.gw-sr-eq,
+            .gw-summary-sheet .gw-sr-table td.gw-sr-eq,
+            .gw-summary-sheet .gw-sr-final th,
+            .gw-summary-sheet .gw-sr-final td {
+                display: table-cell !important;
+            }
+
+            .gw-summary-sheet .gw-sr-table col.gw-sr-cat,
+            .gw-summary-sheet .gw-sr-table col.gw-sr-eq {
+                display: table-column !important;
+            }
+
+            .gw-summary-sheet .gw-sr-table .gw-sr-grouprow {
+                display: table-row !important;
+            }
+
+            /* printed columns are always the closed ones (PS only); the full list is the "Every score" table */
+            .gw-summary-sheet .gw-sr-table .gw-sr-open-only,
+            .gw-summary-sheet .gw-sr-table td.gw-sr-cat .gw-sr-grid,
+            .gw-summary-sheet .gw-sr-avatar {
+                display: none !important;
+            }
+
+            .gw-summary-sheet .gw-sr-table td.gw-sr-cat .gw-sr-sum {
+                display: block !important;
+                text-align: center;
+            }
+
+            .gw-summary-sheet .gw-sr-table .gw-sr-cathead {
+                width: 100%;
+                padding: 0;
+                text-align: center;
+                font-size: inherit;
+            }
+
+            .gw-summary-sheet .gw-sr-table .gw-sr-catname {
+                font-size: inherit;
+                overflow-wrap: anywhere;
+            }
+
+            .gw-summary-sheet .gw-sr-table .gw-sr-catgroup {
+                display: none !important;
+            }
+
+            .gw-summary-sheet .gw-sr-table .gw-sr-person {
+                display: block;
+            }
+
+            .gw-summary-sheet .gw-sr-table .gw-sr-name,
+            .gw-summary-sheet .gw-sr-table .gw-sr-id {
+                display: block;
+                font-size: inherit;
+                overflow-wrap: anywhere;
+            }
+
+        /* the "Every score" list, the legend and the history table fit the page width too */
+        .gw-summary-sheet .gw-sg-detail,
+        .gw-summary-sheet .gw-history-table {
+            width: 100%;
+            table-layout: auto;
+            font-size: clamp(7pt, 1.7vw, 9.5pt);
+        }
+
+            .gw-summary-sheet .gw-sg-detail th,
+            .gw-summary-sheet .gw-sg-detail td,
+            .gw-summary-sheet .gw-history-table th,
+            .gw-summary-sheet .gw-history-table td {
+                padding: 4px 6px;
+                overflow-wrap: anywhere;
+            }
+
+        .gw-summary-sheet .gw-history-time {
+            white-space: normal;
+        }
+
+        .gw-summary-sheet .gw-chart {
+            max-width: 100%;
+            height: auto;
+        }
+
+    /* never leave a heading, a title or a legend alone at the bottom of a page */
+    .gw-summary-sheet .gw-sg-termhead,
+    .gw-summary-sheet .gw-sg-detail-title {
+        break-after: avoid;
+        page-break-after: avoid;
+    }
+
+    .gw-summary-sheet .gw-sr-legend,
+    .gw-summary-sheet .gw-sr-legend-list > div {
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+
+    .gw-summary-sheet .gw-history-panel .gw-panel-body:has(.gw-chart) {
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+
+    .gw-summary-sheet .gw-summary-note {
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+}

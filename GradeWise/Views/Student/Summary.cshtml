@@ -10,7 +10,7 @@
     @Html.ActionLink("Back to course", "Course", "Student", new { id = Model.SelectedId }, new { @class = "gw-btn gw-btn-outline" })
     @if (Model.HasCourse)
     {
-        <button type="button" id="print-summary" class="gw-btn"><img src="@Url.Content("~/Content/img/icons/print.svg")" alt="" width="18" height="18" /> Print or save as PDF</button>
+        <button type="button" id="print-summary" class="gw-btn" data-modal-open="gw-print-modal"><img src="@Url.Content("~/Content/img/icons/print.svg")" alt="" width="18" height="18" /> Print or save as PDF</button>
     }
 </div>
 
@@ -30,7 +30,7 @@ else
             <p class="gw-page-sub">GRADE-WISE &middot; printed @DateTime.Now.ToString("MMMM d, yyyy", System.Globalization.CultureInfo.InvariantCulture)</p>
         </header>
 
-        <section class="gw-panel gw-summary-facts" aria-labelledby="summary-facts-title">
+        <section class="gw-panel gw-summary-facts" aria-labelledby="summary-facts-title" data-print-section="details">
             <div class="gw-panel-head">
                 <h2 id="summary-facts-title" class="gw-panel-title">Student details</h2>
             </div>
@@ -57,7 +57,7 @@ else
             </div>
         }
 
-        <section class="gw-stats" aria-label="Summary">
+        <section class="gw-stats" aria-label="Summary" data-print-section="totals">
             <div class="gw-stat gw-stat-lime" data-tab="Earned">
                 <div class="gw-stat-value">@GradeCalculator.Format(Model.EarnedGrade)</div>
                 <div class="gw-stat-label">Earned <span class="gw-th-sub">(/100, ungraded counts as 0)</span></div>
@@ -74,7 +74,9 @@ else
 
         @Html.Partial("_GradeTables", Model, new ViewDataDictionary(ViewData) { { "Print", true } })
 
-        @Html.Partial("_History", Model)
+        <div data-print-section="history">
+            @Html.Partial("_History", Model)
+        </div>
 
         <p class="gw-summary-note">
             Your own scores only. A copy of GRADE-WISE as of the date above, not an official transcript.
@@ -82,11 +84,113 @@ else
     </article>
 }
 
+@if (Model.HasCourse)
+{
+    @* Asks what to print before the browser's own print window opens. Handled by the script below; the window itself by gw-modal.js. *@
+    <div id="gw-print-modal" class="gw-modal-backdrop gw-no-print" hidden>
+        <div class="gw-panel gw-card-raised gw-modal-card gw-print-card" role="dialog" aria-modal="true" aria-labelledby="gw-print-title">
+            <div class="gw-panel-head">
+                <h2 id="gw-print-title" class="gw-panel-title">What to print</h2>
+            </div>
+            <div class="gw-panel-body gw-modal-body">
+                <p class="gw-muted">Tick the parts you want on the printed copy. The print window opens next.</p>
+                <div class="gw-print-quick">
+                    <button type="button" class="gw-btn gw-btn-small gw-btn-outline" id="gw-print-all">Select all</button>
+                    <button type="button" class="gw-btn gw-btn-small gw-btn-outline" id="gw-print-none">Clear all</button>
+                </div>
+                <div class="gw-print-options" role="group" aria-label="Parts of the summary">
+                    <label class="gw-print-option">
+                        <input type="checkbox" data-print-key="details" checked />
+                        <span><strong>Student details</strong><span class="gw-muted">Name, course, term and what is shown.</span></span>
+                    </label>
+                    <label class="gw-print-option">
+                        <input type="checkbox" data-print-key="totals" checked />
+                        <span><strong>Grade totals</strong><span class="gw-muted">Earned, equivalent grade and remaining weight.</span></span>
+                    </label>
+                    <label class="gw-print-option">
+                        <input type="checkbox" data-print-key="scores" checked />
+                        <span><strong>Your scores table</strong><span class="gw-muted">Category scores, Earned and Eq. per term.</span></span>
+                    </label>
+                    <label class="gw-print-option">
+                        <input type="checkbox" data-print-key="detail" checked />
+                        <span><strong>Every score</strong><span class="gw-muted">Each assessment with its highest possible score.</span></span>
+                    </label>
+                    <label class="gw-print-option">
+                        <input type="checkbox" data-print-key="history" checked />
+                        <span><strong>Progress history</strong><span class="gw-muted">The chart and the list of changes.</span></span>
+                    </label>
+                </div>
+                <p id="gw-print-warn" class="gw-print-warn" role="status" hidden>Pick at least one part to print.</p>
+            </div>
+            <div class="gw-modal-foot">
+                <button type="button" class="gw-btn gw-btn-outline" data-modal-close>Cancel</button>
+                <button type="button" class="gw-btn" id="gw-print-go">Continue to print</button>
+            </div>
+        </div>
+    </div>
+}
+
 @section scripts {
     <script>
-        var printButton = document.getElementById("print-summary");
-        if (printButton) {
-            printButton.addEventListener("click", function () { window.print(); });
-        }
+        (function () {
+            var modal = document.getElementById("gw-print-modal");
+            if (!modal) { return; }
+
+            var boxes = Array.prototype.slice.call(modal.querySelectorAll("input[data-print-key]"));
+            var go = document.getElementById("gw-print-go");
+            var warn = document.getElementById("gw-print-warn");
+            var STORE = "gw.print.sections";
+
+            function chosen() {
+                return boxes.filter(function (b) { return b.checked; })
+                    .map(function (b) { return b.getAttribute("data-print-key"); });
+            }
+
+            function refresh() {
+                var none = chosen().length === 0;
+                go.disabled = none;
+                warn.hidden = !none;
+            }
+
+            // Remember what the student picked last time (only a convenience; ignored if storage is blocked).
+            try {
+                var saved = JSON.parse(localStorage.getItem(STORE) || "null");
+                if (Array.isArray(saved)) {
+                    boxes.forEach(function (b) { b.checked = saved.indexOf(b.getAttribute("data-print-key")) !== -1; });
+                }
+            } catch (e) { }
+            refresh();
+
+            boxes.forEach(function (b) { b.addEventListener("change", refresh); });
+            document.getElementById("gw-print-all").addEventListener("click", function () {
+                boxes.forEach(function (b) { b.checked = true; });
+                refresh();
+            });
+            document.getElementById("gw-print-none").addEventListener("click", function () {
+                boxes.forEach(function (b) { b.checked = false; });
+                refresh();
+            });
+
+            // A part is printed when one of the keys on it is ticked. Everything else gets gw-print-off (hidden on paper only).
+            function apply(keys) {
+                Array.prototype.forEach.call(document.querySelectorAll("[data-print-section]"), function (el) {
+                    var wanted = el.getAttribute("data-print-section").split(" ");
+                    var on = wanted.some(function (k) { return keys.indexOf(k) !== -1; });
+                    el.classList.toggle("gw-print-off", !on);
+                });
+            }
+
+            go.addEventListener("click", function () {
+                var keys = chosen();
+                if (keys.length === 0) { return; }
+                try { localStorage.setItem(STORE, JSON.stringify(keys)); } catch (e) { }
+
+                apply(keys);
+                if (window.GW && window.GW.modal) { window.GW.modal.close(modal); } else { modal.hidden = true; }
+
+                // Let the dialog disappear first, so it is never part of the printout.
+                setTimeout(function () { window.print(); }, 150);
+            });
+        })();
     </script>
 }

@@ -43,7 +43,7 @@
     </td>
 }
 
-<section class="gw-panel gw-sr-panel gw-sg-scores">
+<section class="gw-panel gw-sr-panel gw-sg-scores" data-print-section="scores detail">
     <div class="gw-panel-head">
         <h2 class="gw-panel-title">Your scores</h2>
     </div>
@@ -87,7 +87,7 @@
             <div class="gw-tabpanel" role="tabpanel" id="panel-@key" aria-labelledby="tab-@key" hidden="@(print || key == active ? null : "hidden")">
                 @if (!showTabs)
                 {
-                    <div class="gw-panel-body gw-sg-termhead"><strong>@term.Period</strong></div>
+                    <div class="gw-panel-body gw-sg-termhead" data-print-section="scores"><strong>@term.Period</strong></div>
                 }
 
                 @if (term.Categories.Count == 0)
@@ -118,7 +118,7 @@
                         </div>
                     }
 
-                    <div class="gw-table-wrap">
+                    <div class="gw-table-wrap" data-print-section="scores">
                     <table class="gw-table gw-sr-table" data-sr-table>
                         <colgroup>
                             <col class="gw-sr-student" />
@@ -223,8 +223,8 @@
                     if (print)
                     {
                         @* Closed columns only show PS, so the printout lists every score as well. *@
-                        <p class="gw-sg-detail-title">Every @term.Period score</p>
-                        <div class="gw-table-wrap">
+                        <p class="gw-sg-detail-title" data-print-section="detail">Every @term.Period score</p>
+                        <div class="gw-table-wrap" data-print-section="detail">
                             <table class="gw-table gw-sg-detail">
                                 <thead>
                                     <tr>
@@ -252,7 +252,7 @@
                         </div>
                     }
 
-                    <div class="gw-panel-body gw-sr-legend">
+                    <div class="gw-panel-body gw-sr-legend" data-print-section="scores">
                         <dl class="gw-sr-legend-list">
                             <div><dt>Total</dt><dd>Sum of scores.</dd></div>
                             <div><dt>PS</dt><dd>Percent of the highest possible.</dd></div>
@@ -268,9 +268,9 @@
             <div class="gw-tabpanel" role="tabpanel" id="panel-final-grade" aria-labelledby="tab-final-grade" hidden="@(print || active == GradeScopes.FinalGrade ? null : "hidden")">
                 @if (!showTabs)
                 {
-                    <div class="gw-panel-body gw-sg-termhead"><strong>Final Grade</strong></div>
+                    <div class="gw-panel-body gw-sg-termhead" data-print-section="scores"><strong>Final Grade</strong></div>
                 }
-                <div class="gw-table-wrap">
+                <div class="gw-table-wrap" data-print-section="scores">
                 <table class="gw-table gw-sr-table gw-sr-final">
                     <thead>
                         <tr>
@@ -296,7 +296,7 @@
                     </tbody>
                 </table>
                 </div>
-                <div class="gw-panel-body gw-sr-legend">
+                <div class="gw-panel-body gw-sr-legend" data-print-section="scores">
                     <dl class="gw-sr-legend-list">
                         <div><dt>Final Grade</dt><dd>Average of Midterm and Final Term.</dd></div>
                         <div><dt>INC</dt><dd>Class standing 65+ in both terms, Final Term exam still blank.</dd></div>
