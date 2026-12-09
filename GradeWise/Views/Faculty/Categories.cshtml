@@ -78,8 +78,8 @@
         @Html.AntiForgeryToken()
 
         <div class="gw-panel-body gw-fp-note">
-            <p>Each term: <strong>Class Standing 60%</strong> + <strong>Exam 40%</strong> = <strong>100%</strong>. Final grade = &frac12; Midterm + &frac12; Final Term.</p>
-            <p>Names must be unique, so Final Term copies start with "Final". Renaming keeps scores; removing deletes them.</p>
+            <p><strong>Class Standing 60%</strong> + <strong>Exam 40%</strong> = <strong>100%</strong> per term. Final grade = &frac12; Midterm + &frac12; Final Term.</p>
+            <p>Names must be unique. Renaming keeps scores; removing deletes them.</p>
         </div>
 
         @* Live totals of both terms (the page script fills them in). *@
@@ -131,9 +131,9 @@
                                         @CategoryRow(p, r.Original, r.Name, r.Weight, g.Name, blank)
                                     }
                                 </div>
-                                <p class="gw-cat-empty" data-empty hidden>No @g.Name.ToLower() categories in @p yet.</p>
+                                <p class="gw-cat-empty" data-empty hidden>No categories yet.</p>
                                 <div class="gw-cat-actions">
-                                    <button type="button" class="gw-btn gw-btn-small gw-btn-outline" data-add="@p" data-group="@g.Name">Add @g.Name.ToLower() category</button>
+                                    <button type="button" class="gw-btn gw-btn-small gw-btn-outline" data-add="@p" data-group="@g.Name">Add category</button>
                                 </div>
                             </details>
                         }
@@ -151,10 +151,10 @@
         }
 
         <div class="gw-panel-body gw-sr-savebar">
-            <span class="gw-sr-savehint">Both terms are saved together.</span>
+            <span class="gw-sr-savehint">Saves both terms.</span>
             <div class="gw-form-buttons">
                 <button type="submit" class="gw-btn"
-                        data-confirm="Saves the grading categories and weights for both terms."
+                        data-confirm="Save the categories and weights for both terms."
                         data-confirm-title="Save categories?"
                         data-confirm-ok="Save">Save categories</button>
             </div>
@@ -248,8 +248,8 @@
                 });
                 if (finalNote) {
                     finalNote.textContent = finalTouched
-                        ? "Edited by hand, so it no longer follows the Midterm. Use Copy from Midterm to reset."
-                        : "This list copies the Midterm until you edit it.";
+                        ? "Edited by hand. Use Copy from Midterm to reset."
+                        : "Copies the Midterm until you edit it. Final Term names start with \"Final\".";
                 }
             }
 
@@ -353,7 +353,7 @@
                         }
                     });
                     copyMidterm();
-                    if (window.GW && window.GW.toast) { window.GW.toast("success", "Copied from Midterm. Save to keep it."); }
+                    if (window.GW && window.GW.toast) { window.GW.toast("success", "Copied from Midterm. Save to apply."); }
                     return;
                 }
 
@@ -367,7 +367,7 @@
                     gone.hidden = true;
                     touched(goneOf);
                     refresh();
-                    if (window.GW && window.GW.toast) { window.GW.toast("success", "Category removed. Save to keep it."); }
+                    if (window.GW && window.GW.toast) { window.GW.toast("success", "Category removed. Save to apply."); }
                 }
             });
 
@@ -393,7 +393,7 @@
                 e.preventDefault();
                 GW.confirm({
                     title: "Delete category scores?",
-                    message: "Removing " + removed.join(", ") + " deletes the scores already entered for it.",
+                    message: "Removing " + removed.join(", ") + " also deletes its entered scores.",
                     okText: "Delete",
                     tone: "danger"
                 }).then(function (ok) {
