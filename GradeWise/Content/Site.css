@@ -12184,18 +12184,18 @@ button.gw-ap-score {
 
 /* ---------- Sign-in page layout (Login.cshtml only, scoped by .gw-signin) ----------
    The forced-password page also uses .gw-login, so everything below is scoped to .gw-signin.
-   Wide screens: headline and a row of sample cards fill the left, the sign-in card sits on the right.
-   Uses the full page width with tight, even gaps. */
+   Wide screens: an outlined board (headline, sample cards, who it is for) on the left and the
+   sign-in card with its help card on the right. Both columns share one height, so there are no
+   empty bands above or below. */
 .gw-signin {
     margin: 0;
-    padding: 8px 0 16px;
+    padding: 0 0 8px;
 }
 
 .gw-signin-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    row-gap: 24px;
-    width: 100%;
+    gap: 28px;
 }
 
 .gw-signin .gw-login-intro {
@@ -12204,20 +12204,29 @@ button.gw-ap-score {
 
 .gw-signin .gw-login-headline {
     margin: 0 0 10px;
-    font-size: clamp(2rem, 4.6vw, 4.2rem);
+    font-size: clamp(2rem, 4.4vw, 4rem);
     line-height: 1.06;
 }
 
 .gw-signin .gw-login-sub {
-    font-size: 1.2rem;
+    font-size: 1.15rem;
+}
+
+.gw-signin-side {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    width: 100%;
+    max-width: 480px;
+    margin: 0 auto;
 }
 
 .gw-signin .gw-login-card {
     grid-column: auto;
     grid-row: auto;
     width: 100%;
-    max-width: 480px;
-    margin: 12px auto 0;
+    max-width: none;
+    margin: 0;
 }
 
     .gw-signin .gw-login-card .gw-card-body {
@@ -12229,54 +12238,63 @@ button.gw-ap-score {
     line-height: 1.6;
 }
 
-.gw-signin .gw-login-decor {
+.gw-signin-help .gw-card-body ul {
+    margin: 0;
+    padding-left: 18px;
+}
+
+.gw-signin-help .gw-card-body li + li {
+    margin-top: 6px;
+}
+
+.gw-signin .gw-login-decor,
+.gw-signin-roles {
     display: none;
 }
 
 @media (min-width: 992px) {
-    /* the frame still reaches the footer; the compact group sits in its middle */
-    .gw-signin {
-        display: flex;
-        align-items: center;
-        min-height: calc(100vh - 200px);
-    }
-
     .gw-signin-grid {
-        grid-template-columns: minmax(0, 1fr) minmax(400px, 0.42fr);
-        grid-template-areas:
-            "intro card"
-            "decor card";
-        column-gap: 40px;
-        row-gap: 28px;
-        align-items: center;
+        grid-template-columns: minmax(0, 1fr) minmax(400px, 0.4fr);
+        align-items: stretch;
+        gap: 32px;
+        min-height: min(calc(100vh - 230px), 720px);
     }
 
-    .gw-signin .gw-login-intro {
-        grid-area: intro;
-        align-self: end;
+    /* the board: paper panel with the ink outline and offset shadow used across GRADE-WISE */
+    .gw-signin-board {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 32px;
+        padding: 36px 36px 0;
+        background: var(--gw-paper);
+        border: var(--gw-outline);
+        box-shadow: var(--gw-shadow);
     }
 
     .gw-signin .gw-swap {
         white-space: nowrap;
     }
 
-    .gw-signin .gw-login-card {
-        grid-area: card;
+    .gw-signin-side {
         max-width: none;
         margin: 0;
+        justify-content: space-between;
     }
 
-    /* sample cards in one row that stretches across the whole left column */
+    .gw-signin .gw-login-card {
+        flex: 0 0 auto;
+    }
+
+    /* sample cards in one row across the board */
     .gw-signin .gw-login-decor {
-        grid-area: decor;
-        align-self: start;
         display: flex;
         align-items: flex-start;
         gap: 24px;
         width: 100%;
         max-width: none;
         min-height: 0;
-        padding: 12px 6px 6px 0;
+        padding: 8px 6px 6px 0;
         pointer-events: none;
         user-select: none;
     }
@@ -12309,6 +12327,32 @@ button.gw-ap-score {
         margin-top: 20px;
         transform: rotate(1.5deg);
     }
+
+    /* who it is for: a lime strip along the bottom edge of the board */
+    .gw-signin-roles {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        margin: 0 -36px;
+        padding: 0;
+        list-style: none;
+        background: var(--gw-lime);
+        border-top: var(--gw-outline);
+    }
+
+        .gw-signin-roles li {
+            padding: 16px 20px;
+            font-size: 0.95rem;
+            line-height: 1.45;
+        }
+
+            .gw-signin-roles li + li {
+                border-left: var(--gw-outline);
+            }
+
+        .gw-signin-roles strong {
+            display: block;
+            margin-bottom: 2px;
+        }
 }
 
 /* the grades slip joins the row once there is room for four cards */
