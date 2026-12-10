@@ -91,10 +91,31 @@
 
     if (graded > 0)
     {
-        addModal("gw-pass-modal", Model.ScopeLabel + " grade: passing", n2(Math.Round(Model.Passing * 100.0 / graded, 2)) + "%",
-            Model.Passing + " of " + graded + " graded pass (64.5 and up)", "Grade (eq.)", "Nobody is at or above passing yet.", gradeRows(Model.PassingStudents));
-        addModal("gw-fail-modal", Model.ScopeLabel + " grade: below passing", n2(Math.Round(Model.Failing * 100.0 / graded, 2)) + "%",
-            Model.Failing + " of " + graded + " graded are below 64.5", "Grade (eq.)", "Nobody is below passing.", gradeRows(Model.FailingStudents));
+        if (Model.Passing > 0)
+        {
+            addModal("gw-pass-modal", Model.ScopeLabel + " grade: passing", n2(Math.Round(Model.Passing * 100.0 / graded, 2)) + "%",
+                Model.Passing + " of " + graded + " graded pass (64.5 and up)", "Grade (eq.)", "Nobody is at or above passing yet.", gradeRows(Model.PassingStudents));
+        }
+        if (Model.Failing > 0)
+        {
+            addModal("gw-fail-modal", Model.ScopeLabel + " grade: below passing", n2(Math.Round(Model.Failing * 100.0 / graded, 2)) + "%",
+                Model.Failing + " of " + graded + " graded are below 64.5", "Grade (eq.)", "Nobody is below passing.", gradeRows(Model.FailingStudents));
+        }
+
+        for (var bi0 = 0; bi0 < Model.Bins.Count; bi0++)
+        {
+            var bin0 = Model.Bins[bi0];
+            if (bin0.Count == 0) { continue; }
+            addModal("gw-bin-modal-" + bi0, Model.ScopeLabel + " grade: " + bin0.Label, bin0.PercentText,
+                bin0.Count + " of " + Model.StudentCount + " " + sw + " in this range", Model.ScopeLabel + " grade", "No students.",
+                bin0.Students.Select(x => new StudentModalRow { FullName = x.FullName, StudentNo = x.StudentNo, Value = GradeCalculator.Format(x.Average) }).ToList());
+        }
+        if (Model.NotGraded > 0)
+        {
+            addModal("gw-bin-modal-notgraded", "Not graded yet", Model.NotGradedPercentText,
+                Model.NotGraded + " of " + Model.StudentCount + " " + sw + " with no scores", Model.ScopeLabel + " grade", "No students.",
+                Model.NotGradedStudents.Select(x => new StudentModalRow { FullName = x.FullName, StudentNo = x.StudentNo, Value = "Not graded yet" }).ToList());
+        }
 
         for (var ei = 0; ei < Model.EquivalentBins.Count; ei++)
         {
@@ -122,6 +143,7 @@
                 StudentNo = x.StudentNo,
                 Value = GradeCalculator.Format(x.Midterm) + " to " + GradeCalculator.Format(x.FinalTerm) + " (" + (x.Change > 0 ? "+" : "") + GradeCalculator.Format(x.Change) + ")"
             }).ToList();
+            if (trows.Count == 0) { continue; }
             addModal("gw-term-modal-" + ti, tname, trows.Count + " of " + Model.TermCompared, termMeta[ti], "Midterm to Final Term", "No students.", trows);
         }
     }
@@ -327,15 +349,15 @@
                     @for (var i = 0; i < Model.Bins.Count; i++)
                     {
                         var bin = Model.Bins[i];
+                        var binClick = bin.Count > 0;
                         var modalId = "gw-bin-modal-" + i;
-                        var studentWord = Model.StudentCount == 1 ? "student" : "students";
-                        var tooltip = bin.Label + ": " + bin.PercentText + " (" + bin.Count + " of " + Model.StudentCount + " " + studentWord + "). Click to view students";
-                        <tr class="gw-dist-row" data-modal-target="@modalId" title="@tooltip">
+                        var tooltip = tipOf(bin.Label, bin.Count, Model.StudentCount, binClick);
+                        <tr class="gw-dist-row" data-modal-target="@(binClick ? modalId : null)" title="@tooltip">
                             <th scope="row">@bin.Label</th>
                             <td class="gw-num">@bin.Count</td>
                             <td class="gw-dist-col">
-                                <div class="gw-bar-track gw-bar-clickable" role="button" tabindex="0" data-modal-target="@modalId" data-tooltip="@tooltip" aria-label="@tooltip">
-                                    @if (bin.Count > 0)
+                                <div class="gw-bar-track @(binClick ? "gw-bar-clickable" : "")" role="@(binClick ? "button" : null)" tabindex="@(binClick ? "0" : null)" data-modal-target="@(binClick ? modalId : null)" data-tooltip="@tooltip" aria-label="@tooltip">
+                                    @if (binClick)
                                     {
                                         <div class="gw-bar" style="width:@(GradeCalculator.Raw(bin.Percent))%">
                                             <span class="gw-bar-label">@bin.PercentText</span>
@@ -352,8 +374,7 @@
                     @if (Model.NotGraded > 0)
                     {
                         var notGradedModalId = "gw-bin-modal-notgraded";
-                        var notGradedWord = Model.StudentCount == 1 ? "student" : "students";
-                        var notGradedTip = "Not graded yet: " + Model.NotGradedPercentText + " (" + Model.NotGraded + " of " + Model.StudentCount + " " + notGradedWord + "). Click to view students";
+                        var notGradedTip = tipOf("Not graded yet", Model.NotGraded, Model.StudentCount, true);
                         <tr class="gw-dist-none gw-dist-row" data-modal-target="@notGradedModalId" title="@notGradedTip">
                             <th scope="row">Not graded yet</th>
                             <td class="gw-num">@Model.NotGraded</td>
@@ -376,110 +397,6 @@
                 </tfoot>
             </table>
         </div>
-
-        for (var i = 0; i < Model.Bins.Count; i++)
-        {
-            var bin = Model.Bins[i];
-            var modalId = "gw-bin-modal-" + i;
-            var studentWord = Model.StudentCount == 1 ? "student" : "students";
-            <div id="@modalId" class="gw-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="@(modalId)-title" hidden>
-                <div class="gw-panel gw-card-raised gw-modal-card">
-                    <div class="gw-panel-head">
-                        <h3 id="@(modalId)-title" class="gw-panel-title">@Model.ScopeLabel grade: @bin.Label</h3>
-                    </div>
-                    <div class="gw-modal-top">
-                        <div class="gw-modal-meta">
-                            <span class="gw-badge gw-status-active">@bin.PercentText</span>
-                            <span class="gw-muted">@bin.Count of @Model.StudentCount @studentWord in this range</span>
-                        </div>
-                        <button type="button" class="gw-iconbtn gw-modal-close" data-modal-close aria-label="Close modal" title="Close">
-                            <img src="@Url.Content("~/Content/img/icons/close.svg")" alt="" width="20" height="20" />
-                        </button>
-                    </div>
-                    @if (bin.Students.Count == 0)
-                    {
-                        <div class="gw-panel-body gw-empty-block">
-                            No students in <strong>@bin.Label</strong>.
-                        </div>
-                    }
-                    else
-                    {
-                        <div class="gw-table-wrap gw-modal-table-wrap">
-                            <table class="gw-table">
-                                <thead>
-                                    <tr>
-                                        <th scope="col">Name</th>
-                                        <th scope="col" class="gw-num">@Model.ScopeLabel grade</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @foreach (var s in bin.Students)
-                                    {
-                                        <tr>
-                                            <td>
-                                                <strong>@s.FullName</strong><br />
-                                                <span class="gw-muted gw-small">@s.StudentNo</span>
-                                            </td>
-                                            <td class="gw-num"><strong>@GradeCalculator.Format(s.Average)</strong></td>
-                                        </tr>
-                                    }
-                                </tbody>
-                            </table>
-                        </div>
-                    }
-                    <div class="gw-modal-foot">
-                        <button type="button" class="gw-btn gw-btn-outline" data-modal-close>Close</button>
-                    </div>
-                </div>
-            </div>
-        }
-
-        if (Model.NotGraded > 0)
-        {
-            var notGradedModalId = "gw-bin-modal-notgraded";
-            var notGradedWord = Model.StudentCount == 1 ? "student" : "students";
-            <div id="@notGradedModalId" class="gw-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="@(notGradedModalId)-title" hidden>
-                <div class="gw-panel gw-card-raised gw-modal-card">
-                    <div class="gw-panel-head">
-                        <h3 id="@(notGradedModalId)-title" class="gw-panel-title">Not graded yet</h3>
-                    </div>
-                    <div class="gw-modal-top">
-                        <div class="gw-modal-meta">
-                            <span class="gw-badge">@Model.NotGradedPercentText</span>
-                            <span class="gw-muted">@Model.NotGraded of @Model.StudentCount @notGradedWord with no scores</span>
-                        </div>
-                        <button type="button" class="gw-iconbtn gw-modal-close" data-modal-close aria-label="Close modal" title="Close">
-                            <img src="@Url.Content("~/Content/img/icons/close.svg")" alt="" width="20" height="20" />
-                        </button>
-                    </div>
-                    <div class="gw-table-wrap gw-modal-table-wrap">
-                        <table class="gw-table">
-                            <thead>
-                                <tr>
-                                    <th scope="col">Name</th>
-                                    <th scope="col" class="gw-num">@Model.ScopeLabel grade</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach (var s in Model.NotGradedStudents)
-                                {
-                                    <tr>
-                                        <td>
-                                            <strong>@s.FullName</strong><br />
-                                            <span class="gw-muted gw-small">@s.StudentNo</span>
-                                        </td>
-                                        <td class="gw-num"><span class="gw-cell-empty">Not graded yet</span></td>
-                                    </tr>
-                                }
-                            </tbody>
-                        </table>
-                    </div>
-                    <div class="gw-modal-foot">
-                        <button type="button" class="gw-btn gw-btn-outline" data-modal-close>Close</button>
-                    </div>
-                </div>
-            </div>
-        }
     }
 </section>
 

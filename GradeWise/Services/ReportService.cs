@@ -48,10 +48,11 @@ namespace GradeWise.Services
                     continue;
                 }
 
+                // Same rule as GradeCalculator.Distribution: round to 2 decimals, then take the highest range
+                // whose lower edge the grade reaches (the last range, 90 to 100, is checked first).
                 var rounded = Math.Round(avg.Value, 2);
-                // FIX: Ensure students with exactly 100 or slight floating point errors above 100 go to the last bin.
-                var binIndex = bins.Count - 1;
-                for (var i = bins.Count - 2; i >= 0; i--)
+                var binIndex = 0;
+                for (var i = bins.Count - 1; i >= 0; i--)
                 {
                     if (rounded >= bins[i].Min)
                     {
@@ -65,6 +66,9 @@ namespace GradeWise.Services
             var totalStudents = Math.Max(1, students.Count);
             foreach (var bin in bins)
             {
+                // The popup list and the bar must always agree, so the count comes from the list itself.
+                bin.Count = bin.Students.Count;
+                bin.Students = bin.Students.OrderByDescending(x => x.Average).ThenBy(x => x.FullName).ToList();
                 bin.Percent = Math.Round(bin.Count * 100.0 / totalStudents, 2);
                 bin.BarPercent = (int)Math.Round(bin.Percent);
             }
@@ -227,7 +231,8 @@ namespace GradeWise.Services
                         FullName = student.FullName,
                         Midterm = m.Value,
                         FinalTerm = f.Value,
-                        Change = f.Value - m.Value,
+                        // Computed from the 2-decimal grades the page shows, so "Unchanged" never shows +0.00 or -0.00.
+                        Change = Math.Round(rf - rm, 2),
                         Status = status
                     });
                 }

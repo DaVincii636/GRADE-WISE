@@ -1254,7 +1254,7 @@ input[type="range"] {
     font-weight: 700;
 }
 
-.gw-dist-row {
+.gw-dist-row[data-modal-target] {
     cursor: pointer;
 }
 
@@ -1266,7 +1266,7 @@ input[type="range"] {
         transform: translate(1px, 1px);
     }
 
-.gw-dist-table tbody tr:hover .gw-bar-track {
+.gw-dist-table tbody tr[data-modal-target]:hover .gw-bar-track {
     box-shadow: 2px 2px 0 var(--gw-ink);
 }
 
@@ -6850,8 +6850,8 @@ html.gw-loading button {
 .gw-hit { outline: none; }
 .gw-hit[data-modal-target] { cursor: pointer; }
 .gw-hit .gw-hit-area { fill: transparent; }
-.gw-hit:hover .gw-hit-area,
-.gw-hit:focus-visible .gw-hit-area { fill: var(--gw-lime-pale); }
+.gw-hit[data-modal-target]:hover .gw-hit-area,
+.gw-hit[data-modal-target]:focus-visible .gw-hit-area { fill: var(--gw-lime-pale); }
 
 /* floating tooltip (same look as the bar tooltips) */
 .gw-tip {
@@ -6881,18 +6881,18 @@ html.gw-loading button {
 .gw-col-fail { fill: var(--gw-red); }
 .gw-col-fail-label { fill: var(--gw-red); font-weight: 700; }
 .gw-eq-fail { color: var(--gw-red); font-weight: 700; background: var(--gw-red-pale); }
-.gw-hit:hover .gw-col-bar,
-.gw-hit:focus-visible .gw-col-bar { fill: var(--gw-note); }
-.gw-hit:hover .gw-col-fail,
-.gw-hit:focus-visible .gw-col-fail { fill: #ef4b4b; }
+.gw-hit[data-modal-target]:hover .gw-col-bar,
+.gw-hit[data-modal-target]:focus-visible .gw-col-bar { fill: var(--gw-note); }
+.gw-hit[data-modal-target]:hover .gw-col-fail,
+.gw-hit[data-modal-target]:focus-visible .gw-col-fail { fill: #ef4b4b; }
 .gw-col-value { fill: var(--gw-ink); font-size: 12px; font-weight: 700; text-anchor: middle; }
 
 /* range chart */
 .gw-range-line { stroke: var(--gw-ink); stroke-width: 3; }
 .gw-range-cap { stroke: var(--gw-ink); stroke-width: 2; }
 .gw-range-dot { fill: var(--gw-lime); stroke: var(--gw-ink); stroke-width: 2; }
-.gw-hit:hover .gw-range-dot,
-.gw-hit:focus-visible .gw-range-dot { fill: var(--gw-note); }
+.gw-hit[data-modal-target]:hover .gw-range-dot,
+.gw-hit[data-modal-target]:focus-visible .gw-range-dot { fill: var(--gw-note); }
 .gw-range-name { fill: var(--gw-ink); font-size: 12.5px; font-weight: 700; }
 .gw-range-avg { fill: var(--gw-ink); font-weight: 700; }
 
@@ -6907,8 +6907,9 @@ html.gw-loading button {
 .gw-donut-svg { flex: 0 0 auto; width: 210px; max-width: 100%; }
 .gw-donut-bg { fill: none; stroke: var(--gw-head); stroke-width: 26; }
 .gw-donut-seg { fill: none; stroke-width: 26; transition: stroke-width 0.1s ease; }
-.gw-donut-seg:hover,
-.gw-donut-seg:focus-visible { stroke-width: 32; }
+.gw-donut-seg[data-modal-target] { cursor: pointer; }
+.gw-donut-seg[data-modal-target]:hover,
+.gw-donut-seg[data-modal-target]:focus-visible { stroke-width: 32; }
 .gw-donut-ring { fill: none; stroke: var(--gw-ink); stroke-width: 1.5; pointer-events: none; }
 .gw-donut-big { fill: var(--gw-ink); font-size: 26px; font-weight: 700; text-anchor: middle; }
 .gw-donut-small { fill: var(--gw-muted); font-size: 11px; text-anchor: middle; }
