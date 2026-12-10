@@ -43,6 +43,7 @@ namespace GradeWise.Data
         public IMongoCollection<Section> Sections => _database.GetCollection<Section>("Sections");
         public IMongoCollection<FacultySubjects> FacultySubjects => _database.GetCollection<FacultySubjects>("FacultySubjects");
         public IMongoCollection<Enrollment> Enrollments => _database.GetCollection<Enrollment>("Enrollments");
+        public IMongoCollection<StudentTerm> StudentTerms => _database.GetCollection<StudentTerm>("StudentTerms");
 
         // Grade appeals and their pictures (GridFS bucket "appealPictures")
         public IMongoCollection<GradeAppeal> Appeals => _database.GetCollection<GradeAppeal>("appeals");

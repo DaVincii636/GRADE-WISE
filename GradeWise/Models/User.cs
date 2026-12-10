@@ -72,6 +72,16 @@ namespace GradeWise.Models
         /// hash can be upgraded later without invalidating old accounts.
         /// </summary>
         public int PasswordIterations { get; set; }
+
+        // ---------- academic profile (students only; set on Admin > Students) ----------
+
+        /// <summary>Code of the student's program (see Programs). Null until the Registrar sets it.</summary>
+        [BsonIgnoreIfNull]
+        public string ProgramCode { get; set; }
+
+        /// <summary>The student's year level (1 up to the program's year levels). Null until set.</summary>
+        [BsonIgnoreIfNull]
+        public int? YearLevel { get; set; }
     }
 
     /// <summary>What the profile modal shows about the signed-in account.</summary>

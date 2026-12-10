@@ -259,6 +259,8 @@ namespace GradeWise.Controllers
                     & Builders<GradeRecord>.Filter.Not(Builders<GradeRecord>.Filter.ElemMatch(g => g.Scores, s => s.Score != null));
                 db.Grades.DeleteMany(emptyRecords);
                 db.Notifications.DeleteMany(n => n.StudentId == target.Id);
+                db.StudentTerms.DeleteMany(t => t.StudentId == target.Id);
+                db.FacultySubjects.DeleteOne(f => f.Id == target.Id);
 
                 var deleted = db.Users.DeleteOne(u => u.Id == target.Id).DeletedCount;
                 if (deleted != 1) { TempData["Error"] = "That user no longer exists."; return RedirectToAction("Index"); }
@@ -273,48 +275,159 @@ namespace GradeWise.Controllers
             return RedirectToAction("Index");
         }
 
-        // GET /Admin/Students: the Student Management page (Views/Admin/Students.cshtml). The page loads and saves
-        // its data through separate endpoints the backend team is adding (see Docs/Registrar-API.md, section 4).
-        public ActionResult Students()
+        // ================================================================
+        // Registrar pages (Programs, Students, Subjects, Faculty, Sections, Enrollment).
+        // The page actions only show the view; the pages' scripts read and save through the JSON endpoints below.
+        // Every rule is enforced in Services/RegistrarService.cs, never in the browser.
+        // ================================================================
+
+        // GET /Admin/Students: Program and Year Level of every student account (Views/Admin/Students.cshtml).
+        public ActionResult Students() { return View(); }
+
+        // GET /Admin/Programs: the program list (Views/Admin/Programs.cshtml).
+        public ActionResult Programs() { return View(); }
+
+        // GET /Admin/Subjects: the subject catalogue (Views/Admin/Subjects.cshtml).
+        public ActionResult Subjects() { return View(); }
+
+        // GET /Admin/Faculty: which subjects each faculty member may teach (Views/Admin/Faculty.cshtml).
+        public ActionResult Faculty() { return View(); }
+
+        // GET /Admin/Sections: the official sections of each academic term (Views/Admin/Sections.cshtml).
+        public ActionResult Sections() { return View(); }
+
+        // GET /Admin/Enrollment: official enrollment by the Registrar (Views/Admin/Enrollment.cshtml).
+        public ActionResult Enrollment() { return View(); }
+
+        private ActionResult Answer(Func<object> work)
         {
-            return View();
+            try
+            {
+                return Json(work(), JsonRequestBehavior.AllowGet);
+            }
+            catch (Exception ex) when (ex is MongoException || ex is TimeoutException)
+            {
+                Response.StatusCode = 503;
+                return Json(new { ok = false, message = "The database could not be reached." }, JsonRequestBehavior.AllowGet);
+            }
         }
 
-        // GET /Admin/Programs: the program list page (Views/Admin/Programs.cshtml). Its data endpoints are
-        // ProgramList and SaveProgram, which the backend team is adding (see Docs/Registrar-API.md, section 3).
-        public ActionResult Programs()
+        private ActionResult AnswerOrBadRequest(Func<object> work)
         {
-            return View();
+            try
+            {
+                var answer = work();
+                if (answer == null)
+                {
+                    Response.StatusCode = 400;
+                    return Json(new { ok = false, message = "That record no longer exists." }, JsonRequestBehavior.AllowGet);
+                }
+                return Json(answer, JsonRequestBehavior.AllowGet);
+            }
+            catch (Exception ex) when (ex is MongoException || ex is TimeoutException)
+            {
+                Response.StatusCode = 503;
+                return Json(new { ok = false, message = "The database could not be reached." }, JsonRequestBehavior.AllowGet);
+            }
         }
 
-        // GET /Admin/Subjects: the subject catalogue page (Views/Admin/Subjects.cshtml). Its data endpoints are
-        // SubjectList and SaveSubject, which the backend team is adding (see Docs/Registrar-API.md, section 5.1).
-        public ActionResult Subjects()
+        // ---------- shared reads ----------
+        [HttpGet] public ActionResult TermList() { return Answer(() => RegistrarService.TermList()); }
+        [HttpGet] public ActionResult ProgramList() { return Answer(() => RegistrarService.ProgramList()); }
+        [HttpGet] public ActionResult SubjectList() { return Answer(() => RegistrarService.SubjectList()); }
+        [HttpGet] public ActionResult SectionList(string termId) { return Answer(() => RegistrarService.SectionList(termId)); }
+
+        // ---------- Programs ----------
+        [HttpPost, ValidateAntiForgeryToken]
+        public ActionResult SaveProgram(string id, string code, string name, string yearLevels, string isActive)
         {
-            return View();
+            return Answer(() => RegistrarService.SaveProgram(id, code, name, yearLevels, isActive));
         }
 
-        // GET /Admin/Faculty: which subjects each faculty member may teach (Views/Admin/Faculty.cshtml). Its data
-        // endpoints are FacultyList, SubjectList and SetFacultySubjects (see Docs/Registrar-API.md, section 5.2).
-        public ActionResult Faculty()
+        // ---------- Subjects ----------
+        [HttpPost, ValidateAntiForgeryToken]
+        public ActionResult SaveSubject(string id, string code, string title, string units, string isActive)
         {
-            return View();
+            return Answer(() => RegistrarService.SaveSubject(id, code, title, units, isActive));
         }
 
-        // GET /Admin/Sections: the official sections of each academic term (Views/Admin/Sections.cshtml). Its data
-        // endpoints are TermList, ProgramList, SectionList, SectionDetail, SaveSection and DeleteSection, which the backend
-        // team is adding (see Docs/Registrar-API.md, sections 3 and 6).
-        public ActionResult Sections()
+        // ---------- Faculty ----------
+        [HttpGet] public ActionResult FacultyList() { return Answer(() => RegistrarService.FacultyList()); }
+
+        [HttpPost, ValidateAntiForgeryToken]
+        public ActionResult SetFacultySubjects(string facultyId, string subjectIds)
         {
-            return View();
+            return Answer(() => RegistrarService.SetFacultySubjects(facultyId, subjectIds));
         }
 
-        // GET /Admin/Enrollment: official enrollment by the Registrar (Views/Admin/Enrollment.cshtml). Its data endpoints are
-        // TermList, TermStudents, SectionList, SetStudentStatus, StudentEnrollments, SubjectOptions, SectionOptions, Enroll
-        // and DropEnrollment, which the backend team is adding (see Docs/Registrar-API.md, sections 6 and 7).
-        public ActionResult Enrollment()
+        // ---------- Students ----------
+        [HttpGet] public ActionResult StudentList() { return Answer(() => RegistrarService.StudentList()); }
+        [HttpGet] public ActionResult StudentOptions() { return Answer(() => RegistrarService.StudentOptions()); }
+
+        [HttpPost, ValidateAntiForgeryToken]
+        public ActionResult SaveStudentProfile(string id, string program, string yearLevel)
         {
-            return View();
+            return Answer(() => RegistrarService.SaveStudentProfile(id, program, yearLevel));
+        }
+
+        [HttpPost, ValidateAntiForgeryToken]
+        public ActionResult UpdateStudentProfiles(string rows)
+        {
+            return Answer(() => RegistrarService.UpdateStudentProfiles(rows));
+        }
+
+        // ---------- Sections ----------
+        [HttpGet]
+        public ActionResult SectionDetail(string sectionId)
+        {
+            return AnswerOrBadRequest(() => RegistrarService.SectionDetail(sectionId));
+        }
+
+        [HttpPost, ValidateAntiForgeryToken]
+        public ActionResult SaveSection(string id, string termId, string name, string programCode, string yearLevel, string capacity)
+        {
+            return Answer(() => RegistrarService.SaveSection(id, termId, name, programCode, yearLevel, capacity));
+        }
+
+        [HttpPost, ValidateAntiForgeryToken]
+        public ActionResult DeleteSection(string id)
+        {
+            return Answer(() => RegistrarService.DeleteSection(id));
+        }
+
+        // ---------- Enrollment ----------
+        [HttpGet] public ActionResult TermStudents(string termId, string q) { return Answer(() => RegistrarService.TermStudents(termId, q)); }
+
+        [HttpGet]
+        public ActionResult StudentEnrollments(string studentId, string termId)
+        {
+            return AnswerOrBadRequest(() => RegistrarService.StudentEnrollments(studentId, termId));
+        }
+
+        [HttpGet] public ActionResult SubjectOptions(string studentId, string termId) { return Answer(() => RegistrarService.SubjectOptions(studentId, termId)); }
+
+        [HttpGet]
+        public ActionResult SectionOptions(string studentId, string termId, string subjectId)
+        {
+            return Answer(() => RegistrarService.SectionOptions(studentId, termId, subjectId));
+        }
+
+        [HttpPost, ValidateAntiForgeryToken]
+        public ActionResult SetStudentStatus(string studentId, string termId, string status, string sectionId)
+        {
+            return Answer(() => RegistrarService.SetStudentStatus(studentId, termId, status, sectionId));
+        }
+
+        [HttpPost, ValidateAntiForgeryToken]
+        public ActionResult Enroll(string studentId, string termId, string subjectId, string sectionId)
+        {
+            return Answer(() => RegistrarService.Enroll(studentId, termId, subjectId, sectionId));
+        }
+
+        [HttpPost, ValidateAntiForgeryToken]
+        public ActionResult DropEnrollment(string enrollmentId, string reason)
+        {
+            return Answer(() => RegistrarService.DropEnrollment(enrollmentId, reason));
         }
 
         public ActionResult Terms()
@@ -562,6 +675,8 @@ namespace GradeWise.Controllers
                 if (coursesByTerm.TryGetValue((t.Name ?? string.Empty).ToLower(), out used) && used.Count > 0)
                     reasons[t.Id] = "It is used by " + used.Count + (used.Count == 1 ? " course" : " courses")
                         + " (" + CourseList(used.Select(c => c.Code)) + "). Archive it instead.";
+                else if (RegistrarService.TermRegistrarBlocker(db, t.Id) != null)
+                    reasons[t.Id] = RegistrarService.TermRegistrarBlocker(db, t.Id);
                 else if (t.IsCurrent)
                     reasons[t.Id] = "It is the term in use. Make another term current first.";
             }
@@ -601,6 +716,9 @@ namespace GradeWise.Controllers
                         add(group.Key, "They have recorded grades in " + group.Select(g => g.CourseId).Distinct().Count() + " course(s) (" + CourseList(names) + ").");
                     }
                 }
+
+                foreach (var pair in RegistrarService.EnrollmentCounts(db, userIds))
+                    add(pair.Key, "They have " + pair.Value + " enrollment " + (pair.Value == 1 ? "record" : "records") + ".");
 
                 var withHistory = db.Snapshots.Distinct(s => s.StudentId, Builders<ScoreSnapshot>.Filter.In(s => s.StudentId, userIds)).ToList();
                 foreach (var userId in withHistory)

@@ -246,6 +246,7 @@
     <Compile Include="Services\GradeCalculator.cs" />
     <Compile Include="Services\HistoryService.cs" />
     <Compile Include="Services\NotificationService.cs" />
+    <Compile Include="Services\RegistrarService.cs" />
     <Compile Include="Services\ReportService.cs" />
     <Compile Include="Services\StudentService.cs" />
   </ItemGroup>

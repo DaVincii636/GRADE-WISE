@@ -15,6 +15,9 @@ namespace GradeWise.Models
         public string Code { get; set; }
         public string Name { get; set; }
         public int YearLevels { get; set; }
+
+        /// <summary>False = no longer offered: it cannot be chosen for new students or sections. Existing ones keep it.</summary>
+        public bool IsActive { get; set; } = true;
     }
 
     [BsonIgnoreExtraElements]
@@ -64,5 +67,33 @@ namespace GradeWise.Models
 
         public DateTime? EnrolledAt { get; set; }
         public DateTime? DroppedAt { get; set; }
+
+        /// <summary>Why the Registrar dropped it (optional, up to 200 characters).</summary>
+        [BsonIgnoreIfNull]
+        public string DropReason { get; set; }
+    }
+
+    /// <summary>
+    /// A student's status for one academic term: "Regular" (follows one section for every subject) or
+    /// "Irregular" (a section is chosen per subject). Id = StudentId + "|" + TermId, so there is one per student and term.
+    /// </summary>
+    [BsonIgnoreExtraElements]
+    public class StudentTerm
+    {
+        public const string Regular = "Regular";
+        public const string Irregular = "Irregular";
+
+        public string Id { get; set; }
+        public string StudentId { get; set; }
+        public string TermId { get; set; }
+
+        /// <summary>"Regular" or "Irregular".</summary>
+        public string Status { get; set; }
+
+        /// <summary>The section a Regular student follows this term; empty for Irregular.</summary>
+        [BsonIgnoreIfNull]
+        public string SectionId { get; set; }
+
+        public static string KeyOf(string studentId, string termId) { return studentId + "|" + termId; }
     }
 }
