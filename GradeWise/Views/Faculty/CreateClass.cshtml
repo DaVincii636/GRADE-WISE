@@ -14,17 +14,15 @@
      data-course-url="@Url.Action("Course", "Faculty")"
      data-roster-url="@Url.Action("Roster", "Faculty")">
 
-    <div class="gw-page-head">
-        <div>
-            <h1 class="gw-page-title">Create class</h1>
-            <p class="gw-page-sub">Open one of your authorized subjects in an official section. Students officially enrolled in that subject, section and term are added to the roster automatically.</p>
-        </div>
+    <div class="gw-page-head gw-fac-head">
+        <h1 class="gw-page-title">Create class</h1>
         <div class="gw-fcls-actions">
             <a href="@Url.Action("Classes", "Faculty")@(preview ? "?preview=1" : "")" class="gw-btn gw-btn-outline">
                 <img src="@Url.Content("~/Content/img/icons/back.svg")" alt="" width="18" height="18" />Back to My classes
             </a>
         </div>
     </div>
+    <p class="gw-page-sub">Open one of your authorized subjects in an official section. Students officially enrolled in that subject, section and term are added to the roster automatically.</p>
 
     <form id="gw-fcc-token" hidden>@Html.AntiForgeryToken()</form>
 

@@ -231,6 +231,7 @@
     var termSelect = req(page, "#gw-fcls-term", HTMLSelectElement);
     var searchInput = req(page, "#gw-fcls-search", HTMLInputElement);
     var countText = req(page, "#gw-fcls-count", HTMLElement);
+    var termHint = req(page, "#gw-fcls-termhint", HTMLElement);
     var rowsBody = req(page, "[data-fcls-rows]", HTMLElement);
     var errorText = req(page, "[data-fcls-error]", HTMLElement);
     var states = all(page, "[data-fcls-state]", HTMLElement);
@@ -335,6 +336,7 @@
     function load() {
         showState("loading");
         termSelect.disabled = true;
+        termHint.hidden = true;
         searchInput.disabled = true;
         callServer(urls.list, null).then(function (data) {
             var list = prop(data, "classes");
@@ -349,6 +351,7 @@
                 return b.termName.localeCompare(a.termName) || a.subjectCode.localeCompare(b.subjectCode) || a.sectionName.localeCompare(b.sectionName);
             });
             classes = read;
+            var current = str(prop(data, "currentTermId"));
             // the term filter lists the terms the professor has classes in; the current one comes first if the server marks it
             termSelect.textContent = "";
             termSelect.appendChild(new Option("All terms", ""));
@@ -357,12 +360,16 @@
             classes.forEach(function (c) {
                 if (!seen[c.termId]) {
                     seen[c.termId] = true;
-                    termSelect.appendChild(new Option(c.termName || "No term", c.termId));
+                    termSelect.appendChild(new Option((c.termName || "No term") + (c.termId === current ? " (current)" : ""), c.termId));
                 }
             });
-            var current = str(prop(data, "currentTermId"));
-            termSelect.value = current && seen[current] ? current : "";
-            termSelect.disabled = !classes.length;
+            // with a single term there is nothing to switch: show that term and lock the dropdown
+            var termIds = Object.keys(seen);
+            var oneTerm = termIds.length === 1;
+            termSelect.value = oneTerm ? termIds[0] : (current && seen[current] ? current : "");
+            termSelect.disabled = termIds.length < 2;
+            termHint.textContent = oneTerm ? "Only one term to show, so there is nothing to switch. Other terms appear here once you have classes in them." : "";
+            termHint.hidden = !oneTerm;
             searchInput.disabled = !classes.length;
             render();
         }).catch(function (err) {
@@ -375,7 +382,7 @@
     termSelect.addEventListener("change", render);
     searchInput.addEventListener("input", render);
     req(page, "[data-fcls-clear]", HTMLButtonElement).addEventListener("click", function () {
-        termSelect.value = "";
+        if (!termSelect.disabled) { termSelect.value = ""; }
         searchInput.value = "";
         render();
     });
