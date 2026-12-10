@@ -1,7 +1,7 @@
 @model IEnumerable<GradeWise.Models.User>
 @using GradeWise.Models
 @{
-    ViewBag.Title = "Accounts and terms";
+    ViewBag.Title = "Accounts";
 
     var users = Model.ToList();
     var meLogin = ViewBag.MeLogin as string;
@@ -23,8 +23,14 @@
 
 @Html.Partial("_AdminNav")
 
-<h1 class="gw-page-title">Accounts and terms</h1>
-<p class="gw-page-sub">Manage user accounts and the academic term.</p>
+<div class="gw-page-head gw-fac-head">
+    <h1 class="gw-page-title">Accounts</h1>
+    <div class="gw-fcls-actions">
+        @Html.ActionLink("Add user", "CreateUser", "Admin", null, new { @class = "gw-btn" })
+        <button type="button" class="gw-btn gw-btn-outline" data-import-open hidden>Import students</button>
+    </div>
+</div>
+<p class="gw-page-sub">Manage student, faculty and administrator accounts.</p>
 
 @* Results of the last action (TempData). gw-modal.js turns these into toasts; without JavaScript they stay as banners. *@
 @if (!string.IsNullOrEmpty(error))
@@ -67,12 +73,6 @@
         <div class="gw-stat-label">Current term</div>
     </div>
 </section>
-
-<div class="gw-toolbar gw-acct-toolbar">
-    @Html.ActionLink("Add user", "CreateUser", "Admin", null, new { @class = "gw-btn" })
-    <button type="button" class="gw-btn gw-btn-outline" data-import-open hidden>Import students</button>
-    @Html.ActionLink("Academic terms", "Terms", "Admin", null, new { @class = "gw-btn gw-btn-outline gw-acct-toolbar-end" })
-</div>
 
 <section class="gw-panel gw-accounts" aria-labelledby="gw-accounts-title">
     <div class="gw-panel-head">

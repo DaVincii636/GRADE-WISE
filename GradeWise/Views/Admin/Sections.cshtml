@@ -17,7 +17,12 @@
      data-save-url="@Url.Action("SaveSection", "Admin")"
      data-delete-url="@Url.Action("DeleteSection", "Admin")">
 
-    <h1 class="gw-page-title">Sections</h1>
+    <div class="gw-page-head gw-fac-head">
+        <h1 class="gw-page-title">Sections</h1>
+        <div class="gw-fcls-actions">
+            <button type="button" class="gw-btn" data-sec-open-add disabled>Add section</button>
+        </div>
+    </div>
     <p class="gw-page-sub">The official sections of each academic term. Faculty create their classes in these sections, and students are enrolled in them.</p>
 
     <form id="gw-sec-token" hidden>@Html.AntiForgeryToken()</form>
@@ -27,10 +32,6 @@
     </noscript>
 
     <div class="gw-alert gw-alert-warn" role="status" data-sec-connection hidden></div>
-
-    <div class="gw-toolbar">
-        <button type="button" class="gw-btn" data-sec-open-add disabled>Add section</button>
-    </div>
 
     <section class="gw-panel gw-sec-list" aria-labelledby="gw-sec-list-title">
         <div class="gw-panel-head">

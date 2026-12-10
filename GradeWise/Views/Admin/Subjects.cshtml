@@ -12,7 +12,12 @@
      data-list-url="@Url.Action("SubjectList", "Admin")"
      data-save-url="@Url.Action("SaveSubject", "Admin")">
 
-    <h1 class="gw-page-title">Subjects</h1>
+    <div class="gw-page-head gw-fac-head">
+        <h1 class="gw-page-title">Subjects</h1>
+        <div class="gw-fcls-actions">
+            <button type="button" class="gw-btn" data-sub-open-add>Add subject</button>
+        </div>
+    </div>
     <p class="gw-page-sub">The subject catalogue. Faculty can create classes only for the subjects they are authorized to teach on the Faculty page.</p>
 
     <form id="gw-sub-token" hidden>@Html.AntiForgeryToken()</form>
@@ -22,10 +27,6 @@
     </noscript>
 
     <div class="gw-alert gw-alert-warn" role="status" data-sub-connection hidden></div>
-
-    <div class="gw-toolbar">
-        <button type="button" class="gw-btn" data-sub-open-add>Add subject</button>
-    </div>
 
     <section class="gw-panel gw-sub-list" aria-labelledby="gw-sub-list-title">
         <div class="gw-panel-head">

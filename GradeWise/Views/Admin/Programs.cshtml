@@ -11,7 +11,12 @@
      data-list-url="@Url.Action("ProgramList", "Admin")"
      data-save-url="@Url.Action("SaveProgram", "Admin")">
 
-    <h1 class="gw-page-title">Programs</h1>
+    <div class="gw-page-head gw-fac-head">
+        <h1 class="gw-page-title">Programs</h1>
+        <div class="gw-fcls-actions">
+            <button type="button" class="gw-btn" data-prg-open-add>Add program</button>
+        </div>
+    </div>
     <p class="gw-page-sub">The programs students and sections belong to. Add each program once, and turn it off when it is no longer offered.</p>
 
     <form id="gw-prg-token" hidden>@Html.AntiForgeryToken()</form>
@@ -21,10 +26,6 @@
     </noscript>
 
     <div class="gw-alert gw-alert-warn" role="status" data-prg-connection hidden></div>
-
-    <div class="gw-toolbar">
-        <button type="button" class="gw-btn" data-prg-open-add>Add program</button>
-    </div>
 
     <section class="gw-panel gw-prg-list" aria-labelledby="gw-prg-list-title">
         <div class="gw-panel-head">

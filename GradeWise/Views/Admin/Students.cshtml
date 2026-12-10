@@ -16,7 +16,13 @@
      data-profile-url="@Url.Action("SaveStudentProfile", "Admin")"
      data-update-url="@Url.Action("UpdateStudentProfiles", "Admin")">
 
-    <h1 class="gw-page-title">Students</h1>
+    <div class="gw-page-head gw-fac-head">
+        <h1 class="gw-page-title">Students</h1>
+        <div class="gw-fcls-actions">
+            <a class="gw-btn gw-btn-outline" href="@Url.Action("Index", "Admin")">Go to Accounts</a>
+            <button type="button" class="gw-btn" data-stu-open-import>Update from CSV</button>
+        </div>
+    </div>
     <p class="gw-page-sub">The Program and Year Level of every student account. Set them one at a time, or update many at once from a CSV file.</p>
 
     @* One anti-forgery token for the page's posts (Edit and Update from CSV). *@
@@ -29,10 +35,6 @@
     @* Shown when the server cannot be reached for student records (for example, not connected yet). *@
     <div class="gw-alert gw-alert-warn gw-stu-connection" role="status" data-stu-connection hidden></div>
 
-    <div class="gw-toolbar gw-stu-toolbar">
-        <button type="button" class="gw-btn" data-stu-open-import>Update from CSV</button>
-        <a class="gw-btn gw-btn-outline" href="@Url.Action("Index", "Admin")">Go to Accounts</a>
-    </div>
     <p class="gw-stu-accounts-note">
         Student accounts are created on <a href="@Url.Action("Index", "Admin")">Accounts</a> (<strong>Add user</strong> or <strong>Import students</strong>).
         Names, emails, sign-in and account status are managed there; this page changes only Program and Year Level.

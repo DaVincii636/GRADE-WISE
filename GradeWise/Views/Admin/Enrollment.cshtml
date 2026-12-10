@@ -22,7 +22,9 @@
      data-enroll-url="@Url.Action("Enroll", "Admin")"
      data-drop-url="@Url.Action("DropEnrollment", "Admin")">
 
-    <h1 class="gw-page-title">Enrollment</h1>
+    <div class="gw-page-head gw-fac-head">
+        <h1 class="gw-page-title">Enrollment</h1>
+    </div>
     <p class="gw-page-sub">Official enrollment: choose a term and a student, then enroll them in a subject and section. Faculty rosters follow these records automatically.</p>
 
     <form id="gw-renr-token" hidden>@Html.AntiForgeryToken()</form>

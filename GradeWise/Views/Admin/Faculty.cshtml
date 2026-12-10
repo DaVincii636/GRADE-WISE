@@ -13,7 +13,9 @@
      data-subjects-url="@Url.Action("SubjectList", "Admin")"
      data-save-url="@Url.Action("SetFacultySubjects", "Admin")">
 
-    <h1 class="gw-page-title">Faculty</h1>
+    <div class="gw-page-head gw-fac-head">
+        <h1 class="gw-page-title">Faculty</h1>
+    </div>
     <p class="gw-page-sub">Choose the subjects each faculty member may teach. Faculty can create classes only for these subjects.</p>
 
     <form id="gw-fac-token" hidden>@Html.AntiForgeryToken()</form>

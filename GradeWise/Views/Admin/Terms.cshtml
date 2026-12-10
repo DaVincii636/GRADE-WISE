@@ -67,7 +67,15 @@
      data-edit-url="@Url.Action("EditTerm", "Admin")"
      data-today="@DateTime.Now.ToString("yyyy-MM-dd")">
 
-    <h1 class="gw-page-title">Academic terms</h1>
+    <div class="gw-page-head gw-fac-head">
+        <h1 class="gw-page-title">Academic terms</h1>
+        <div class="gw-fcls-actions">
+            <a href="@Url.Action("Index", "Admin")" class="gw-btn gw-btn-outline">
+                <img src="@Url.Content("~/Content/img/icons/back.svg")" alt="" width="18" height="18" />Back to accounts
+            </a>
+            <button type="button" class="gw-btn" data-term-add hidden>Add term</button>
+        </div>
+    </div>
     <p class="gw-page-sub">Add each term with its dates. A term can be made current while today falls within its dates.</p>
 
     @* Results of the last saved action. gw-modal.js turns these into toasts; without JavaScript they stay as banners. *@
@@ -88,11 +96,6 @@
 
     @* Shown by the script when the term in use does not match today's date. *@
     <div class="gw-terms-mismatch" id="terms-mismatch" role="note" hidden></div>
-
-    <div class="gw-toolbar">
-        @Html.ActionLink("Back to accounts", "Index", "Admin", null, new { @class = "gw-btn gw-btn-outline" })
-        <button type="button" class="gw-btn" data-term-add hidden>Add term</button>
-    </div>
 
     <noscript>
         @* Without JavaScript the term form cannot open, so offer the basic form. *@
