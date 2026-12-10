@@ -103,6 +103,7 @@ namespace GradeWise.Services
                     {
                         Id = a.Id,
                         Title = a.Title,
+                        Explanation = a.Explanation,
                         Category = a.Category,
                         AssessmentName = a.AssessmentId != null && names.TryGetValue(a.AssessmentId, out name) ? name : "Removed assessment",
                         RecordedScore = a.RecordedScore,

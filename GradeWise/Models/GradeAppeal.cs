@@ -108,6 +108,7 @@ namespace GradeWise.Models
     {
         public string Id { get; set; }
         public string Title { get; set; }
+        public string Explanation { get; set; }
         public string Category { get; set; }
         public string AssessmentName { get; set; }
         public double RecordedScore { get; set; }
@@ -120,7 +121,7 @@ namespace GradeWise.Models
         public List<string> PictureIds { get; set; } = new List<string>();
     }
 
-    /// <summary>Everything the student course page needs for the appeal button, its two modals and the My appeals panel.</summary>
+    /// <summary>Everything the student course page needs for the appeal button, the Appeals window and the appeal form.</summary>
     public class AppealPanelViewModel
     {
         /// <summary>False when the course could not be read, so the page simply hides the appeal feature.</summary>

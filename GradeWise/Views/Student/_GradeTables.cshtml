@@ -28,17 +28,17 @@
     var showTabs = !print && tabs.Count > 1;
     var active = tabs.Count == 0 ? "" : tabs.Any(t => t.Key == Model.ActiveTab) ? Model.ActiveTab : tabs[0].Key;
 
-    // Equivalents and Appeal a grade: icon buttons at the right end of the "View scores for" bar.
+    // Equivalents and Appeals: icon + text buttons at the right end of the "View scores for" bar.
     var appeals = ViewBag.AppealPanel as AppealPanelViewModel;
     var canAppeal = appeals != null && appeals.Available;
     Func<object, System.Web.WebPages.HelperResult> scoreActions = @<div class="gw-sr-actions">
-        <button type="button" class="gw-btn gw-btn-outline gw-sr-iconbtn" data-modal-open="gw-gradescale-modal" aria-haspopup="dialog" aria-label="Equivalents" title="Equivalents (percent grade to 1.00 - 5.00)">
-            <img src="@Url.Content("~/Content/img/icons/equivalents.svg")" alt="" width="18" height="18" />
+        <button type="button" class="gw-btn gw-btn-outline gw-sr-actionbtn" data-modal-open="gw-gradescale-modal" aria-haspopup="dialog" title="Grade equivalents (percent grade to 1.00 - 5.00)">
+            <img src="@Url.Content("~/Content/img/icons/equivalents.svg")" alt="" width="18" height="18" />Equivalents
         </button>
         @if (canAppeal)
         {
-            <button type="button" class="gw-btn gw-btn-outline gw-sr-iconbtn" data-modal-open="gw-appeal-pick-modal" aria-haspopup="dialog" aria-label="Appeal a grade" title="Appeal a grade">
-                <img src="@Url.Content("~/Content/img/icons/warning.svg")" alt="" width="18" height="18" />
+            <button type="button" class="gw-btn gw-btn-outline gw-sr-actionbtn" data-modal-open="gw-appeal-pick-modal" aria-haspopup="dialog" title="Appeal a score or check your appeals">
+                <img src="@Url.Content("~/Content/img/icons/warning.svg")" alt="" width="18" height="18" />Appeals
             </button>
         }
     </div>;

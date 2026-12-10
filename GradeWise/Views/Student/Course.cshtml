@@ -14,7 +14,7 @@
     var canShowGoal = Model.HasCategories && Model.WeightsOk;
     var thisCourse = Model.Courses.FirstOrDefault(x => x.Id == Model.SelectedId);
 
-    // Grade appeals: the picker, the form and the My appeals panel (built by StudentController.Course).
+    // Grade appeals: the Appeals window (new appeal + My appeals) and the form (built by StudentController.Course).
     var appeals = ViewBag.AppealPanel as AppealPanelViewModel;
     var canAppeal = appeals != null && appeals.Available;
     Func<double, string> appealNum = v => v.ToString("0.##", CultureInfo.InvariantCulture);
@@ -112,68 +112,6 @@ else if (!Model.WeightsOk)
 </section>
 
 @Html.Partial("_GradeTables", Model)
-
-@if (canAppeal)
-{
-    <section class="gw-panel gw-ap-panel" id="gw-my-appeals" aria-labelledby="gw-ap-title">
-        <div class="gw-panel-head">
-            <h2 id="gw-ap-title" class="gw-panel-title">My appeals</h2>
-        </div>
-        @if (appeals.Items.Count == 0)
-        {
-            <div class="gw-panel-body gw-empty-block">
-                You have not appealed a grade in this course. If a score was recorded wrong, use <strong>Appeal a grade</strong> (the warning icon in Your scores).
-            </div>
-        }
-        else
-        {
-            <ul class="gw-ap-list">
-                @foreach (var item in appeals.Items)
-                {
-                    var tone = item.Status == AppealStatuses.Approved ? "approved" : item.Status == AppealStatuses.Rejected ? "rejected" : "pending";
-                    <li class="gw-ap-item gw-ap-item-@tone">
-                        <div class="gw-ap-item-head">
-                            <strong class="gw-ap-item-title">@item.Title</strong>
-                            <span class="gw-fc-chip gw-ap-status gw-ap-status-@tone">@item.Status</span>
-                        </div>
-                        <p class="gw-ap-item-meta">
-                            @item.Category &middot; @item.AssessmentName &middot; sent @appealDate(item.CreatedAtUtc)
-                        </p>
-                        <p class="gw-ap-item-scores">
-                            Recorded <strong>@appealNum(item.RecordedScore)</strong>
-                            <span aria-hidden="true">&rarr;</span><span class="gw-sr-only"> to </span>
-                            You said <strong>@appealNum(item.ClaimedScore)</strong>
-                            @if (item.Status == AppealStatuses.Approved && item.FinalScore.HasValue)
-                            {
-                                <span class="gw-ap-final">Updated score <strong>@appealNum(item.FinalScore.Value)</strong></span>
-                            }
-                        </p>
-                        @if (item.Status == AppealStatuses.Pending)
-                        {
-                            <p class="gw-ap-reply gw-muted">Waiting for your instructor.</p>
-                        }
-                        else if (!string.IsNullOrWhiteSpace(item.FacultyReply))
-                        {
-                            <p class="gw-ap-reply"><span class="gw-ap-reply-label">Instructor's reply</span> @item.FacultyReply</p>
-                        }
-                        @if (item.PictureIds.Count > 0)
-                        {
-                            <div class="gw-ap-thumbs gw-ap-thumbs-static">
-                                @for (var pi = 0; pi < item.PictureIds.Count; pi++)
-                                {
-                                    var pictureUrl = Url.Action("AppealPicture", "Student", new { id = item.Id, pictureId = item.PictureIds[pi] });
-                                    <a href="@pictureUrl" target="_blank" rel="noopener" class="gw-ap-thumb" title="Open picture @(pi + 1)">
-                                        <img src="@pictureUrl" alt="Proof picture @(pi + 1) of @item.Title" loading="lazy" />
-                                    </a>
-                                }
-                            </div>
-                        }
-                    </li>
-                }
-            </ul>
-        }
-    </section>
-}
 
 @Html.Partial("_History", Model)
 
@@ -309,22 +247,29 @@ else if (!Model.WeightsOk)
 </section>
 @if (canAppeal)
 {
-    @* ---------- Appeal a grade, step 1: pick a score ---------- *@
+    @* ---------- Appeals window: pick a score, or follow the appeals already sent ---------- *@
     <div id="gw-appeal-pick-modal" class="gw-modal-backdrop" hidden>
-        <div class="gw-panel gw-card-raised gw-modal-card gw-ap-card" role="dialog" aria-modal="true" aria-labelledby="gw-appeal-pick-title">
+        <div class="gw-panel gw-card-raised gw-modal-card gw-ap-card gw-appeals-card" role="dialog" aria-modal="true" aria-labelledby="gw-appeal-pick-title">
             <div class="gw-panel-head">
-                <h2 id="gw-appeal-pick-title" class="gw-panel-title">Appeal a grade</h2>
+                <h2 id="gw-appeal-pick-title" class="gw-panel-title">Appeals</h2>
             </div>
             <div class="gw-modal-top">
                 <div class="gw-modal-meta">
-                    <span class="gw-muted">Pick the score you think was recorded wrong.</span>
+                    <span class="gw-muted">Appeal a score, or check the ones you sent.</span>
                     <span class="gw-fc-chip gw-fc-avg-none">Pending appeals: @appeals.PendingCount of @appeals.MaxPending</span>
                 </div>
                 <button type="button" class="gw-iconbtn gw-modal-close" data-modal-close aria-label="Close" title="Close">
                     <img src="@Url.Content("~/Content/img/icons/close.svg")" alt="" width="20" height="20" />
                 </button>
             </div>
-            <div class="gw-panel-body gw-ap-body">
+            <div class="gw-ap-views" role="tablist" aria-label="Appeals">
+                <button type="button" class="gw-ap-viewtab" role="tab" id="gw-ap-tab-new" aria-controls="gw-ap-view-new" aria-selected="true" data-ap-view="gw-ap-view-new">New appeal</button>
+                <button type="button" class="gw-ap-viewtab" role="tab" id="gw-ap-tab-mine" aria-controls="gw-my-appeals" aria-selected="false" tabindex="-1" data-ap-view="gw-my-appeals">
+                    My appeals <span class="gw-ap-count">@appeals.Items.Count</span>
+                </button>
+            </div>
+            <div class="gw-panel-body gw-ap-body" id="gw-ap-view-new" role="tabpanel" aria-labelledby="gw-ap-tab-new">
+                <p class="gw-ap-note"><strong>Pick the score you think was recorded wrong.</strong></p>
                 @if (appeals.AllLocked)
                 {
                     <div class="gw-alert gw-alert-warn" role="status">
@@ -386,6 +331,77 @@ else if (!Model.WeightsOk)
                             </tbody>
                         </table>
                     </div>
+                }
+            </div>
+            <div class="gw-panel-body gw-ap-body" id="gw-my-appeals" role="tabpanel" aria-labelledby="gw-ap-tab-mine" hidden>
+                @if (appeals.Items.Count == 0)
+                {
+                    <div class="gw-empty-block">You have not appealed a grade in this course yet.</div>
+                }
+                else
+                {
+                    <div class="gw-ap-filters" role="group" aria-label="Filter by status">
+                        <button type="button" class="gw-ap-filter" data-ap-filter="all" aria-pressed="true">All <span class="gw-ap-count">@appeals.Items.Count</span></button>
+                        @foreach (var status in new[] { AppealStatuses.Pending, AppealStatuses.Approved, AppealStatuses.Rejected })
+                        {
+                            var key = status == AppealStatuses.Approved ? "approved" : status == AppealStatuses.Rejected ? "rejected" : "pending";
+                            <button type="button" class="gw-ap-filter gw-ap-tone-@key" data-ap-filter="@key" aria-pressed="false">@status <span class="gw-ap-count">@appeals.Items.Count(i => i.Status == status)</span></button>
+                        }
+                    </div>
+                    <p class="gw-empty-block" id="gw-ap-none" role="status" hidden>No appeals with this status.</p>
+                    <ul class="gw-ap-list">
+                        @foreach (var item in appeals.Items)
+                        {
+                            var tone = item.Status == AppealStatuses.Approved ? "approved" : item.Status == AppealStatuses.Rejected ? "rejected" : "pending";
+                            var approved = tone == "approved" && item.FinalScore.HasValue;
+                            var detailId = "gw-ap-detail-" + item.Id;
+                            <li class="gw-ap-item gw-ap-tone-@tone" data-ap-status="@tone">
+                                <div class="gw-ap-item-row">
+                                    <div class="gw-ap-item-main">
+                                        <span class="gw-ap-status">@item.Status</span>
+                                        <strong class="gw-ap-item-title">@item.Title</strong>
+                                        <span class="gw-ap-item-meta">@item.Category &middot; @item.AssessmentName &middot; sent @appealDate(item.CreatedAtUtc)</span>
+                                    </div>
+                                    <button type="button" class="gw-btn gw-btn-outline gw-btn-small gw-ap-more" data-ap-more aria-expanded="false" aria-controls="@detailId" aria-label="Details of @item.Title">View details</button>
+                                </div>
+                                <div class="gw-ap-detail" id="@detailId" hidden>
+                                    <dl class="gw-ap-facts">
+                                        <div><dt>Recorded score</dt><dd>@appealNum(item.RecordedScore)</dd></div>
+                                        <div><dt>You claimed</dt><dd>@appealNum(item.ClaimedScore)</dd></div>
+                                        <div class="@(approved ? "gw-ap-fact-final" : "")"><dt>Updated score</dt><dd>@(approved ? appealNum(item.FinalScore.Value) : tone == "rejected" ? "No change" : "Waiting")</dd></div>
+                                    </dl>
+                                    <h3 class="gw-ap-label">Your explanation</h3>
+                                    <p class="gw-ap-text">@item.Explanation</p>
+                                    <h3 class="gw-ap-label">Instructor's reply</h3>
+                                    @if (tone == "pending")
+                                    {
+                                        <p class="gw-ap-text gw-muted">Waiting for your instructor.</p>
+                                    }
+                                    else
+                                    {
+                                        <p class="gw-ap-text">@(string.IsNullOrWhiteSpace(item.FacultyReply) ? "No reply was written." : item.FacultyReply)</p>
+                                        if (item.ResolvedAtUtc.HasValue)
+                                        {
+                                            <p class="gw-ap-when gw-muted">@item.Status on @appealDate(item.ResolvedAtUtc.Value)</p>
+                                        }
+                                    }
+                                    @if (item.PictureIds.Count > 0)
+                                    {
+                                        <h3 class="gw-ap-label">Proof pictures</h3>
+                                        <div class="gw-ap-thumbs gw-ap-thumbs-static">
+                                            @for (var pi = 0; pi < item.PictureIds.Count; pi++)
+                                            {
+                                                var pictureUrl = Url.Action("AppealPicture", "Student", new { id = item.Id, pictureId = item.PictureIds[pi] });
+                                                <a href="@pictureUrl" target="_blank" rel="noopener" class="gw-ap-thumb" title="Open picture @(pi + 1)">
+                                                    <img src="@pictureUrl" alt="Proof picture @(pi + 1) of @item.Title" loading="lazy" />
+                                                </a>
+                                            }
+                                        </div>
+                                    }
+                                </div>
+                            </li>
+                        }
+                    </ul>
                 }
             </div>
             <div class="gw-modal-foot">

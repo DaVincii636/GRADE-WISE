@@ -2,11 +2,12 @@
 /*
  * GradeWise grade appeal, student side (Views/Student/Course.cshtml).
  *
- *   1. A click on a score in the "Appeal a grade" window (data-appeal-pick) opens the form.
+ *   1. A click on a score in the "Appeals" window (data-appeal-pick) opens the form.
  *   2. The picture box shows one file input. A picked picture becomes a thumbnail (with a remove button)
  *      and the input is ready for the next one, up to the limit.
  *   3. The fields are checked here for a quick message; the server checks everything again.
  *   4. "Submit appeal" posts the form (with the pictures) and the page reloads to show the appeal under My appeals.
+ *   5. The Appeals window has two views (New appeal, My appeals), status filters and a details button per appeal.
  *
  * The page works without this script only as far as reading; sending needs it. ASCII only in this file.
  */
@@ -353,6 +354,70 @@
         });
     });
 
+    // ---------- the Appeals window: views, filters, details ----------
+
+    var viewTabs = [].slice.call(pickModal.querySelectorAll("[data-ap-view]"));
+
+    function showView(id) {
+        viewTabs.forEach(function (tab) {
+            var on = tab.getAttribute("data-ap-view") === id;
+            tab.setAttribute("aria-selected", on ? "true" : "false");
+            tab.tabIndex = on ? 0 : -1;
+            doc.getElementById(tab.getAttribute("data-ap-view")).hidden = !on;
+        });
+    }
+
+    function showMine() {
+        showView("gw-my-appeals");
+        if (pickModal.hidden) openModal(pickModal, doc.getElementById("gw-ap-tab-mine"));
+    }
+
+    pickModal.addEventListener("click", function (event) {
+        var button = event.target.closest ? event.target.closest("button") : null;
+        if (!button) return;
+
+        if (button.hasAttribute("data-ap-view")) {
+            showView(button.getAttribute("data-ap-view"));
+        } else if (button.hasAttribute("data-ap-filter")) {
+            var wanted = button.getAttribute("data-ap-filter");
+            var shown = 0;
+            [].forEach.call(pickModal.querySelectorAll("[data-ap-filter]"), function (f) {
+                f.setAttribute("aria-pressed", f === button ? "true" : "false");
+            });
+            [].forEach.call(pickModal.querySelectorAll("[data-ap-status]"), function (item) {
+                item.hidden = wanted !== "all" && item.getAttribute("data-ap-status") !== wanted;
+                if (!item.hidden) shown++;
+            });
+            doc.getElementById("gw-ap-none").hidden = shown > 0;
+        } else if (button.hasAttribute("data-ap-more")) {
+            var open = button.getAttribute("aria-expanded") !== "true";
+            button.setAttribute("aria-expanded", open ? "true" : "false");
+            button.textContent = open ? "Hide details" : "View details";
+            doc.getElementById(button.getAttribute("aria-controls")).hidden = !open;
+        }
+    });
+
+    // Left and right arrows move between the two views.
+    pickModal.addEventListener("keydown", function (event) {
+        var index = viewTabs.indexOf(event.target);
+        if (index === -1 || (event.key !== "ArrowLeft" && event.key !== "ArrowRight")) return;
+        var next = viewTabs[(index + 1) % viewTabs.length];
+        showView(next.getAttribute("data-ap-view"));
+        next.focus();
+        event.preventDefault();
+    });
+
+    // Approved / rejected notices link to #gw-my-appeals: open the window there, then drop the hash
+    // so the same notice can open it again.
+    function openFromHash() {
+        if (root.location.hash !== "#gw-my-appeals") return;
+        showMine();
+        root.history.replaceState(null, "", root.location.pathname + root.location.search);
+    }
+
+    root.addEventListener("hashchange", openFromHash);
+    openFromHash();
+
     // ---------- confirmation after the reload ----------
 
     try {
@@ -360,8 +425,7 @@
         if (sent) {
             root.sessionStorage.removeItem(SENT_KEY);
             if (root.GW && root.GW.toast) root.GW.toast("success", sent, { title: "Appeal sent" });
-            var panel = doc.getElementById("gw-my-appeals");
-            if (panel && panel.scrollIntoView) panel.scrollIntoView({ block: "start" });
+            showMine();
         }
     } catch (e) {
         // sessionStorage is blocked: the new appeal still shows under My appeals

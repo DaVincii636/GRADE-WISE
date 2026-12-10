@@ -1659,13 +1659,6 @@ body.gw-modal-open {
     margin-right: auto;
 }
 
-/* the Back / Print buttons line up with the sheet under them */
-.gw-summary-toolbar {
-    max-width: 1100px;
-    margin-left: auto;
-    margin-right: auto;
-}
-
 /* Student details: four label-over-value items in one row (they wrap on narrow screens and on paper) */
 .gw-summary-sheet .gw-facts {
     grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
@@ -9335,10 +9328,73 @@ button.gw-ap-score {
     gap: 10px;
 }
 
-/* ---------- My appeals ---------- */
-.gw-ap-panel {
-    margin-top: 24px;
+/* ---------- Appeals window: views, filters, status colours ---------- */
+.gw-appeals-card .gw-ap-body {
+    min-height: min(420px, 50vh);
 }
+
+    .gw-appeals-card .gw-ap-body[hidden],
+    .gw-ap-item[hidden],
+    .gw-ap-detail[hidden],
+    #gw-ap-none[hidden] {
+        display: none;
+    }
+
+.gw-ap-views {
+    display: flex;
+    flex: none;
+    gap: 8px;
+    padding: 12px 18px 0;
+    border-bottom: var(--gw-outline);
+}
+
+.gw-ap-viewtab,
+.gw-ap-filter {
+    border: var(--gw-outline);
+    background: var(--gw-paper);
+    color: var(--gw-ink);
+    font-family: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.gw-ap-viewtab {
+    padding: 8px 18px;
+    border-bottom: 0;
+}
+
+    .gw-ap-viewtab[aria-selected="true"] {
+        background: var(--gw-ink);
+        color: var(--gw-paper);
+    }
+
+.gw-ap-count {
+    margin-left: 4px;
+    font-weight: 400;
+}
+
+.gw-ap-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.gw-ap-filter {
+    padding: 5px 12px;
+    background: var(--ap-pale, var(--gw-paper));
+    font-size: 0.9rem;
+}
+
+    .gw-ap-filter[aria-pressed="true"] {
+        background: var(--ap-tone, var(--gw-ink));
+        color: var(--ap-on, var(--gw-paper));
+        box-shadow: 3px 3px 0 var(--gw-ink);
+    }
+
+.gw-ap-tone-pending  { --ap-tone: #f1d48a; --ap-pale: #fbf3dc; --ap-on: var(--gw-ink); }
+.gw-ap-tone-approved { --ap-tone: var(--gw-lime); --ap-pale: var(--gw-lime-pale); --ap-on: var(--gw-ink); }
+.gw-ap-tone-rejected { --ap-tone: var(--gw-orange); --ap-pale: #fdeadd; --ap-on: var(--gw-ink); }
 
 .gw-ap-list {
     margin: 0;
@@ -9347,84 +9403,98 @@ button.gw-ap-score {
 }
 
 .gw-ap-item {
-    padding: 14px 18px;
-    border-left: 8px solid var(--gw-note);
+    border: var(--gw-outline);
+    border-left: 10px solid var(--ap-tone);
+    background: var(--gw-paper);
 }
 
     .gw-ap-item + .gw-ap-item {
-        border-top: 1.5px dashed var(--gw-ink);
+        margin-top: 12px;
     }
 
-.gw-ap-item-approved {
-    border-left-color: var(--gw-lime);
-}
-
-.gw-ap-item-rejected {
-    border-left-color: var(--gw-orange);
-}
-
-.gw-ap-item-head {
+.gw-ap-item-row {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    gap: 12px;
+    padding: 12px 14px;
+    background: var(--ap-pale);
 }
 
-.gw-ap-item-title {
+.gw-ap-item-main {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
     min-width: 0;
     overflow-wrap: anywhere;
 }
 
-.gw-ap-item-meta,
-.gw-ap-item-scores,
-.gw-ap-reply {
-    margin: 6px 0 0;
-    overflow-wrap: anywhere;
-}
-
-.gw-ap-item-meta {
-    color: var(--gw-muted);
-    font-size: 0.9rem;
-}
-
-.gw-ap-final {
-    display: inline-block;
-    margin-left: 10px;
+.gw-ap-status {
     padding: 1px 8px;
     border: var(--gw-outline);
-    background: var(--gw-lime);
-}
-
-.gw-ap-reply {
-    padding: 8px 12px;
-    border: 1.5px dashed var(--gw-ink);
-    background: var(--gw-paper);
-}
-
-p.gw-ap-reply.gw-muted {
-    border: 0;
-    padding: 0;
-}
-
-.gw-ap-reply-label {
-    display: block;
-    margin-bottom: 2px;
-    color: var(--gw-muted);
+    background: var(--ap-tone);
     font-size: 0.8rem;
     font-weight: 700;
 }
 
-.gw-ap-status-pending {
-    background: var(--gw-note);
+.gw-ap-item-meta {
+    color: var(--gw-muted);
+    font-size: 0.88rem;
 }
 
-.gw-ap-status-approved {
-    background: var(--gw-lime);
+.gw-ap-more {
+    flex: none;
 }
 
-.gw-ap-status-rejected {
-    background: #fdeadd;
+.gw-ap-detail {
+    padding: 14px;
+    border-top: var(--gw-outline);
+    overflow-wrap: anywhere;
+}
+
+.gw-ap-facts {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin: 0 0 14px;
+}
+
+    .gw-ap-facts > div {
+        padding: 8px 10px;
+        border: 1.5px dashed var(--gw-ink);
+    }
+
+    .gw-ap-facts > .gw-ap-fact-final {
+        border-style: solid;
+        background: var(--gw-lime);
+    }
+
+    .gw-ap-facts dt {
+        font-size: 0.8rem;
+        font-weight: 400;
+    }
+
+    .gw-ap-facts dd {
+        margin: 0;
+        font-size: 1.15rem;
+        font-weight: 700;
+    }
+
+.gw-ap-label {
+    margin: 12px 0 4px;
+    font-size: 0.9rem;
+    font-weight: 700;
+}
+
+.gw-ap-text {
+    margin: 0;
+    white-space: pre-line;
+}
+
+.gw-ap-when {
+    margin: 4px 0 0;
+    font-size: 0.85rem;
 }
 
 .gw-ap-thumbs-static {
@@ -9494,8 +9564,13 @@ p.gw-ap-reply.gw-muted {
             flex: 1 1 140px;
         }
 
-    .gw-ap-item {
-        padding: 12px 12px;
+    .gw-ap-item-row {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .gw-ap-facts {
+        grid-template-columns: 1fr;
     }
 }
 
@@ -9925,7 +10000,7 @@ p.gw-ap-reply.gw-muted {
 }
 
 /* =====================================================================
-   Student scores bar: Equivalents and Appeal a grade as icon buttons,
+   Student scores bar: Equivalents and Appeals buttons (icon + text),
    pushed to the right end of the "View scores for" row.
    ===================================================================== */
 .gw-student-grades .gw-sr-actions {
@@ -9935,16 +10010,18 @@ p.gw-ap-reply.gw-muted {
     margin-left: auto;
 }
 
-.gw-student-grades .gw-sr-actions .gw-sr-iconbtn {
+.gw-student-grades .gw-sr-actions .gw-sr-actionbtn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 38px;
+    gap: 8px;
     height: 38px;
-    padding: 0;
+    padding: 0 14px;
+    font-size: 0.95rem;
+    white-space: nowrap;
 }
 
-.gw-student-grades .gw-sr-actions .gw-sr-iconbtn > img {
+.gw-student-grades .gw-sr-actions .gw-sr-actionbtn > img {
     display: block;
     margin: 0;
 }
