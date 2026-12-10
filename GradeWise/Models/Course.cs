@@ -81,6 +81,19 @@ namespace GradeWise.Models
         /// <summary>Id of the faculty user who owns the course.</summary>
         public string FacultyId { get; set; }
 
+        // Official classes only (created from Create class); null on older courses.
+        [BsonIgnoreIfNull]
+        public string SectionId { get; set; }
+
+        [BsonIgnoreIfNull]
+        public string SubjectId { get; set; }
+
+        [BsonIgnoreIfNull]
+        public string TermId { get; set; }
+
+        /// <summary>True when the roster comes from the Registrar's enrollments.</summary>
+        public bool IsOfficial() => !string.IsNullOrEmpty(SectionId);
+
         /// <summary>
         /// Which numbers the course reflects: "midterm" (default), "final-term" or "final-grade".
         /// Documents saved before this field existed load as midterm. Read it with GradeScopes.Normalize.

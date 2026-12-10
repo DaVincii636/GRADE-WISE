@@ -16,6 +16,10 @@
     var minimal = ViewData["Minimal"] is bool && (bool)ViewData["Minimal"];
     var backText = (ViewData["BackText"] as string) ?? (backToCourses ? "Back to courses" : "Back to scores");
 
+    // Set by FacultyController: true = official class, false = older course, null = not known.
+    var official = ViewContext.Controller.ViewData["IsOfficialClass"] as bool?;
+    if (official == true) { showEdit = false; }
+
     Func<string, string> current = key => active == key ? "page" : null;
 }
 
@@ -35,12 +39,18 @@
 
     @if (!minimal)
     {
-        <a href="@Url.Action("Enroll", "Faculty", new { id = courseId })" class="gw-btn gw-btn-outline" title="Students" aria-current="@current("students")">
-            <img src="@Url.Content("~/Content/img/icons/user.svg")" alt="" width="18" height="18" />Students
-        </a>
-        <a href="@Url.Action("Roster", "Faculty", new { id = courseId })" class="gw-btn gw-btn-outline" title="Official roster (from the Registrar's enrollment)" aria-current="@current("roster")">
-            <img src="@Url.Content("~/Content/img/icons/list.svg")" alt="" width="18" height="18" />Roster
-        </a>
+        if (official != true)
+        {
+            <a href="@Url.Action("Enroll", "Faculty", new { id = courseId })" class="gw-btn gw-btn-outline" title="Students" aria-current="@current("students")">
+                <img src="@Url.Content("~/Content/img/icons/user.svg")" alt="" width="18" height="18" />Students
+            </a>
+        }
+        if (official != false)
+        {
+            <a href="@Url.Action("Roster", "Faculty", new { id = courseId })" class="gw-btn gw-btn-outline" title="Official roster (from the Registrar's enrollment)" aria-current="@current("roster")">
+                <img src="@Url.Content("~/Content/img/icons/list.svg")" alt="" width="18" height="18" />Roster
+            </a>
+        }
         <a href="@Url.Action("Categories", "Faculty", new { id = courseId })" class="gw-btn gw-btn-outline" title="Categories and weights" aria-current="@current("categories")">
             <img src="@Url.Content("~/Content/img/icons/list.svg")" alt="" width="18" height="18" />Categories
         </a>

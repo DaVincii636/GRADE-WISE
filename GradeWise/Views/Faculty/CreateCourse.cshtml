@@ -52,7 +52,7 @@
                     <div class="gw-user-control">
                         <label for="section">Section <span class="gw-user-opt">optional</span></label>
                         <select id="section" name="section" aria-describedby="section-error">
-                            <option value="">No sections available yet</option>
+                            <option value="">@(Model.SectionNames.Count == 0 ? "No sections available yet" : "No section")</option>
                             @foreach (var s in Model.SectionNames)
                             {
                                 <option value="@s" selected="@(s == Model.Section)">@s</option>

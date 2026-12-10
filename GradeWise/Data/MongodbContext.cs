@@ -37,6 +37,13 @@ namespace GradeWise.Data
         public IMongoCollection<ScoreSnapshot> Snapshots => _database.GetCollection<ScoreSnapshot>("Snapshots");
         public IMongoCollection<Notification> Notifications => _database.GetCollection<Notification>("Notifications");
 
+        // The Registrar's data (written by the Admin side, read by the faculty class pages)
+        public IMongoCollection<AcademicProgram> Programs => _database.GetCollection<AcademicProgram>("Programs");
+        public IMongoCollection<Subject> Subjects => _database.GetCollection<Subject>("Subjects");
+        public IMongoCollection<Section> Sections => _database.GetCollection<Section>("Sections");
+        public IMongoCollection<FacultySubjects> FacultySubjects => _database.GetCollection<FacultySubjects>("FacultySubjects");
+        public IMongoCollection<Enrollment> Enrollments => _database.GetCollection<Enrollment>("Enrollments");
+
         // Grade appeals and their pictures (GridFS bucket "appealPictures")
         public IMongoCollection<GradeAppeal> Appeals => _database.GetCollection<GradeAppeal>("appeals");
         public IGridFSBucket AppealPictures => new GridFSBucket(_database, new GridFSBucketOptions { BucketName = "appealPictures" });

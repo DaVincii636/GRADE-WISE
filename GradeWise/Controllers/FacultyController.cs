@@ -26,9 +26,9 @@ namespace GradeWise.Controllers
             return View(CourseService.GetCourseList(CurrentFacultyId()));
         }
 
-        // ---------- Official classes (Contract v5) ----------
-        // Page actions only (no data access): each page reads its data from JSON endpoints that the backend team is adding,
-        // and that only ever answer with the signed-in professor's own classes (Docs/Registrar-API.md, section 8.6).
+        // ---------- Official classes ----------
+        // The pages read their data from the JSON actions below, which only ever answer with the signed-in
+        // professor's own classes.
 
         // GET: /Faculty/Classes  (My classes: ClassList)
         public ActionResult Classes()
@@ -46,6 +46,40 @@ namespace GradeWise.Controllers
         public ActionResult Roster(string id)
         {
             return View();
+        }
+
+        // GET: /Faculty/ClassList
+        public ActionResult ClassList()
+        {
+            var facultyId = CurrentFacultyId();
+            if (facultyId == null) return new HttpStatusCodeResult(503);
+            return Json(ClassService.GetClassList(facultyId), JsonRequestBehavior.AllowGet);
+        }
+
+        // GET: /Faculty/CreateClassOptions
+        public ActionResult CreateClassOptions()
+        {
+            var facultyId = CurrentFacultyId();
+            if (facultyId == null) return new HttpStatusCodeResult(503);
+            return Json(ClassService.GetCreateOptions(facultyId), JsonRequestBehavior.AllowGet);
+        }
+
+        // POST: /Faculty/SaveClass
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public ActionResult SaveClass(string termId, string programCode, int? yearLevel, string sectionId, string subjectId)
+        {
+            var facultyId = CurrentFacultyId();
+            if (facultyId == null) return new HttpStatusCodeResult(503);
+            return Json(ClassService.SaveClass(facultyId, termId, programCode, yearLevel ?? 0, sectionId, subjectId));
+        }
+
+        // GET: /Faculty/ClassRoster?id=
+        public ActionResult ClassRoster(string id)
+        {
+            var facultyId = CurrentFacultyId();
+            if (facultyId == null) return new HttpStatusCodeResult(503);
+            return Json(ClassService.GetRoster(facultyId, id), JsonRequestBehavior.AllowGet);
         }
 
         // GET: /Faculty/CreateCourse
@@ -336,6 +370,9 @@ namespace GradeWise.Controllers
             var model = CourseService.GetEnrollment(id, CurrentFacultyId());
             if (model == null) return HttpNotFound();
 
+            // Official classes have a read-only roster; students are not added or removed by hand.
+            if (true.Equals(ViewData["IsOfficialClass"])) return RedirectToAction("Roster", new { id = id });
+
             return View(model);
         }
 
@@ -431,6 +468,35 @@ namespace GradeWise.Controllers
         }
 
         // ---------- helpers ----------
+
+        // Before a page is shown: bring official rosters up to date, and note which kind of class it is
+        // (the shared toolbar shows Students for older courses and Roster for official classes).
+        protected override void OnActionExecuting(ActionExecutingContext filterContext)
+        {
+            base.OnActionExecuting(filterContext);
+
+            var action = filterContext.ActionDescriptor.ActionName;
+            var isPage = action == "Index" || action == "Course" || action == "Assessment" || action == "Analytics"
+                      || action == "ExportCsv" || action == "Enroll" || action == "Categories" || action == "Roster";
+            if (!isPage || filterContext.HttpContext.Request.HttpMethod != "GET") return;
+
+            try
+            {
+                var facultyId = CurrentFacultyId();
+                if (facultyId == null) return;
+                ClassService.SyncFacultyRosters(facultyId);
+
+                var id = filterContext.RouteData.Values["id"] as string;
+                if (string.IsNullOrEmpty(id)) return;
+                var course = new MongoDbContext().Courses.Find(c => c.Id == id && c.FacultyId == facultyId).FirstOrDefault();
+                if (course != null) ViewData["IsOfficialClass"] = course.IsOfficial();
+            }
+            catch (Exception ex) when (ex is MongoException || ex is TimeoutException)
+            {
+                // The page still opens with the roster as last saved.
+                System.Diagnostics.Trace.TraceWarning("Roster sync failed: " + ex.Message);
+            }
+        }
 
         /// <summary>Id of the signed-in faculty member (looked up by sign-in name, like the rest of the app).</summary>
         private string CurrentFacultyId()

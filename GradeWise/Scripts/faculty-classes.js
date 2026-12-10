@@ -148,7 +148,7 @@
     /** @param {ServerProblem} p */
     function problemText(p) {
         switch (p.kind) {
-            case "notconnected": return "Your classes are not connected to the database yet.";
+            case "notconnected": return "The server could not find this data. Rebuild the project and try again.";
             case "network": return "The server could not be reached. Check your connection and try again.";
             case "signedout": return "Your session may have ended. Reload the page and sign in again.";
             case "http": return "The server had a problem (error " + p.status + "). Please try again.";
@@ -218,18 +218,6 @@
         var errs = readErrors(prop(data, "errors"));
         var keys = Object.keys(errs);
         return keys.length ? errs[keys[0]] : (str(prop(data, "message")) || "The server did not accept this change.");
-    }
-
-    var connectionBanner = req(page, "[data-fcls-connection]", HTMLElement);
-    var notConnected = false;
-
-    function showNotConnected() {
-        notConnected = true;
-        connectionBanner.textContent = "";
-        connectionBanner.appendChild(make("strong", "", "Not connected to the server yet. "));
-        connectionBanner.appendChild(document.createTextNode(
-            "Your classes cannot be listed until the server side of this page is ready. Your existing courses, scores and appeals are still on My courses."));
-        connectionBanner.hidden = false;
     }
 
     // ================================================================
@@ -379,7 +367,6 @@
             render();
         }).catch(function (err) {
             var p = asProblem(err);
-            if (p.kind === "notconnected") { showNotConnected(); }
             errorText.textContent = problemText(p);
             showState("error");
         });

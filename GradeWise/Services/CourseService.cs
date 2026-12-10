@@ -50,7 +50,13 @@ namespace GradeWise.Services
             return model;
         }
 
-        public static List<string> GetAvailableSections() => new List<string>();
+        /// <summary>Names of the official sections, for the older Create course and Edit course forms.</summary>
+        public static List<string> GetAvailableSections()
+        {
+            return new MongoDbContext().Sections.Find(_ => true).ToList()
+                .Select(s => s.Name).Where(n => !string.IsNullOrWhiteSpace(n))
+                .Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(n => n).ToList();
+        }
 
         public static CreateCourseViewModel NewCourseForm()
         {
@@ -105,7 +111,7 @@ namespace GradeWise.Services
         /// Each term: Class Standing 60 (Quiz 15, Activities 15, Attendance 5, Project 25) + Exam 40.
         /// Final Term names start with "Final" because category names must be unique in a course.
         /// </summary>
-        private static List<GradeCategory> DefaultCategories()
+        internal static List<GradeCategory> DefaultCategories()
         {
             var list = new List<GradeCategory>();
             foreach (var period in GradePeriods.All)
@@ -170,6 +176,7 @@ namespace GradeWise.Services
             var db = new MongoDbContext();
             var course = FindOwned(db, courseId, facultyId);
             if (course == null) { errors = new List<string> { "That course was not found." }; return false; }
+            if (course.IsOfficial()) { errors = new List<string> { "An official class takes its subject, section and term from the Registrar, so they cannot be edited." }; return false; }
 
             code = (code ?? string.Empty).Trim();
             name = (name ?? string.Empty).Trim();
@@ -490,6 +497,7 @@ namespace GradeWise.Services
             var course = FindOwned(db, courseId, facultyId);
 
             if (course == null) { error = "That course no longer exists."; return 0; }
+            if (course.IsOfficial()) { error = "Students in an official class are enrolled by the Registrar."; return 0; }
 
             var idsToEnroll = (studentIds ?? Enumerable.Empty<string>()).Distinct().ToList();
             var enrolledIds = new List<string>();
@@ -519,7 +527,7 @@ namespace GradeWise.Services
         {
             var db = new MongoDbContext();
             var course = FindOwned(db, courseId, facultyId);
-            if (course == null || !course.StudentIds.Remove(studentId)) return null;
+            if (course == null || course.IsOfficial() || !course.StudentIds.Remove(studentId)) return null;
 
             db.Courses.UpdateOne(c => c.Id == course.Id, Builders<Course>.Update.Pull(c => c.StudentIds, studentId));
             db.Grades.DeleteMany(g => g.CourseId == course.Id && g.StudentId == studentId);
@@ -1225,7 +1233,7 @@ namespace GradeWise.Services
             }
         }
 
-        private static GradeRecord EnsureRecord(MongoDbContext db, Course course, string studentId)
+        internal static GradeRecord EnsureRecord(MongoDbContext db, Course course, string studentId)
         {
             var record = db.Grades.Find(g => g.CourseId == course.Id && g.StudentId == studentId).FirstOrDefault();
             if (record == null)
