@@ -51,7 +51,7 @@
     </p>
 </header>
 
-@* The one button row for the student course pages: same look as the faculty course toolbar, each button with its icon. *@
+@* The page button row: same look as the faculty course toolbar. Equivalents and Appeal a grade sit in the scores bar (_GradeTables). *@
 <div class="gw-toolbar gw-acct-toolbar gw-fcourse-toolbar">
     <a href="@Url.Action("Index", "Student")" class="gw-btn gw-btn-outline" title="Back to my courses">
         <img src="@Url.Content("~/Content/img/icons/back.svg")" alt="" width="18" height="18" />Back to courses
@@ -59,15 +59,6 @@
     <a href="@Url.Action("Summary", "Student", new { id = Model.SelectedId })" class="gw-btn gw-btn-outline" title="Printable summary">
         <img src="@Url.Content("~/Content/img/icons/print.svg")" alt="" width="18" height="18" />Printable summary
     </a>
-    <button type="button" class="gw-btn gw-btn-outline" data-modal-open="gw-gradescale-modal" aria-haspopup="dialog" title="Grade equivalents (percent grade to 1.00 - 5.00)">
-        <img src="@Url.Content("~/Content/img/icons/equivalents.svg")" alt="" width="18" height="18" />Equivalents
-    </button>
-    @if (canAppeal)
-    {
-        <button type="button" class="gw-btn gw-btn-outline" data-modal-open="gw-appeal-pick-modal" aria-haspopup="dialog" title="Ask your instructor to check a score you think was recorded wrong">
-            <img src="@Url.Content("~/Content/img/icons/warning.svg")" alt="" width="18" height="18" />Appeal a grade
-        </button>
-    }
     <a href="@Url.Action("WhatIf", "Student", new { id = Model.SelectedId })" class="gw-btn gw-acct-toolbar-end" title="What-If simulator">
         <img src="@Url.Content("~/Content/img/icons/edit.svg")" alt="" width="18" height="18" />What-If simulator
     </a>
@@ -131,7 +122,7 @@ else if (!Model.WeightsOk)
         @if (appeals.Items.Count == 0)
         {
             <div class="gw-panel-body gw-empty-block">
-                You have not appealed a grade in this course. If a score was recorded wrong, use <strong>Appeal a grade</strong>.
+                You have not appealed a grade in this course. If a score was recorded wrong, use <strong>Appeal a grade</strong> (the warning icon in Your scores).
             </div>
         }
         else

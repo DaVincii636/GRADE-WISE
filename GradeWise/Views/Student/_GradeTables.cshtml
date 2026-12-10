@@ -27,6 +27,21 @@
     if (Model.ShowFinalGrade) { tabs.Add(new { Key = GradeScopes.FinalGrade, Label = "Final Grade" }); }
     var showTabs = !print && tabs.Count > 1;
     var active = tabs.Count == 0 ? "" : tabs.Any(t => t.Key == Model.ActiveTab) ? Model.ActiveTab : tabs[0].Key;
+
+    // Equivalents and Appeal a grade: icon buttons at the right end of the "View scores for" bar.
+    var appeals = ViewBag.AppealPanel as AppealPanelViewModel;
+    var canAppeal = appeals != null && appeals.Available;
+    Func<object, System.Web.WebPages.HelperResult> scoreActions = @<div class="gw-sr-actions">
+        <button type="button" class="gw-btn gw-btn-outline gw-sr-iconbtn" data-modal-open="gw-gradescale-modal" aria-haspopup="dialog" aria-label="Equivalents" title="Equivalents (percent grade to 1.00 - 5.00)">
+            <img src="@Url.Content("~/Content/img/icons/equivalents.svg")" alt="" width="18" height="18" />
+        </button>
+        @if (canAppeal)
+        {
+            <button type="button" class="gw-btn gw-btn-outline gw-sr-iconbtn" data-modal-open="gw-appeal-pick-modal" aria-haspopup="dialog" aria-label="Appeal a grade" title="Appeal a grade">
+                <img src="@Url.Content("~/Content/img/icons/warning.svg")" alt="" width="18" height="18" />
+            </button>
+        }
+    </div>;
 }
 
 @* The student cell, same look as the faculty table. *@
@@ -51,6 +66,10 @@
 
     @if (Model.Terms.Count == 0 || tabs.Count == 0)
     {
+        if (!print)
+        {
+            <div class="gw-panel-body gw-sr-bar">@scoreActions(null)</div>
+        }
         <div class="gw-panel-body gw-empty-block">Your scores appear once your instructor sets the categories.</div>
     }
     else
@@ -92,6 +111,10 @@
 
                 @if (term.Categories.Count == 0)
                 {
+                    if (!print)
+                    {
+                        <div class="gw-panel-body gw-sr-bar">@scoreActions(null)</div>
+                    }
                     <div class="gw-panel-body gw-empty-block">No @term.Period categories yet.</div>
                 }
                 else
@@ -115,6 +138,7 @@
                                     </div>
                                 </div>
                             }
+                            @scoreActions(null)
                         </div>
                     }
 
@@ -269,6 +293,10 @@
                 @if (!showTabs)
                 {
                     <div class="gw-panel-body gw-sg-termhead" data-print-section="scores"><strong>Final Grade</strong></div>
+                }
+                @if (!print)
+                {
+                    <div class="gw-panel-body gw-sr-bar">@scoreActions(null)</div>
                 }
                 <div class="gw-table-wrap" data-print-section="scores">
                 <table class="gw-table gw-sr-table gw-sr-final">
