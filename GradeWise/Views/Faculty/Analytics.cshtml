@@ -241,15 +241,15 @@
     var passTips = new string[3];
     for (var pi = 0; pi < 3; pi++) { passTips[pi] = tipOf(passLabels[pi], passCounts[pi], Model.StudentCount, passTargets[pi] != null); }
 
-    <section class="gw-panel gw-sr-panel">
+    <section class="gw-panel gw-sr-panel gw-an-chart-panel">
         <div class="gw-panel-head">
             <h2 class="gw-panel-title">Passing vs below passing</h2>
         </div>
-        <div class="gw-panel-body gw-fp-note">
-            <p class="gw-hint-block gw-muted">Hover a slice for numbers. Click a slice or a row to see the students.</p>
+        <div class="gw-panel-body gw-history-note">
+            <p class="gw-muted gw-small">Hover a slice for numbers. Click a slice or a row to see the students.</p>
         </div>
         <div class="gw-donut-wrap">
-            @Html.Raw(donut("Passing, below passing and not graded students", passCls, passCounts, passTargets, passTips, GradeCalculator.Format(Model.PassRate) + "%", "pass of graded"))
+            @Html.Raw(donut("Passing, below passing and not graded students", passCls, passCounts, passTargets, passTips, (Model.PassRate.HasValue ? n2(Math.Round(Model.PassRate.Value, 2)) : "0") + "%", "pass of graded"))
             <ul class="gw-legend">
                 @Html.Raw(legend(passLabels, passCls, passCounts, passTargets, passTips))
             </ul>
@@ -307,7 +307,7 @@
     </section>
 }
 
-<section class="gw-panel gw-sr-panel">
+<section class="gw-panel gw-sr-panel gw-an-chart-panel">
     <div class="gw-panel-head">
         <h2 class="gw-panel-title">@Model.ScopeLabel grade distribution</h2>
     </div>
@@ -330,8 +330,8 @@
     }
     else
     {
-        <div class="gw-panel-body gw-fp-note">
-            <p class="gw-hint-block gw-muted">
+        <div class="gw-panel-body gw-history-note">
+            <p class="gw-muted gw-small">
                 Students per <strong>@Model.ScopeLabel Earned Grade</strong> range (points out of 100; ungraded work counts as 0).
                 Each range includes its lower number, not its upper. <strong>Click a bar</strong> to see the students.
             </p>
@@ -404,7 +404,7 @@
 @if (Model.StudentCount > 0 && graded > 0)
 {
     <div class="gw-an-pair">
-        <section class="gw-panel gw-sr-panel gw-an-top">
+        <section class="gw-panel gw-sr-panel gw-an-top gw-an-list">
             <img class="gw-an-medal" src="@Url.Content("~/Content/img/icons/medal.png")" alt="" width="44" height="65" />
             <div class="gw-panel-head">
                 <h2 class="gw-panel-title">Top performers</h2>
@@ -423,7 +423,7 @@
                         {
                             <tr>
                                 <td><strong>@t.FullName</strong><br /><span class="gw-muted gw-small">@t.StudentNo</span></td>
-                                <td class="gw-num"><span class="gw-fc-chip gw-sr-ps gw-sr-ps-high"><strong>@GradeCalculator.Format(t.Average)</strong></span></td>
+                                <td class="gw-num"><span class="gw-fc-chip gw-sr-ps gw-sr-ps-@(!t.Average.HasValue ? "none" : t.Average.Value >= 75 ? "high" : t.Average.Value >= 65 ? "mid" : "low")"><strong>@GradeCalculator.Format(t.Average)</strong></span></td>
                                 <td class="gw-num @(isFailEq(t.Average) ? "gw-eq-fail" : "")">@GradeCalculator.Format(GradeCalculator.EquivalentGrade(t.Average))</td>
                             </tr>
                         }
@@ -432,7 +432,7 @@
             </div>
         </section>
 
-        <section class="gw-panel gw-sr-panel">
+        <section class="gw-panel gw-sr-panel gw-an-list">
             <div class="gw-panel-head">
                 <h2 class="gw-panel-title">Needs attention</h2>
             </div>
@@ -485,12 +485,12 @@
         termTargets[tk] = termCounts[tk] > 0 ? "gw-term-modal-" + tk : null;
         termTips[tk] = tipOf(termLabels[tk], termCounts[tk], Model.TermCompared, termTargets[tk] != null);
     }
-    <section class="gw-panel gw-sr-panel">
+    <section class="gw-panel gw-sr-panel gw-an-chart-panel">
         <div class="gw-panel-head">
             <h2 class="gw-panel-title">Midterm vs Final Term</h2>
         </div>
-        <div class="gw-panel-body gw-fp-note gw-fp-note-info">
-            <p class="gw-hint-block gw-muted">Compares the @Model.TermCompared @(Model.TermCompared == 1 ? "student" : "students") graded in both terms.</p>
+        <div class="gw-panel-body gw-history-note gw-fp-note-info">
+            <p class="gw-muted gw-small">Compares the @Model.TermCompared @(Model.TermCompared == 1 ? "student" : "students") graded in both terms.</p>
             <button type="button" class="gw-info-btn" data-info-toggle="gw-term-info" aria-expanded="false" aria-controls="gw-term-info" aria-label="What do Improved, Declined and Unchanged mean?" title="What do these mean?">i</button>
         </div>
         <div id="gw-term-info" class="gw-panel-body gw-info-pop" hidden>

@@ -6935,7 +6935,9 @@ html.gw-loading button {
 .gw-donut-seg[data-modal-target]:hover,
 .gw-donut-seg[data-modal-target]:focus-visible { stroke-width: 32; }
 .gw-donut-ring { fill: none; stroke: var(--gw-ink); stroke-width: 1.5; pointer-events: none; }
-.gw-donut-big { fill: var(--gw-ink); font-size: 26px; font-weight: 700; text-anchor: middle; }
+.gw-an-chart-panel .gw-donut-wrap { padding: 8px 18px 22px; gap: 16px 40px; }
+.gw-an-chart-panel .gw-donut-svg { width: 220px; }
+.gw-donut-big { fill: var(--gw-ink); font-size: 24px; font-weight: 700; text-anchor: middle; }
 .gw-donut-small { fill: var(--gw-muted); font-size: 11px; text-anchor: middle; }
 
 .gw-donut-seg.gw-seg-pass,
@@ -6968,6 +6970,12 @@ html.gw-loading button {
 button.gw-legend-btn { cursor: pointer; }
 button.gw-legend-btn:hover,
 button.gw-legend-btn:focus-visible { box-shadow: 3px 3px 0 var(--gw-ink); background: var(--gw-lime-pale); }
+/* Analytics legends: lighter rows, same soft look as the other charts */
+.gw-an-chart-panel .gw-legend { gap: 10px; }
+.gw-an-chart-panel .gw-legend-btn { box-sizing: border-box; }
+.gw-an-chart-panel .gw-legend-btn { padding: 12px 16px; font-size: 1rem; border: 1.5px solid var(--gw-line); }
+.gw-an-chart-panel .gw-legend-static { background: transparent; }
+.gw-an-chart-panel button.gw-legend-btn { border-color: var(--gw-ink); }
 .gw-legend-static { color: var(--gw-muted); }
 .gw-legend-num { margin-left: auto; font-weight: 700; white-space: nowrap; }
 .gw-swatch { flex: 0 0 auto; width: 14px; height: 14px; border: var(--gw-outline); }
@@ -10065,3 +10073,64 @@ button.gw-ap-score {
     display: block;
     margin: 0;
 }
+
+/* ---------- Analytics: grade distribution table, same soft look as the charts ---------- */
+.gw-an-chart-panel .gw-history-note + .gw-table-wrap { margin-top: 10px; }
+.gw-an-chart-panel .gw-dist-table th,
+.gw-an-chart-panel .gw-dist-table td {
+    border: 0;
+    border-bottom: 1px solid var(--gw-line);
+    padding: 12px 18px;
+    background: transparent;
+}
+.gw-an-chart-panel .gw-dist-table thead th {
+    border-top: 1px solid var(--gw-line);
+    border-bottom: 1.5px solid var(--gw-ink);
+    font-size: 0.9rem;
+    color: var(--gw-muted);
+}
+.gw-an-chart-panel .gw-dist-table tbody tr:last-child th,
+.gw-an-chart-panel .gw-dist-table tbody tr:last-child td { border-bottom: 1px solid var(--gw-line); }
+.gw-an-chart-panel .gw-dist-table tfoot th,
+.gw-an-chart-panel .gw-dist-table tfoot td {
+    border-top: 1.5px solid var(--gw-ink);
+    border-bottom: 0;
+    background: transparent;
+}
+.gw-an-chart-panel .gw-dist-table th[scope="row"] { background: transparent; }
+.gw-an-chart-panel .gw-dist-table tbody tr:hover td,
+.gw-an-chart-panel .gw-dist-table tbody tr:hover th { background: transparent; }
+.gw-an-chart-panel .gw-dist-table tbody tr[data-modal-target]:hover td,
+.gw-an-chart-panel .gw-dist-table tbody tr[data-modal-target]:hover th { background: var(--gw-lime-pale); }
+.gw-an-chart-panel .gw-dist-table .gw-bar-track {
+    height: 26px;
+    background: var(--gw-head);
+    border: 0;
+}
+.gw-an-chart-panel .gw-dist-table .gw-bar {
+    background: rgba(169, 213, 110, 0.55);
+    border-right: 3px solid var(--gw-ink);
+}
+.gw-an-chart-panel .gw-dist-table .gw-bar-label { font-size: 0.85rem; }
+.gw-an-chart-panel .gw-dist-table .gw-dist-total { font-weight: 700; }
+
+/* ---------- Analytics: Top performers and Needs attention, same soft look as the charts ---------- */
+.gw-an-list .gw-table th,
+.gw-an-list .gw-table td {
+    border: 0;
+    border-bottom: 1px solid var(--gw-line);
+    padding: 12px 18px;
+    background: transparent;
+}
+.gw-an-list .gw-table thead th {
+    border-top: 1px solid var(--gw-line);
+    border-bottom: 1.5px solid var(--gw-ink);
+    font-size: 0.9rem;
+    color: var(--gw-muted);
+}
+.gw-an-list .gw-table tbody tr:last-child td,
+.gw-an-list .gw-table tbody tr:last-child th { border-bottom: 0; }
+.gw-an-list .gw-table tbody tr:hover td { background: var(--gw-lime-pale); }
+.gw-an-list .gw-table td.gw-eq-fail,
+.gw-an-list .gw-table tbody tr:hover td.gw-eq-fail { background: var(--gw-red-pale); }
+.gw-an-list .gw-an-foot { border-top: 1px solid var(--gw-line); font-size: 0.85rem; color: var(--gw-muted); }
