@@ -14,10 +14,10 @@
 </head>
 <body>
     <header class="lp-bar lp-wrap">
-        <span class="lp-brand">
+        <a class="lp-brand" href="@Url.Content("~/")">
             <img src="@Url.Content("~/Content/img/stickers/stamp-ring.svg")" alt="" width="36" height="36" />
             <span>GRADE-WISE</span>
-        </span>
+        </a>
         <a class="lp-btn" href="@signIn">Sign in</a>
     </header>
 
@@ -46,6 +46,27 @@
                 <p class="lp-result">Sample average <output id="lp-average" for="lp-range">86.0</output></p>
                 <p class="lp-fine">Example only, with equal weights. Your classes use their own grading.</p>
             </div>
+        </section>
+
+        <section class="lp-how" aria-labelledby="lp-how-title">
+            <h2 id="lp-how-title">How a what-if works</h2>
+            <ol class="lp-steps">
+                <li>
+                    <span class="lp-step-no" aria-hidden="true">1</span>
+                    <h3>Your faculty posts scores</h3>
+                    <p>Prelim and midterm scores show up under each class as soon as they are entered.</p>
+                </li>
+                <li>
+                    <span class="lp-step-no" aria-hidden="true">2</span>
+                    <h3>Your term grade is worked out</h3>
+                    <p>GRADE-WISE uses the same weights your class uses, so you see where you stand now.</p>
+                </li>
+                <li>
+                    <span class="lp-step-no" aria-hidden="true">3</span>
+                    <h3>You try a finals score</h3>
+                    <p>Pick a target grade and see the finals score you need to reach it.</p>
+                </li>
+            </ol>
         </section>
 
         <section id="who" class="lp-who" aria-labelledby="lp-who-title">
