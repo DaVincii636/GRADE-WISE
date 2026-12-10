@@ -256,26 +256,27 @@
         </div>
     </section>
 
-    // Column chart of graded students per equivalent grade.
+    // Column chart of graded students per equivalent grade (drawn like the student Progress history chart).
     var eqMax = 1;
     foreach (var eb in Model.EquivalentBins) { if (eb.Count > eqMax) { eqMax = eb.Count; } }
     var eqStep = (int)Math.Ceiling(eqMax / 4.0);
     var eqTop = eqStep * 4;
-    double plotL = 40, plotR = 632, plotT = 24, plotB = 212;
+    double plotL = 44, plotR = 980, plotT = 22, plotB = 216;
     var colW = (plotR - plotL) / Model.EquivalentBins.Count;
     var cs = new System.Text.StringBuilder();
-    cs.Append("<svg class=\"gw-chart gw-col-chart\" viewBox=\"0 0 640 262\" role=\"img\" aria-label=\"Graded students per equivalent grade\">");
-    for (var gi = 0; gi <= 4; gi++)
+    cs.Append("<svg class=\"gw-chart gw-col-chart gw-an-chart\" viewBox=\"0 0 1000 250\" role=\"img\" aria-label=\"Graded students per equivalent grade\">");
+    foreach (var gi in new[] { 0, 2, 4 })
     {
         var gy = plotB - (plotB - plotT) * gi / 4.0;
         cs.Append("<line class=\"gw-chart-grid\" x1=\"" + n2(plotL) + "\" x2=\"" + n2(plotR) + "\" y1=\"" + n2(gy) + "\" y2=\"" + n2(gy) + "\"></line>");
-        cs.Append(svgText("gw-chart-label gw-chart-ytick", plotL - 8, gy + 4, (eqStep * gi).ToString()));
+        cs.Append(svgText("gw-chart-label gw-chart-ytick", plotL - 8, gy + 5, (eqStep * gi).ToString()));
     }
     for (var ci = 0; ci < Model.EquivalentBins.Count; ci++)
     {
         var ebar = Model.EquivalentBins[ci];
+        var isFail = ebar.Label == "5.00";
         var cx0 = plotL + colW * ci;
-        var bw = colW * 0.62;
+        var bw = colW * 0.56;
         var bx = cx0 + (colW - bw) / 2;
         var bh = (plotB - plotT) * ebar.Count / (double)eqTop;
         var colTip = tipOf("Equivalent " + ebar.Label, ebar.Count, graded, ebar.Count > 0).Replace(" students (", " graded (").Replace(" student (", " graded (");
@@ -284,24 +285,24 @@
         cs.Append("<rect class=\"gw-hit-area\" x=\"" + n2(cx0) + "\" y=\"" + n2(plotT - 14) + "\" width=\"" + n2(colW) + "\" height=\"" + n2(plotB - plotT + 14) + "\"></rect>");
         if (ebar.Count > 0)
         {
-            cs.Append("<rect class=\"gw-col-bar" + (ebar.Label == "5.00" ? " gw-col-fail" : "") + "\" x=\"" + n2(bx) + "\" y=\"" + n2(plotB - bh) + "\" width=\"" + n2(bw) + "\" height=\"" + n2(bh) + "\"></rect>");
-            cs.Append(svgText("gw-col-value" + (ebar.Label == "5.00" ? " gw-col-fail-label" : ""), bx + bw / 2, plotB - bh - 6, ebar.Count.ToString()));
+            cs.Append("<rect class=\"gw-col-bar" + (isFail ? " gw-col-fail" : "") + "\" x=\"" + n2(bx) + "\" y=\"" + n2(plotB - bh) + "\" width=\"" + n2(bw) + "\" height=\"" + n2(bh) + "\"></rect>");
+            cs.Append("<line class=\"gw-col-cap" + (isFail ? " gw-col-fail" : "") + "\" x1=\"" + n2(bx) + "\" x2=\"" + n2(bx + bw) + "\" y1=\"" + n2(plotB - bh) + "\" y2=\"" + n2(plotB - bh) + "\"></line>");
+            cs.Append(svgText("gw-col-value" + (isFail ? " gw-col-fail-label" : ""), bx + bw / 2, plotB - bh - 9, ebar.Count.ToString()));
         }
         cs.Append("</g>");
-        cs.Append(svgText("gw-chart-label gw-chart-xtick" + (ebar.Label == "5.00" ? " gw-col-fail-label" : ""), cx0 + colW / 2, plotB + 18, ebar.Label));
+        cs.Append(svgText("gw-chart-label gw-chart-xtick" + (isFail ? " gw-col-fail-label" : ""), cx0 + colW / 2, plotB + 26, ebar.Label));
     }
-    cs.Append("<line class=\"gw-chart-axis-line\" x1=\"" + n2(plotL) + "\" x2=\"" + n2(plotR) + "\" y1=\"" + n2(plotB) + "\" y2=\"" + n2(plotB) + "\"></line>");
-    cs.Append(svgText("gw-chart-label gw-chart-xtick", (plotL + plotR) / 2, 254, "Equivalent grade (1.00 is best, 5.00 is failed)"));
     cs.Append("</svg>");
-    <section class="gw-panel gw-sr-panel">
+    <section class="gw-panel gw-sr-panel gw-an-chart-panel">
         <div class="gw-panel-head">
             <h2 class="gw-panel-title">@Model.ScopeLabel equivalent grades</h2>
         </div>
-        <div class="gw-panel-body gw-fp-note">
-            <p class="gw-hint-block gw-muted">Graded students per equivalent grade. Hover a column, click it to see the students.</p>
+        <div class="gw-panel-body gw-history-note">
+            <p class="gw-muted gw-small">Graded students per equivalent grade. Hover a column, click it to see the students.</p>
         </div>
-        <div class="gw-chart-scroll">
-            <div class="gw-chart-pad gw-chart-min">@Html.Raw(cs.ToString())</div>
+        <div class="gw-panel-body gw-chart-scroll">
+            <div class="gw-chart-min">@Html.Raw(cs.ToString())</div>
+            <p class="gw-chart-legend"><span class="gw-chart-key gw-chart-key-solid" aria-hidden="true"></span>Equivalent grade: 1.00 is best, 5.00 is failed</p>
         </div>
     </section>
 }
@@ -518,60 +519,62 @@
 
 @if (Model.Categories.Count > 0 && Model.Categories.Any(x => x.Graded > 0))
 {
-    double rLeft = 210, rW = 400, rTop = 34, rowH = 48;
+    double rLeft = 300, rW = 660, rTop = 40, rowH = 58;
     Func<double, double> rx = v => rLeft + Math.Max(0, Math.Min(100, v)) * rW / 100.0;
-    var rangeH = rTop + Model.Categories.Count * rowH + 10;
+    var rangeH = rTop + Model.Categories.Count * rowH + 8;
     var rs = new System.Text.StringBuilder();
-    rs.Append("<svg class=\"gw-chart gw-range-chart\" viewBox=\"0 0 640 " + n2(rangeH) + "\" role=\"img\" aria-label=\"Lowest, average and highest score per category\">");
+    rs.Append("<svg class=\"gw-chart gw-range-chart gw-an-chart\" viewBox=\"0 0 1000 " + n2(rangeH) + "\" role=\"img\" aria-label=\"Lowest, average and highest score per category\">");
     foreach (var tick in new[] { 0, 25, 50, 75, 100 })
     {
-        rs.Append("<line class=\"gw-chart-grid\" x1=\"" + n2(rx(tick)) + "\" x2=\"" + n2(rx(tick)) + "\" y1=\"" + n2(rTop - 6) + "\" y2=\"" + n2(rangeH - 8) + "\"></line>");
-        rs.Append(svgText("gw-chart-label gw-chart-xtick", rx(tick), rTop - 14, tick.ToString()));
+        rs.Append("<line class=\"gw-chart-grid\" x1=\"" + n2(rx(tick)) + "\" x2=\"" + n2(rx(tick)) + "\" y1=\"" + n2(rTop - 8) + "\" y2=\"" + n2(rangeH - 6) + "\"></line>");
+        rs.Append(svgText("gw-chart-label gw-chart-xtick", rx(tick), rTop - 18, tick.ToString()));
     }
-    rs.Append("<line class=\"gw-chart-pass\" x1=\"" + n2(rx(64.5)) + "\" x2=\"" + n2(rx(64.5)) + "\" y1=\"" + n2(rTop - 6) + "\" y2=\"" + n2(rangeH - 8) + "\"></line>");
-    rs.Append(svgText("gw-chart-passlabel gw-chart-xtick", rx(64.5), rTop - 24, "pass 64.5"));
+    rs.Append("<line class=\"gw-chart-pass\" x1=\"" + n2(rx(64.5)) + "\" x2=\"" + n2(rx(64.5)) + "\" y1=\"" + n2(rTop - 8) + "\" y2=\"" + n2(rangeH - 6) + "\"></line>");
+    rs.Append(svgText("gw-chart-passlabel gw-chart-xtick", rx(64.5), rTop - 18, "64.5"));
     for (var ri = 0; ri < Model.Categories.Count; ri++)
     {
         var rc = Model.Categories[ri];
         var rowY = rTop + ri * rowH;
         var midY = rowY + rowH / 2;
-        var shortName = rc.Name.Length > 24 ? rc.Name.Substring(0, 23) + "..." : rc.Name;
+        var shortName = rc.Name.Length > 22 ? rc.Name.Substring(0, 21) + "..." : rc.Name;
         var hasScores = rc.Graded > 0 && rc.Average.HasValue && rc.Lowest.HasValue && rc.Highest.HasValue;
         var rangeTip = hasScores
             ? rc.Name + ": average " + GradeCalculator.Format(rc.Average) + "%, lowest " + GradeCalculator.Format(rc.Lowest) + ", highest " + GradeCalculator.Format(rc.Highest) + " (" + rc.Graded + " of " + Model.StudentCount + " graded). Click to view scores"
             : rc.Name + ": no scores yet";
         var rangeAttr = hasScores ? " data-modal-target=\"gw-cat-modal-" + ri + "\" role=\"button\" tabindex=\"0\" aria-label=\"" + enc(rangeTip) + "\"" : "";
         rs.Append("<g class=\"gw-hit\" data-tooltip=\"" + enc(rangeTip) + "\"" + rangeAttr + ">");
-        rs.Append("<rect class=\"gw-hit-area\" x=\"2\" y=\"" + n2(rowY) + "\" width=\"636\" height=\"" + n2(rowH) + "\"></rect>");
+        rs.Append("<rect class=\"gw-hit-area\" x=\"2\" y=\"" + n2(rowY) + "\" width=\"996\" height=\"" + n2(rowH) + "\"></rect>");
         rs.Append(svgText("gw-range-name", 10, midY - 2, shortName));
-        rs.Append(svgText("gw-chart-label", 10, midY + 14, rc.Period + ", " + GradeCalculator.Format(rc.Weight) + "%"));
+        rs.Append(svgText("gw-chart-label gw-range-sub", 10, midY + 17, rc.Period + ", " + GradeCalculator.Format(rc.Weight) + "%"));
         if (hasScores)
         {
             var lx = rx(rc.Lowest.Value);
             var hx = rx(rc.Highest.Value);
             var ax = rx(rc.Average.Value);
+            rs.Append("<rect class=\"gw-range-band\" x=\"" + n2(lx) + "\" y=\"" + n2(midY - 7) + "\" width=\"" + n2(Math.Max(hx - lx, 0)) + "\" height=\"14\"></rect>");
             rs.Append("<line class=\"gw-range-line\" x1=\"" + n2(lx) + "\" x2=\"" + n2(hx) + "\" y1=\"" + n2(midY) + "\" y2=\"" + n2(midY) + "\"></line>");
-            rs.Append("<line class=\"gw-range-cap\" x1=\"" + n2(lx) + "\" x2=\"" + n2(lx) + "\" y1=\"" + n2(midY - 7) + "\" y2=\"" + n2(midY + 7) + "\"></line>");
-            rs.Append("<line class=\"gw-range-cap\" x1=\"" + n2(hx) + "\" x2=\"" + n2(hx) + "\" y1=\"" + n2(midY - 7) + "\" y2=\"" + n2(midY + 7) + "\"></line>");
-            rs.Append("<circle class=\"gw-range-dot\" cx=\"" + n2(ax) + "\" cy=\"" + n2(midY) + "\" r=\"7\"></circle>");
-            rs.Append(svgText("gw-chart-label gw-chart-xtick gw-range-avg", ax, midY - 12, GradeCalculator.Format(rc.Average)));
+            rs.Append("<line class=\"gw-range-cap\" x1=\"" + n2(lx) + "\" x2=\"" + n2(lx) + "\" y1=\"" + n2(midY - 8) + "\" y2=\"" + n2(midY + 8) + "\"></line>");
+            rs.Append("<line class=\"gw-range-cap\" x1=\"" + n2(hx) + "\" x2=\"" + n2(hx) + "\" y1=\"" + n2(midY - 8) + "\" y2=\"" + n2(midY + 8) + "\"></line>");
+            rs.Append("<circle class=\"gw-range-dot\" cx=\"" + n2(ax) + "\" cy=\"" + n2(midY) + "\" r=\"6\"></circle>");
+            rs.Append(svgText("gw-chart-label gw-chart-xtick gw-range-avg", ax, midY - 14, GradeCalculator.Format(rc.Average)));
         }
         else
         {
-            rs.Append(svgText("gw-chart-label", rLeft + 8, midY + 4, "No scores yet"));
+            rs.Append(svgText("gw-chart-label", rLeft + 8, midY + 5, "No scores yet"));
         }
         rs.Append("</g>");
     }
     rs.Append("</svg>");
-    <section class="gw-panel gw-sr-panel">
+    <section class="gw-panel gw-sr-panel gw-an-chart-panel">
         <div class="gw-panel-head">
             <h2 class="gw-panel-title">@Model.ScopeLabel score range by category</h2>
         </div>
-        <div class="gw-panel-body gw-fp-note">
-            <p class="gw-hint-block gw-muted">Line is lowest to highest, dot is the class average. Click a row to see the scores.</p>
+        <div class="gw-panel-body gw-history-note">
+            <p class="gw-muted gw-small">Line is lowest to highest, dot is the class average. Click a row to see the scores.</p>
         </div>
-        <div class="gw-chart-scroll">
-            <div class="gw-chart-pad gw-chart-min">@Html.Raw(rs.ToString())</div>
+        <div class="gw-panel-body gw-chart-scroll">
+            <div class="gw-chart-min">@Html.Raw(rs.ToString())</div>
+            <p class="gw-chart-legend"><span class="gw-chart-key" aria-hidden="true"></span>Dashed line: passing grade (64.5)</p>
         </div>
     </section>
 }

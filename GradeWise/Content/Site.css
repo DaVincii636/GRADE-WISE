@@ -6874,27 +6874,51 @@ html.gw-loading button {
 .gw-chart-xtick { text-anchor: middle; }
 .gw-chart-ytick { text-anchor: end; }
 .gw-chart-axis-line { stroke: var(--gw-ink); stroke-width: 1.5; }
-.gw-chart-passlabel { fill: var(--gw-orange); font-weight: 700; }
+.gw-chart-passlabel { fill: var(--gw-orange); font-size: 15px; font-weight: 700; }
 
 /* column chart */
-.gw-col-bar { fill: var(--gw-lime); stroke: var(--gw-ink); stroke-width: 1.5; }
-.gw-col-fail { fill: var(--gw-red); }
+.gw-col-bar { fill: var(--gw-lime); fill-opacity: 0.45; stroke: none; }
+.gw-col-cap { stroke: var(--gw-ink); stroke-width: 3; stroke-linecap: round; }
+.gw-col-bar.gw-col-fail { fill: var(--gw-red); fill-opacity: 0.25; }
+.gw-col-cap.gw-col-fail { stroke: var(--gw-red); }
 .gw-col-fail-label { fill: var(--gw-red); font-weight: 700; }
 .gw-eq-fail { color: var(--gw-red); font-weight: 700; background: var(--gw-red-pale); }
 .gw-hit[data-modal-target]:hover .gw-col-bar,
-.gw-hit[data-modal-target]:focus-visible .gw-col-bar { fill: var(--gw-note); }
-.gw-hit[data-modal-target]:hover .gw-col-fail,
-.gw-hit[data-modal-target]:focus-visible .gw-col-fail { fill: #ef4b4b; }
-.gw-col-value { fill: var(--gw-ink); font-size: 12px; font-weight: 700; text-anchor: middle; }
+.gw-hit[data-modal-target]:focus-visible .gw-col-bar { fill-opacity: 0.75; }
+.gw-col-value { fill: var(--gw-ink); font-size: 16px; font-weight: 700; text-anchor: middle; }
 
 /* range chart */
-.gw-range-line { stroke: var(--gw-ink); stroke-width: 3; }
-.gw-range-cap { stroke: var(--gw-ink); stroke-width: 2; }
-.gw-range-dot { fill: var(--gw-lime); stroke: var(--gw-ink); stroke-width: 2; }
+.gw-range-band { fill: var(--gw-lime); fill-opacity: 0.45; stroke: none; }
+.gw-range-line { stroke: var(--gw-ink); stroke-width: 3; stroke-linecap: round; }
+.gw-range-cap { stroke: var(--gw-ink); stroke-width: 3; stroke-linecap: round; }
+.gw-range-dot { fill: var(--gw-lime); stroke: var(--gw-ink); stroke-width: 2.5; }
 .gw-hit[data-modal-target]:hover .gw-range-dot,
 .gw-hit[data-modal-target]:focus-visible .gw-range-dot { fill: var(--gw-note); }
-.gw-range-name { fill: var(--gw-ink); font-size: 12.5px; font-weight: 700; }
+.gw-range-name { fill: var(--gw-ink); font-size: 16px; font-weight: 700; }
 .gw-range-avg { fill: var(--gw-ink); font-weight: 700; }
+
+/* Analytics charts share the Progress history look: big readable labels, light grid, soft lime fill, key underneath */
+.gw-an-chart .gw-chart-label { font-size: 15px; }
+.gw-an-chart .gw-chart-line { stroke-width: 3; }
+.gw-an-chart-panel .gw-chart-legend {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 8px 0 0;
+    font-size: 0.85rem;
+    color: var(--gw-muted);
+}
+.gw-an-chart-panel .gw-chart-key {
+    width: 22px;
+    border-top: 2px dashed var(--gw-orange);
+}
+.gw-an-chart-panel .gw-chart-key.gw-chart-key-solid {
+    width: 22px;
+    height: 10px;
+    border-top: 3px solid var(--gw-ink);
+    background: var(--gw-lime);
+    opacity: 0.8;
+}
 
 /* donut chart with its legend */
 .gw-donut-wrap {
