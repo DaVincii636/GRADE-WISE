@@ -288,6 +288,7 @@
     <Content Include="Content\img\icons\sign-out.svg" />
     <Content Include="Content\img\icons\user.svg" />
     <Content Include="Content\img\icons\warning.svg" />
+    <Content Include="Content\img\icons\medal.png" />
     <Content Include="Content\img\stickers\folder-green.svg" />
     <Content Include="Content\img\stickers\mascot-cat.svg" />
     <Content Include="Content\img\stickers\stamp-ring.svg" />
