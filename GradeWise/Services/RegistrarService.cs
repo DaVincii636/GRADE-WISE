@@ -890,14 +890,16 @@ namespace GradeWise.Services
         {
             var db = new MongoDbContext();
             q = (q ?? string.Empty).Trim();
-            if (q.Length < 2 || string.IsNullOrEmpty(termId)) return new { students = new object[0] };
+            if (string.IsNullOrEmpty(termId)) return new { students = new object[0] };
 
+            // An empty search lists the students (first 50), so the page can be used without typing.
             var matches = db.Users.Find(u => u.Role == Roles.Student && u.IsActive).ToList()
-                .Where(u => (u.StudentNo ?? string.Empty).IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0
+                .Where(u => q.Length == 0
+                         || (u.StudentNo ?? string.Empty).IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0
                          || (u.FullName ?? string.Empty).IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0
                          || (u.LastName ?? string.Empty).IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0
                          || (u.FirstName ?? string.Empty).IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0)
-                .OrderBy(u => u.StudentNo).Take(20).ToList();
+                .OrderBy(u => u.StudentNo).Take(50).ToList();
 
             var ids = matches.Select(u => u.Id).ToList();
             var terms = db.StudentTerms.Find(Builders<StudentTerm>.Filter.In(t => t.StudentId, ids) & Builders<StudentTerm>.Filter.Eq(t => t.TermId, termId)).ToList().ToDictionary(t => t.StudentId);

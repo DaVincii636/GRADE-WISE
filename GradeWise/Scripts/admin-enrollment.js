@@ -405,7 +405,7 @@
         term = t;
         updateTermNote();
         closeResults();
-        if (findInput.value.trim().length >= 2 && findInput.value !== pickedLabel) { searchSoon(); }
+        if (findInput.value !== pickedLabel) { searchSoon(); }
         if (student) { loadStudent(student.id); }
     });
 
@@ -467,9 +467,9 @@
             findStatus.textContent = "";
             return;
         }
-        if (!term || q.length < 2) {
+        if (!term) {
             closeResults();
-            findStatus.textContent = q.length === 1 ? "Type at least 2 characters." : "";
+            findStatus.textContent = "";
             return;
         }
         var seq = ++searchSeq;
@@ -482,14 +482,14 @@
             var read = [];
             list.forEach(function (raw) {
                 var s = readStudent(raw);
-                if (s && read.length < 20) { read.push(s); }
+                if (s && read.length < 50) { read.push(s); }
             });
             matches = read;
             activeIndex = read.length ? 0 : -1;
             renderResults();
             findStatus.textContent = read.length
                 ? read.length + " " + plural(read.length, "student matches", "students match") + ". Use the arrow keys or click one."
-                : "No student matches " + JSON.stringify(q) + ".";
+                : (q ? "No student matches " + JSON.stringify(q) + "." : "There are no active students yet.");
         }).catch(function (err) {
             if (seq !== searchSeq) { return; }
             var p = asProblem(err);
@@ -500,6 +500,9 @@
     }
 
     findInput.addEventListener("input", searchSoon);
+    // clicking or tabbing into the box lists the students right away, no typing needed
+    findInput.addEventListener("focus", function () { if (results.hidden && findInput.value !== pickedLabel) { searchSoon(); } });
+    findInput.addEventListener("click", function () { if (results.hidden && findInput.value !== pickedLabel) { searchSoon(); } });
     findInput.addEventListener("keydown", function (e) {
         if (e.key === "ArrowDown" || e.key === "ArrowUp") {
             if (!matches.length || results.hidden) { return; }
@@ -715,9 +718,9 @@
 
     /** @param {SectionOption} o */
     function sectionLabel(o) {
-        var parts = [o.name, o.programCode + (o.yearLevel ? " " + ordinal(o.yearLevel) + " year" : ""),
-            o.seatsLeft + " of " + o.capacity + " seats left", o.hasClass ? (o.faculty || "class created") : "no class yet"];
-        return parts.join(" " + DOT + " ") + (o.available ? "" : " " + DASH + " " + (o.reason || "not available"));
+        // short on purpose: section name and seats left (the reason is added only when it cannot be chosen)
+        return o.name + " " + DOT + " " + o.seatsLeft + " " + plural(o.seatsLeft, "seat", "seats") + " left"
+            + (o.available ? "" : " " + DASH + " " + (o.reason || "not available"));
     }
 
     subjectSelect.addEventListener("change", function () {

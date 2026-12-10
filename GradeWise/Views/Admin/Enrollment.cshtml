@@ -49,7 +49,7 @@
             </div>
             <div class="gw-renr-field gw-renr-find">
                 <label for="gw-renr-find">Student</label>
-                <input type="search" id="gw-renr-find" class="gw-inline-select" placeholder="Type a Student No. or name (at least 2 characters)"
+                <input type="search" id="gw-renr-find" class="gw-inline-select" placeholder="Click to pick a student, or type a Student No. or name"
                        autocomplete="off" spellcheck="false" disabled
                        role="combobox" aria-expanded="false" aria-controls="gw-renr-results" aria-autocomplete="list" aria-describedby="gw-renr-find-status" />
                 <ul class="gw-renr-results" id="gw-renr-results" role="listbox" aria-label="Matching students" hidden></ul>
@@ -66,7 +66,7 @@
     @* ---------- Nothing chosen yet ---------- *@
     <div class="gw-panel gw-renr-empty gw-empty-state" data-renr-main="none">
         <p class="gw-renr-empty-title">Choose a student to see and change their enrollment.</p>
-        <p class="gw-muted">Search by Student No. or name above. Student accounts are created on <a href="@Url.Action("Index", "Admin")">Accounts</a>; their Program and Year Level are set on <a href="@Url.Action("Students", "Admin")">Students</a>.</p>
+        <p class="gw-muted">Click the Student box to see the list, or search by Student No. or name. Student accounts are created on <a href="@Url.Action("Index", "Admin")">Accounts</a>; their Program and Year Level are set on <a href="@Url.Action("Students", "Admin")">Students</a>.</p>
     </div>
     <div class="gw-panel gw-renr-state" data-renr-main="loading" role="status" hidden>
         <span class="gw-stu-spinner" aria-hidden="true"></span> Loading the student&rsquo;s enrollment&hellip;
