@@ -9732,7 +9732,6 @@ button.gw-ap-score {
 /* ---------- Pending grade appeals list ---------- */
 .gw-apr-panel {
     margin-bottom: 24px;
-    border-left: 8px solid var(--gw-orange);
 }
 
 .gw-apr-panel-note {
@@ -9743,22 +9742,11 @@ button.gw-ap-score {
 
 .gw-apr-list {
     margin: 0;
-    padding: 0;
+    padding: 4px 18px 18px;
     list-style: none;
 }
 
-.gw-apr-row {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 12px 18px;
-    border-top: 1.5px dashed var(--gw-ink);
-}
-
-    .gw-apr-row.is-rejectonly {
-        background: var(--gw-head);
-    }
-
+/* "!" mark used in the note above the list */
 .gw-apr-flag {
     flex: 0 0 auto;
     display: inline-flex;
@@ -9780,21 +9768,7 @@ button.gw-ap-score {
     vertical-align: middle;
 }
 
-.gw-apr-row-text {
-    display: flex;
-    flex: 1 1 auto;
-    flex-direction: column;
-    gap: 2px;
-    min-width: 0;
-}
-
 .gw-apr-row-name {
-    overflow-wrap: anywhere;
-}
-
-.gw-apr-row-meta {
-    color: var(--gw-muted);
-    font-size: 0.9rem;
     overflow-wrap: anywhere;
 }
 
@@ -10005,14 +9979,9 @@ button.gw-ap-score {
 
 /* ---------- phones ---------- */
 @media (max-width: 640px) {
-    .gw-apr-row {
-        flex-wrap: wrap;
-        padding: 12px;
+    .gw-apr-list {
+        padding: 4px 12px 14px;
     }
-
-        .gw-apr-row .gw-btn {
-            flex: 1 1 100%;
-        }
 
     .gw-apr-scores {
         grid-template-columns: 1fr 1fr;

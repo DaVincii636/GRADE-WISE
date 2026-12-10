@@ -36,28 +36,31 @@
                 <h2 id="gw-apr-panel-title" class="gw-panel-title">Pending grade appeals (@items.Count)</h2>
             </div>
             <p class="gw-panel-body gw-apr-panel-note gw-muted gw-small">Review each one: the <span class="gw-apr-flag gw-apr-flag-inline" aria-hidden="true">!</span> beside a score opens the same window.</p>
-            <ul class="gw-apr-list">
+            @* Same look as the student's My appeals list: a coloured card per appeal (all of these are Pending, so yellow). *@
+            <ul class="gw-ap-list gw-apr-list">
                 @foreach (var a in items)
                 {
-                    <li class="gw-apr-row @(a.RejectOnly ? "is-rejectonly" : null)">
-                        <span class="gw-apr-flag" aria-hidden="true">!</span>
-                        <div class="gw-apr-row-text">
-                            <strong class="gw-apr-row-name">@a.StudentName</strong>
-                            <span class="gw-apr-row-meta">
-                                @a.Category &middot; @a.AssessmentName &middot;
-                                <span class="gw-apr-nowrap">@num(a.RecordedScore) <span aria-hidden="true">&rarr;</span><span class="gw-sr-only"> to </span> @num(a.ClaimedScore)</span>
-                                &middot; sent @when(a.CreatedAtUtc)
-                            </span>
-                            @if (a.AssessmentRemoved)
-                            {
-                                <span class="gw-apr-row-warn">Assessment removed: can only be rejected.</span>
-                            }
-                            else if (a.StudentRemoved)
-                            {
-                                <span class="gw-apr-row-warn">Student no longer enrolled: can only be rejected.</span>
-                            }
+                    <li class="gw-ap-item gw-ap-tone-pending">
+                        <div class="gw-ap-item-row">
+                            <div class="gw-ap-item-main">
+                                <span class="gw-ap-status">Pending</span>
+                                <strong class="gw-ap-item-title gw-apr-row-name">@a.StudentName</strong>
+                                <span class="gw-ap-item-meta">
+                                    @a.Category &middot; @a.AssessmentName &middot;
+                                    <span class="gw-apr-nowrap">@num(a.RecordedScore) <span aria-hidden="true">&rarr;</span><span class="gw-sr-only"> to </span> @num(a.ClaimedScore)</span>
+                                    &middot; sent @when(a.CreatedAtUtc)
+                                </span>
+                                @if (a.AssessmentRemoved)
+                                {
+                                    <span class="gw-apr-row-warn">Assessment removed: can only be rejected.</span>
+                                }
+                                else if (a.StudentRemoved)
+                                {
+                                    <span class="gw-apr-row-warn">Student no longer enrolled: can only be rejected.</span>
+                                }
+                            </div>
+                            <button type="button" class="gw-btn gw-btn-outline gw-btn-small gw-ap-more" data-modal-open="gw-apr-@a.Id" aria-haspopup="dialog" aria-label="Review appeal of @a.StudentName">Review</button>
                         </div>
-                        <button type="button" class="gw-btn gw-btn-small" data-modal-open="gw-apr-@a.Id" aria-haspopup="dialog">Review</button>
                     </li>
                 }
             </ul>
