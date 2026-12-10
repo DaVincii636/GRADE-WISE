@@ -27,6 +27,14 @@ namespace GradeWise.Controllers
             return View(model);
         }
 
+        // GET: /Student/Classes  (Enrolled subjects by term). Page action only (no data access): the page reads ClassList,
+        // which the backend team is adding and which only ever answers with this student's own enrollment
+        // (Docs/Registrar-API.md, section 8.7).
+        public ActionResult Classes()
+        {
+            return View();
+        }
+
         // GET: /Student/Course/{courseId}  (one course: scores, progress history and class comparison)
         public ActionResult Course(string id)
         {

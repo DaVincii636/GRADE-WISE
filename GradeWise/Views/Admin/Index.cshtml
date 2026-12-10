@@ -21,6 +21,8 @@
     var byRole = roles.ToDictionary(r => r, r => users.Count(u => u.Role == r));
 }
 
+@Html.Partial("_AdminNav")
+
 <h1 class="gw-page-title">Accounts and terms</h1>
 <p class="gw-page-sub">Manage user accounts and the academic term.</p>
 

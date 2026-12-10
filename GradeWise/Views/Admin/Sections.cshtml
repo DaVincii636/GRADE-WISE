@@ -1,0 +1,211 @@
+@{
+    ViewBag.Title = "Sections";
+}
+
+@* Sections (Admin / Registrar): the official sections of each academic term, with program, year level and capacity.
+   Faculty create their classes in these sections; the Registrar enrolls students in them (Regular students follow one
+   section per term, Irregular students one per subject). Everything shown comes from the server
+   (Docs/Registrar-API.md, section 6); until the endpoints exist the page says so and saves nothing.
+   The page script is Scripts/admin-sections.js. *@
+@Html.Partial("_AdminNav")
+
+<div class="gw-sections" id="gw-sections"
+     data-terms-url="@Url.Action("TermList", "Admin")"
+     data-programs-url="@Url.Action("ProgramList", "Admin")"
+     data-list-url="@Url.Action("SectionList", "Admin")"
+     data-detail-url="@Url.Action("SectionDetail", "Admin")"
+     data-save-url="@Url.Action("SaveSection", "Admin")"
+     data-delete-url="@Url.Action("DeleteSection", "Admin")">
+
+    <h1 class="gw-page-title">Sections</h1>
+    <p class="gw-page-sub">The official sections of each academic term. Faculty create their classes in these sections, and students are enrolled in them.</p>
+
+    <form id="gw-sec-token" hidden>@Html.AntiForgeryToken()</form>
+
+    <noscript>
+        <div class="gw-alert" role="alert">This page needs JavaScript to list and add sections. Turn JavaScript on and reload the page.</div>
+    </noscript>
+
+    <div class="gw-alert gw-alert-warn" role="status" data-sec-connection hidden></div>
+
+    <div class="gw-toolbar">
+        <button type="button" class="gw-btn" data-sec-open-add disabled>Add section</button>
+    </div>
+
+    <section class="gw-panel gw-sec-list" aria-labelledby="gw-sec-list-title">
+        <div class="gw-panel-head">
+            <h2 class="gw-panel-title" id="gw-sec-list-title">Sections</h2>
+        </div>
+
+        <div class="gw-panel-body gw-catalog-controls gw-sec-controls">
+            <div class="gw-sec-term">
+                <label for="gw-sec-term">Academic term</label>
+                <select id="gw-sec-term" class="gw-inline-select" disabled>
+                    <option value="">Loading terms&hellip;</option>
+                </select>
+            </div>
+            <div class="gw-catalog-search" role="search" aria-label="Search sections">
+                <label for="gw-sec-search">Search</label>
+                <input type="search" id="gw-sec-search" class="gw-inline-select" placeholder="Section or program" autocomplete="off" spellcheck="false" disabled />
+            </div>
+            <p class="gw-catalog-count" id="gw-sec-count" aria-live="polite"></p>
+        </div>
+
+        <p class="gw-sec-term-note" data-sec-term-note hidden></p>
+
+        <div class="gw-catalog-state" data-sec-state="loading" role="status">
+            <span class="gw-stu-spinner" aria-hidden="true"></span> <span data-sec-loading-text>Loading academic terms&hellip;</span>
+        </div>
+        <div class="gw-catalog-state" data-sec-state="error" hidden>
+            <div class="gw-alert" role="alert">
+                <strong data-sec-error-title>The sections could not be loaded.</strong>
+                <span data-sec-list-error></span>
+            </div>
+            <button type="button" class="gw-btn gw-btn-small gw-btn-outline" data-sec-retry>Try again</button>
+        </div>
+        <div class="gw-catalog-state gw-empty-state" data-sec-state="noterms" hidden>
+            <p class="gw-catalog-empty-title">No academic terms yet.</p>
+            <p class="gw-muted">Sections belong to an academic term. Add a term on the <a href="@Url.Action("Terms", "Admin")">Academic terms</a> page first.</p>
+        </div>
+        <div class="gw-catalog-state gw-empty-state" data-sec-state="empty" hidden>
+            <p class="gw-catalog-empty-title">No sections in this term yet.</p>
+            <p class="gw-muted" data-sec-empty-hint>Choose <strong>Add section</strong> to add the first one: its program, year level, name and capacity.</p>
+        </div>
+        <div class="gw-catalog-state gw-empty-state" data-sec-state="nomatch" hidden>
+            <p class="gw-catalog-empty-title">No sections match your search.</p>
+            <button type="button" class="gw-btn gw-btn-small gw-btn-outline" data-sec-clear>Clear search</button>
+        </div>
+
+        <div class="gw-table-wrap gw-catalog-tablewrap" data-sec-state="table" hidden>
+            <table class="gw-table gw-catalog-table gw-sec-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Section</th>
+                        <th scope="col" class="gw-sec-py">Program</th>
+                        <th scope="col" class="gw-sec-py">Year level</th>
+                        <th scope="col" class="gw-catalog-num">Capacity</th>
+                        <th scope="col" class="gw-catalog-num gw-catalog-wide">Regular students</th>
+                        <th scope="col" class="gw-catalog-num gw-catalog-wide">Enrolled</th>
+                        <th scope="col" class="gw-catalog-num gw-catalog-wide">Classes</th>
+                        <th scope="col" class="gw-catalog-actions"><span class="gw-sr-only">Actions</span></th>
+                    </tr>
+                </thead>
+                <tbody data-sec-rows></tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+@* ---------- Add / edit a section ---------- *@
+<div id="gw-sec-modal" class="gw-modal-backdrop" hidden>
+    <div class="gw-panel gw-card-raised gw-modal-card gw-catalog-card" role="dialog" aria-modal="true" aria-labelledby="gw-sec-modal-title">
+        <div class="gw-panel-head">
+            <h2 id="gw-sec-modal-title" class="gw-panel-title" data-sec-modal-title>Add section</h2>
+        </div>
+        <div class="gw-modal-top">
+            <p class="gw-muted">Fields marked <em>required</em> must be filled in.</p>
+            <button type="button" class="gw-iconbtn gw-modal-close" data-modal-close aria-label="Close" title="Close">
+                <img src="@Url.Content("~/Content/img/icons/close.svg")" alt="" width="20" height="20" />
+            </button>
+        </div>
+
+        <form class="gw-user-form gw-catalog-form" id="gw-sec-form" novalidate>
+            <div class="gw-panel-body gw-catalog-form-body">
+                <div class="gw-alert" role="alert" data-sec-form-error hidden></div>
+
+                <div class="gw-user-control">
+                    <label for="sec-term">Academic term</label>
+                    <input type="text" id="sec-term" readonly tabindex="-1" aria-describedby="sec-term-hint" />
+                    <p class="gw-catalog-hint" id="sec-term-hint">To use another term, close this window and choose it above the list.</p>
+                </div>
+                <div class="gw-user-control">
+                    <label for="sec-program">Program <span class="gw-user-req">required</span></label>
+                    <select id="sec-program" name="programCode" aria-describedby="sec-program-hint sec-program-error">
+                        <option value="">Choose a program</option>
+                    </select>
+                    <p class="gw-catalog-hint" id="sec-program-hint" hidden></p>
+                    <p class="gw-user-error" id="sec-program-error" hidden></p>
+                </div>
+                <div class="gw-user-control gw-sec-year">
+                    <label for="sec-yearLevel">Year Level <span class="gw-user-req">required</span></label>
+                    <select id="sec-yearLevel" name="yearLevel" aria-describedby="sec-yearLevel-error" disabled>
+                        <option value="">Choose a program first</option>
+                    </select>
+                    <p class="gw-user-error" id="sec-yearLevel-error" hidden></p>
+                </div>
+                <div class="gw-user-control">
+                    <label for="sec-name">Section name <span class="gw-user-req">required</span></label>
+                    <input type="text" id="sec-name" name="name" maxlength="20" autocomplete="off" spellcheck="false" autocapitalize="characters"
+                           placeholder="BSIT-3D" aria-describedby="sec-name-hint sec-name-error" />
+                    <p class="gw-catalog-hint" id="sec-name-hint">Up to 20 letters, numbers or dashes, unique for the program in this term.</p>
+                    <p class="gw-user-error" id="sec-name-error" hidden></p>
+                </div>
+                <div class="gw-user-control gw-catalog-units">
+                    <label for="sec-capacity">Capacity <span class="gw-user-req">required</span></label>
+                    <input type="number" id="sec-capacity" name="capacity" min="1" max="500" step="1" inputmode="numeric"
+                           value="50" aria-describedby="sec-capacity-hint sec-capacity-error" />
+                    <p class="gw-catalog-hint" id="sec-capacity-hint">Seats for each subject in this section, from 1 to 500 (default 50).</p>
+                    <p class="gw-user-error" id="sec-capacity-error" hidden></p>
+                </div>
+            </div>
+
+            <div class="gw-modal-foot gw-stu-foot">
+                <button type="button" class="gw-btn gw-btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="gw-btn" data-sec-save>Save Section</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@* ---------- One section, read-only: its subjects, enrolled students and classes ---------- *@
+<div id="gw-sec-detail" class="gw-modal-backdrop" hidden>
+    <div class="gw-panel gw-card-raised gw-modal-card gw-catalog-card gw-sec-detail-card" role="dialog" aria-modal="true" aria-labelledby="gw-sec-detail-title">
+        <div class="gw-panel-head">
+            <h2 id="gw-sec-detail-title" class="gw-panel-title" data-sec-detail-title>Section</h2>
+        </div>
+        <div class="gw-modal-top">
+            <p class="gw-muted" data-sec-detail-facts></p>
+            <button type="button" class="gw-iconbtn gw-modal-close" data-modal-close aria-label="Close" title="Close">
+                <img src="@Url.Content("~/Content/img/icons/close.svg")" alt="" width="20" height="20" />
+            </button>
+        </div>
+
+        <div class="gw-panel-body gw-catalog-form-body gw-sec-detail-body">
+            <div class="gw-sec-detail-state" data-sec-detail-state="loading" role="status">
+                <span class="gw-stu-spinner" aria-hidden="true"></span> Loading the section&hellip;
+            </div>
+            <div class="gw-sec-detail-state" data-sec-detail-state="error" hidden>
+                <div class="gw-alert" role="alert">
+                    <strong>The section details could not be loaded.</strong>
+                    <span data-sec-detail-error></span>
+                </div>
+            </div>
+            <div class="gw-sec-detail-state" data-sec-detail-state="empty" hidden>
+                <p class="gw-catalog-empty-title">Nothing in this section yet.</p>
+                <p class="gw-muted">No students are enrolled in it and no faculty member has created a class in it.</p>
+            </div>
+            <div class="gw-sec-detail-state gw-table-wrap gw-catalog-tablewrap" data-sec-detail-state="table" hidden>
+                <table class="gw-table gw-catalog-table gw-sec-detail-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Subject</th>
+                            <th scope="col" class="gw-catalog-num">Enrolled</th>
+                            <th scope="col">Class</th>
+                        </tr>
+                    </thead>
+                    <tbody data-sec-detail-rows></tbody>
+                </table>
+            </div>
+            <p class="gw-catalog-hint gw-sec-detail-note">Read only. Faculty create classes; the Registrar enrolls students.</p>
+        </div>
+
+        <div class="gw-modal-foot gw-stu-foot">
+            <button type="button" class="gw-btn gw-btn-outline" data-modal-close>Close</button>
+        </div>
+    </div>
+</div>
+
+@section scripts {
+    @* The page script is in Scripts/admin-sections.js. *@
+    <script src="@Url.Content("~/Scripts/admin-sections.js")?v=@System.IO.File.GetLastWriteTimeUtc(Server.MapPath("~/Scripts/admin-sections.js")).Ticks"></script>
+}

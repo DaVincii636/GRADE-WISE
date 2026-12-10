@@ -6,6 +6,8 @@
  *     (instead of "message" you may pass "paragraphs": [[{ text, bold, muted }, ...], ...], one inner array per paragraph)
  *   GW.alert({ title, message, okText })                       -> Promise<void>
  *   GW.modal.open(elementOrId) / GW.modal.close(element)       -> markup-defined modals
+ *   GW.modal.lockScroll() / GW.modal.unlockScroll()            -> stop / restore page scrolling behind a modal
+ *     (for pages that show their own modals; open / close above already do this)
  *
  * Declarative (no script needed on the page):
  *   <form data-confirm="Delete this account?" data-confirm-title="Delete account?"
@@ -33,6 +35,26 @@
     var stack = [];
     /** @type {Element[]} elements the user already confirmed (so the replayed action passes through) */
     var approved = [];
+
+    /**
+     * Stops the page behind an open modal from scrolling (body.gw-modal-open hides the page's scrollbar).
+     * If the page had a scrollbar, its space is kept (html.gw-modal-keep-gutter = scrollbar-gutter: stable),
+     * so the page is not suddenly wider and the content, header and footer do not move sideways.
+     * Measured before locking: a page that does not scroll has no scrollbar, and nothing is reserved.
+     */
+    function lockScroll() {
+        var html = doc.documentElement;
+        if (doc.body.classList.contains("gw-modal-open")) return;
+        html.classList.toggle("gw-modal-keep-gutter", root.innerWidth - html.clientWidth > 0);
+        doc.body.classList.add("gw-modal-open");
+    }
+
+    /** Lets the page scroll again, once no modal is showing any more. */
+    function unlockScroll() {
+        if (doc.querySelector(".gw-modal-backdrop:not([hidden])")) return;
+        doc.body.classList.remove("gw-modal-open");
+        doc.documentElement.classList.remove("gw-modal-keep-gutter");
+    }
 
     /** @param {Element} el */
     function isApproved(el) { return approved.indexOf(el) !== -1; }
@@ -89,8 +111,8 @@
         var entry = { el: el, opener: doc.activeElement, onClose: options.onClose || null };
         stack.push(entry);
 
+        lockScroll();   // measured while the page still has its scrollbar
         el.hidden = false;
-        doc.body.classList.add("gw-modal-open");
 
         var autofocus = el.querySelector("[data-autofocus]");
         var first = options.focus || (autofocus instanceof HTMLElement ? autofocus : null) || visibleFocusables(el)[0];
@@ -111,7 +133,7 @@
 
         var entry = stack.splice(index, 1)[0];
         el.hidden = true;
-        if (!stack.length) doc.body.classList.remove("gw-modal-open");
+        unlockScroll();
 
         var opener = entry.opener;
         if ((opener instanceof HTMLElement || opener instanceof SVGElement) && doc.body.contains(opener)) {
@@ -595,7 +617,7 @@
     var api = {
         confirm: confirmDialog,
         alert: alertDialog,
-        modal: { open: open, close: close },
+        modal: { open: open, close: close, lockScroll: lockScroll, unlockScroll: unlockScroll },
         toast: toast,
         flashes: flashes
     };

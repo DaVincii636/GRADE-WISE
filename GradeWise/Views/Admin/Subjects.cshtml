@@ -1,0 +1,138 @@
+@{
+    ViewBag.Title = "Subjects";
+}
+
+@* Subjects (Admin / Registrar): the subject catalogue - Code, Title, Units, offered or not. Faculty create classes only
+   for subjects the Registrar authorized them to teach (Faculty page). Everything shown comes from the server
+   (Docs/Registrar-API.md, section 5.1); until the endpoints exist the page says so and saves nothing.
+   The page script is Scripts/admin-subjects.js. *@
+@Html.Partial("_AdminNav")
+
+<div class="gw-subjects" id="gw-subjects"
+     data-list-url="@Url.Action("SubjectList", "Admin")"
+     data-save-url="@Url.Action("SaveSubject", "Admin")">
+
+    <h1 class="gw-page-title">Subjects</h1>
+    <p class="gw-page-sub">The subject catalogue. Faculty can create classes only for the subjects they are authorized to teach on the Faculty page.</p>
+
+    <form id="gw-sub-token" hidden>@Html.AntiForgeryToken()</form>
+
+    <noscript>
+        <div class="gw-alert" role="alert">This page needs JavaScript to list and add subjects. Turn JavaScript on and reload the page.</div>
+    </noscript>
+
+    <div class="gw-alert gw-alert-warn" role="status" data-sub-connection hidden></div>
+
+    <div class="gw-toolbar">
+        <button type="button" class="gw-btn" data-sub-open-add>Add subject</button>
+    </div>
+
+    <section class="gw-panel gw-sub-list" aria-labelledby="gw-sub-list-title">
+        <div class="gw-panel-head">
+            <h2 class="gw-panel-title" id="gw-sub-list-title">Subject catalogue</h2>
+        </div>
+
+        <div class="gw-panel-body gw-catalog-controls" role="search" aria-label="Search subjects">
+            <div class="gw-catalog-search">
+                <label for="gw-sub-search">Search</label>
+                <input type="search" id="gw-sub-search" class="gw-inline-select" placeholder="Code or title" autocomplete="off" spellcheck="false" disabled />
+            </div>
+            <p class="gw-catalog-count" id="gw-sub-count" aria-live="polite"></p>
+        </div>
+
+        <div class="gw-catalog-state" data-sub-state="loading" role="status">
+            <span class="gw-stu-spinner" aria-hidden="true"></span> Loading subjects&hellip;
+        </div>
+        <div class="gw-catalog-state" data-sub-state="error" hidden>
+            <div class="gw-alert" role="alert">
+                <strong>The subject catalogue could not be loaded.</strong>
+                <span data-sub-list-error></span>
+            </div>
+            <button type="button" class="gw-btn gw-btn-small gw-btn-outline" data-sub-retry>Try again</button>
+        </div>
+        <div class="gw-catalog-state gw-empty-state" data-sub-state="empty" hidden>
+            <p class="gw-catalog-empty-title">No subjects yet.</p>
+            <p class="gw-muted">Choose <strong>Add subject</strong> to add the first one: its code, title and units.</p>
+        </div>
+        <div class="gw-catalog-state gw-empty-state" data-sub-state="nomatch" hidden>
+            <p class="gw-catalog-empty-title">No subjects match your search.</p>
+            <button type="button" class="gw-btn gw-btn-small gw-btn-outline" data-sub-clear>Clear search</button>
+        </div>
+
+        <div class="gw-table-wrap gw-catalog-tablewrap" data-sub-state="table" hidden>
+            <table class="gw-table gw-catalog-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Code</th>
+                        <th scope="col">Subject title</th>
+                        <th scope="col" class="gw-catalog-num gw-catalog-units-col">Units</th>
+                        <th scope="col" class="gw-catalog-num gw-catalog-wide">Faculty</th>
+                        <th scope="col" class="gw-catalog-num gw-catalog-wide">Classes this term</th>
+                        <th scope="col">Status</th>
+                        <th scope="col" class="gw-catalog-actions"><span class="gw-sr-only">Actions</span></th>
+                    </tr>
+                </thead>
+                <tbody data-sub-rows></tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+@* ---------- Add / edit a subject ---------- *@
+<div id="gw-sub-modal" class="gw-modal-backdrop" hidden>
+    <div class="gw-panel gw-card-raised gw-modal-card gw-catalog-card" role="dialog" aria-modal="true" aria-labelledby="gw-sub-modal-title">
+        <div class="gw-panel-head">
+            <h2 id="gw-sub-modal-title" class="gw-panel-title" data-sub-modal-title>Add subject</h2>
+        </div>
+        <div class="gw-modal-top">
+            <p class="gw-muted">Fields marked <em>required</em> must be filled in.</p>
+            <button type="button" class="gw-iconbtn gw-modal-close" data-modal-close aria-label="Close" title="Close">
+                <img src="@Url.Content("~/Content/img/icons/close.svg")" alt="" width="20" height="20" />
+            </button>
+        </div>
+
+        <form class="gw-user-form gw-catalog-form" id="gw-sub-form" novalidate>
+            <div class="gw-panel-body gw-catalog-form-body">
+                <div class="gw-alert" role="alert" data-sub-form-error hidden></div>
+
+                <div class="gw-user-control">
+                    <label for="sub-code">Subject code <span class="gw-user-req">required</span></label>
+                    <input type="text" id="sub-code" name="code" maxlength="12" autocomplete="off" spellcheck="false" autocapitalize="characters"
+                           placeholder="IPT102" aria-describedby="sub-code-hint sub-code-error" />
+                    <p class="gw-catalog-hint" id="sub-code-hint">2 to 12 letters, numbers or dashes.</p>
+                    <p class="gw-user-error" id="sub-code-error" hidden></p>
+                </div>
+                <div class="gw-user-control">
+                    <label for="sub-title">Subject title <span class="gw-user-req">required</span></label>
+                    <input type="text" id="sub-title" name="title" maxlength="150" autocomplete="off"
+                           placeholder="Integrative Programming and Technologies 2" aria-describedby="sub-title-error" />
+                    <p class="gw-user-error" id="sub-title-error" hidden></p>
+                </div>
+                <div class="gw-user-control gw-catalog-units">
+                    <label for="sub-units">Units <span class="gw-user-req">required</span></label>
+                    <input type="number" id="sub-units" name="units" min="0.5" max="10" step="0.5" inputmode="decimal"
+                           placeholder="3" aria-describedby="sub-units-hint sub-units-error" />
+                    <p class="gw-catalog-hint" id="sub-units-hint">From 0.5 to 10, in steps of 0.5 (for example 1, 1.5, 3).</p>
+                    <p class="gw-user-error" id="sub-units-error" hidden></p>
+                </div>
+                <div class="gw-user-control">
+                    <label class="gw-catalog-check">
+                        <input type="checkbox" id="sub-isActive" name="isActive" checked />
+                        Offered (faculty can create new classes for it)
+                    </label>
+                    <p class="gw-catalog-hint">Turn this off for a subject that is no longer offered. Its existing classes and grades stay.</p>
+                </div>
+            </div>
+
+            <div class="gw-modal-foot gw-stu-foot">
+                <button type="button" class="gw-btn gw-btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="gw-btn" data-sub-save>Save Subject</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section scripts {
+    @* The page script is in Scripts/admin-subjects.js. *@
+    <script src="@Url.Content("~/Scripts/admin-subjects.js")?v=@System.IO.File.GetLastWriteTimeUtc(Server.MapPath("~/Scripts/admin-subjects.js")).Ticks"></script>
+}

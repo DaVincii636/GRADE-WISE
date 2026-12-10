@@ -16,9 +16,18 @@
         <h1 class="gw-page-title">My courses</h1>
         <p class="gw-page-sub">Manage categories and enter scores.</p>
     </div>
-    <a href="@Url.Action("CreateCourse", "Faculty")" class="gw-btn" title="Create course">
-        <img src="@Url.Content("~/Content/img/icons/add.svg")" alt="" width="18" height="18" />Create course
-    </a>
+    <div class="gw-fcls-actions">
+        @* Official classes (Contract v5): My classes and Create class from authorized subjects and official sections. *@
+        <a href="@Url.Action("Classes", "Faculty")" class="gw-btn gw-btn-outline" title="My classes by term, with official rosters">
+            <img src="@Url.Content("~/Content/img/icons/list.svg")" alt="" width="18" height="18" />My classes
+        </a>
+        <a href="@Url.Action("CreateClass", "Faculty")" class="gw-btn gw-btn-outline" title="Create class (authorized subject, official section)">
+            <img src="@Url.Content("~/Content/img/icons/add.svg")" alt="" width="18" height="18" />Create class
+        </a>
+        <a href="@Url.Action("CreateCourse", "Faculty")" class="gw-btn" title="Create course">
+            <img src="@Url.Content("~/Content/img/icons/add.svg")" alt="" width="18" height="18" />Create course
+        </a>
+    </div>
 </div>
 
 @if (!string.IsNullOrEmpty(error))

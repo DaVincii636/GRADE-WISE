@@ -1,0 +1,99 @@
+@{
+    ViewBag.Title = "My classes";
+    // ?preview=1 loads Scripts/faculty-preview.js: clearly labelled sample data that is never saved.
+    var preview = string.Equals(Request.QueryString["preview"], "1", StringComparison.Ordinal);
+}
+
+@* My classes (Faculty): every class of the signed-in professor - official classes (subject + section + term) and older
+   ("legacy") courses - with the number of officially enrolled students. Only the professor's own classes are listed
+   (the server decides; Docs/Registrar-API.md, section 8.6). Grades, categories and appeals stay on the existing class
+   pages, which each row opens. The page script is Scripts/faculty-classes.js. *@
+<div class="gw-fcls" id="gw-fclasses"
+     data-list-url="@Url.Action("ClassList", "Faculty")"
+     data-course-url="@Url.Action("Course", "Faculty")"
+     data-roster-url="@Url.Action("Roster", "Faculty")">
+
+    <div class="gw-page-head">
+        <div>
+            <h1 class="gw-page-title">My classes</h1>
+            <p class="gw-page-sub">Your classes by term, with their official rosters. Open a class to enter scores.</p>
+        </div>
+        <div class="gw-fcls-actions">
+            <a href="@Url.Action("Index", "Faculty")" class="gw-btn gw-btn-outline">
+                <img src="@Url.Content("~/Content/img/icons/back.svg")" alt="" width="18" height="18" />Back to courses
+            </a>
+            <a href="@Url.Action("CreateClass", "Faculty")@(preview ? "?preview=1" : "")" class="gw-btn">
+                <img src="@Url.Content("~/Content/img/icons/add.svg")" alt="" width="18" height="18" />Create class
+            </a>
+        </div>
+    </div>
+
+    <noscript>
+        <div class="gw-alert" role="alert">This page needs JavaScript. Turn JavaScript on and reload the page.</div>
+    </noscript>
+
+    <form id="gw-fcls-token" hidden>@Html.AntiForgeryToken()</form>
+
+    <div class="gw-alert gw-alert-warn" role="status" data-fcls-connection hidden></div>
+
+    <section class="gw-panel gw-fcls-list" aria-labelledby="gw-fcls-title">
+        <div class="gw-panel-head">
+            <h2 class="gw-panel-title" id="gw-fcls-title">Classes</h2>
+        </div>
+        <div class="gw-panel-body gw-catalog-controls">
+            <div class="gw-fcls-field">
+                <label for="gw-fcls-term">Academic term</label>
+                <select id="gw-fcls-term" class="gw-inline-select" disabled>
+                    <option value="">All terms</option>
+                </select>
+            </div>
+            <div class="gw-catalog-search" role="search" aria-label="Search classes">
+                <label for="gw-fcls-search">Search</label>
+                <input type="search" id="gw-fcls-search" class="gw-inline-select" placeholder="Subject or section" autocomplete="off" spellcheck="false" disabled />
+            </div>
+            <p class="gw-catalog-count" id="gw-fcls-count" aria-live="polite"></p>
+        </div>
+
+        <div class="gw-catalog-state" data-fcls-state="loading" role="status">
+            <span class="gw-stu-spinner" aria-hidden="true"></span> Loading your classes&hellip;
+        </div>
+        <div class="gw-catalog-state" data-fcls-state="error" hidden>
+            <div class="gw-alert" role="alert"><strong>Your classes could not be loaded.</strong> <span data-fcls-error></span></div>
+            <button type="button" class="gw-btn gw-btn-small gw-btn-outline" data-fcls-retry>Try again</button>
+            <p class="gw-muted gw-fcls-fallback">Your courses, scores and appeals are still on <a href="@Url.Action("Index", "Faculty")">My courses</a>.</p>
+        </div>
+        <div class="gw-catalog-state gw-empty-state" data-fcls-state="empty" hidden>
+            <p class="gw-catalog-empty-title">You have no classes yet.</p>
+            <p class="gw-muted">Choose <strong>Create class</strong> to open one of your authorized subjects in an official section.</p>
+        </div>
+        <div class="gw-catalog-state gw-empty-state" data-fcls-state="nomatch" hidden>
+            <p class="gw-catalog-empty-title">No classes match.</p>
+            <button type="button" class="gw-btn gw-btn-small gw-btn-outline" data-fcls-clear>Show all classes</button>
+        </div>
+
+        <div class="gw-table-wrap gw-catalog-tablewrap" data-fcls-state="table" hidden>
+            <table class="gw-table gw-catalog-table gw-fcls-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Subject</th>
+                        <th scope="col">Section</th>
+                        <th scope="col" class="gw-fcls-wide">Term</th>
+                        <th scope="col" class="gw-catalog-num">Enrolled</th>
+                        <th scope="col" class="gw-fcls-wide">Type</th>
+                        <th scope="col" class="gw-catalog-actions"><span class="gw-sr-only">Actions</span></th>
+                    </tr>
+                </thead>
+                <tbody data-fcls-rows></tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+@section scripts {
+    @if (preview)
+    {
+        @* Sample data only, loaded with ?preview=1. It must load before the page script. *@
+        <script src="@Url.Content("~/Scripts/faculty-preview.js")?v=@System.IO.File.GetLastWriteTimeUtc(Server.MapPath("~/Scripts/faculty-preview.js")).Ticks"></script>
+    }
+    <script src="@Url.Content("~/Scripts/faculty-classes.js")?v=@System.IO.File.GetLastWriteTimeUtc(Server.MapPath("~/Scripts/faculty-classes.js")).Ticks"></script>
+}

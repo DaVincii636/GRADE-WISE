@@ -301,6 +301,19 @@
     <Content Include="Scripts\faculty-appeal.js" />
     <Content Include="Scripts\admin-accounts.js" />
     <Content Include="Scripts\admin-create-user.js" />
+    <Content Include="Scripts\admin-enrollment-preview.js" />
+    <Content Include="Scripts\admin-enrollment.js" />
+    <Content Include="Scripts\admin-faculty.js" />
+    <Content Include="Scripts\admin-programs.js" />
+    <Content Include="Scripts\admin-sections.js" />
+    <Content Include="Scripts\admin-students.js" />
+    <Content Include="Scripts\admin-subjects.js" />
+    <Content Include="Scripts\faculty-classes.js" />
+    <Content Include="Scripts\faculty-create-class.js" />
+    <Content Include="Scripts\faculty-preview.js" />
+    <Content Include="Scripts\faculty-roster.js" />
+    <Content Include="Scripts\student-classes.js" />
+    <Content Include="Scripts\student-preview.js" />
     <Content Include="Scripts\admin-terms.js" />
     <Content Include="Scripts\faculty-assessment.js" />
     <Content Include="Scripts\faculty-course.js" />
@@ -365,6 +378,17 @@
     <Content Include="Views\Student\_History.cshtml" />
     <Content Include="Views\Student\WhatIf.cshtml" />
     <Content Include="Views\Account\ForceChangePassword.cshtml" />
+    <Content Include="Views\Admin\Programs.cshtml" />
+    <Content Include="Views\Admin\Students.cshtml" />
+    <Content Include="Views\Shared\_AdminNav.cshtml" />
+    <Content Include="Views\Admin\Faculty.cshtml" />
+    <Content Include="Views\Admin\Subjects.cshtml" />
+    <Content Include="Views\Admin\Sections.cshtml" />
+    <Content Include="Views\Admin\Enrollment.cshtml" />
+    <Content Include="Views\Faculty\Classes.cshtml" />
+    <Content Include="Views\Faculty\CreateClass.cshtml" />
+    <Content Include="Views\Faculty\Roster.cshtml" />
+    <Content Include="Views\Student\Classes.cshtml" />
   </ItemGroup>
   <ItemGroup>
     <Folder Include="App_Data\" />
@@ -397,7 +421,7 @@
     <Content Include="Scripts\jquery-3.7.0.min.map" />
   </ItemGroup>
   <ItemGroup>
-    <TypeScriptCompile Include="Scripts\gw-globals.d.ts" />
+	  <None Include="Scripts\gw-globals.d.ts" />
   </ItemGroup>
   <ItemGroup>
     <Service Include="{4A0DDDB5-7A95-4FBF-97CC-616D07737A77}" />

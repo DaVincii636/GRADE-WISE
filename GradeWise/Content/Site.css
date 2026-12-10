@@ -1271,8 +1271,15 @@ input[type="range"] {
 }
 
 /* ---------- Distribution range modal ---------- */
+/* The page behind an open modal does not scroll. If the page had a scrollbar, gw-modal.js also adds
+   gw-modal-keep-gutter to <html>, which keeps the scrollbar's space so the page does not get wider and
+   nothing (content, header, footer) moves sideways when a modal opens or closes. */
 body.gw-modal-open {
     overflow: hidden;
+}
+
+html.gw-modal-keep-gutter {
+    scrollbar-gutter: stable;
 }
 
 .gw-modal-backdrop {
@@ -10169,4 +10176,1767 @@ button.gw-ap-score {
     background: transparent;
     border-top: 0;
     padding-top: 16px;
+}
+
+/* ==========================================================================
+   Admin > Students (Views/Admin/Students.cshtml, Scripts/admin-students.js)
+   The student list, "Add one student" and "Import students" (CSV). Reuses the shared page title,
+   toolbar, panel, table, alert, badge, modal and Add user field styles; only the parts below are new.
+   ========================================================================== */
+.gw-students [hidden],
+.gw-stu-add-card [hidden],
+.gw-stu-import-card [hidden] {
+    display: none;
+}
+
+/* ---------- the list ---------- */
+.gw-stu-list .gw-stu-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 10px 16px;
+    border-bottom: var(--gw-outline);
+}
+
+.gw-stu-list .gw-stu-search {
+    flex: 1 1 260px;
+    max-width: 440px;
+}
+
+    .gw-stu-list .gw-stu-search label {
+        display: block;
+        margin: 0 0 6px;
+        font-weight: 700;
+    }
+
+    .gw-stu-list .gw-stu-search input {
+        box-sizing: border-box;
+        width: 100%;
+        height: 42px;
+        padding: 0 12px;
+        font-size: 1rem;
+    }
+
+.gw-stu-list .gw-stu-count {
+    margin: 0;
+    color: var(--gw-muted);
+    font-size: 0.9rem;
+}
+
+.gw-stu-list .gw-stu-state {
+    padding: 22px 18px;
+}
+
+    .gw-stu-list .gw-stu-state .gw-alert {
+        margin-bottom: 12px;
+    }
+
+.gw-stu-list .gw-stu-empty-title {
+    margin: 0 0 6px;
+    font-size: 1.05rem;
+    font-weight: 700;
+}
+
+.gw-stu-list .gw-empty-state p.gw-muted {
+    margin: 0 0 4px;
+}
+
+.gw-stu-list .gw-stu-spinner {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    margin-right: 8px;
+    vertical-align: -2px;
+    border: 2px solid var(--gw-ink);
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: gw-stu-spin 0.8s linear infinite;
+}
+
+@keyframes gw-stu-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .gw-stu-list .gw-stu-spinner {
+        animation: none;
+    }
+}
+
+.gw-stu-list .gw-table-wrap {
+    border: 0;
+}
+
+.gw-stu-table .gw-stu-cell-no,
+.gw-stu-table .gw-stu-cell-year {
+    white-space: nowrap;
+}
+
+.gw-stu-table .gw-stu-cell-email {
+    overflow-wrap: anywhere;
+}
+
+.gw-stu-list .gw-stu-more {
+    margin: 0;
+    padding: 10px 18px;
+    border-top: var(--gw-outline);
+    color: var(--gw-muted);
+    font-size: 0.9rem;
+}
+
+/* ---------- Add one student ---------- */
+.gw-stu-add-card {
+    max-width: 720px;
+}
+
+    .gw-stu-add-card .gw-modal-top p {
+        margin: 0;
+    }
+
+    .gw-stu-add-card .gw-stu-form {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+    }
+
+    .gw-stu-add-card .gw-stu-form-body {
+        overflow-y: auto;
+    }
+
+    .gw-stu-add-card .gw-stu-hint {
+        margin: 6px 0 0;
+        color: var(--gw-muted);
+        font-size: 0.85rem;
+    }
+
+    .gw-stu-add-card .gw-user-control select:disabled {
+        background-color: var(--gw-head);   /* colour only, so main's drawn dropdown arrow stays */
+        color: var(--gw-muted);
+    }
+
+.gw-stu-foot {
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+    .gw-stu-foot .gw-btn {
+        margin: 0;
+    }
+
+/* ---------- Import students ---------- */
+.gw-stu-import-card {
+    max-width: 1100px;
+}
+
+    .gw-stu-import-card .gw-modal-top p {
+        margin: 0;
+    }
+
+    .gw-stu-import-card .gw-stu-import-body {
+        overflow-y: auto;
+        min-height: 0;
+    }
+
+/* the five steps */
+.gw-stu-steps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    padding: 12px 18px;
+    list-style: none;
+    border-bottom: 1.5px dashed var(--gw-ink);
+    background: var(--gw-head);
+}
+
+    .gw-stu-steps li {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 4px 10px 4px 4px;
+        border: 1.5px dashed var(--gw-line);
+        background: var(--gw-paper);
+        color: var(--gw-muted);
+        font-size: 0.9rem;
+    }
+
+        .gw-stu-steps li.gw-stu-step-now {
+            border: var(--gw-outline);
+            background: var(--gw-lime);
+            color: var(--gw-ink);
+            font-weight: 700;
+        }
+
+        .gw-stu-steps li.gw-stu-step-done {
+            border: var(--gw-outline);
+            background: var(--gw-lime-pale);
+            color: var(--gw-ink);
+        }
+
+            .gw-stu-steps li.gw-stu-step-done::after {
+                content: "\2713";
+                font-weight: 700;
+            }
+
+.gw-stu-step-no {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border: var(--gw-outline);
+    background: var(--gw-paper);
+    color: var(--gw-ink);
+    font-family: var(--gw-font-pixel);
+    font-size: 0.75rem;
+}
+
+/* steps 1-3 */
+.gw-stu-import-card .gw-stu-block + .gw-stu-block {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1.5px dashed var(--gw-ink);
+}
+
+.gw-stu-import-card .gw-stu-block-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 8px;
+    font-size: 1.05rem;
+    font-weight: 700;
+}
+
+.gw-stu-import-card .gw-stu-block p {
+    margin: 0 0 10px;
+}
+
+.gw-stu-import-card .gw-stu-example-wrap {
+    border: var(--gw-outline);
+    margin-bottom: 10px;
+}
+
+.gw-stu-import-card .gw-stu-example th,
+.gw-stu-import-card .gw-stu-example td {
+    padding: 6px 10px;
+    font-size: 0.85rem;
+    white-space: nowrap;
+}
+
+.gw-stu-import-card .gw-stu-example th {
+    background: var(--gw-head);
+}
+
+.gw-stu-import-card .gw-stu-rules {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px 28px;
+    margin: 0 0 8px;
+    padding-left: 20px;
+}
+
+.gw-stu-import-card .gw-stu-save-note {
+    font-size: 0.9rem;
+}
+
+/* the drop box (the whole box is the file picker's label) */
+.gw-stu-import-card .gw-stu-drop {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 6px 10px;
+    padding: 18px;
+    border: 2px dashed var(--gw-ink);
+    background: var(--gw-paper);
+    text-align: center;
+    cursor: pointer;
+}
+
+    .gw-stu-import-card .gw-stu-drop:hover,
+    .gw-stu-import-card .gw-stu-drop.gw-stu-drop-over {
+        background: var(--gw-lime-pale);
+    }
+
+    .gw-stu-import-card .gw-stu-drop.gw-stu-drop-over {
+        border-style: solid;
+    }
+
+    .gw-stu-import-card .gw-stu-drop:focus-within {
+        outline: 3px solid var(--gw-lavender);
+        outline-offset: 2px;
+    }
+
+.gw-stu-import-card .gw-stu-drop-main {
+    font-weight: 700;
+    font-size: 1.05rem;
+}
+
+.gw-stu-import-card .gw-stu-drop-or,
+.gw-stu-import-card .gw-stu-drop-hint {
+    color: var(--gw-muted);
+    font-size: 0.88rem;
+}
+
+.gw-stu-import-card .gw-stu-drop-hint {
+    flex-basis: 100%;
+}
+
+.gw-stu-import-card .gw-stu-drop-btn {
+    margin: 0;
+    pointer-events: none;
+}
+
+/* the real file input stays in the box for keyboard and screen-reader users, but is not drawn */
+.gw-stu-import-card .gw-stu-file-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    overflow: hidden;
+}
+
+.gw-stu-import-card [data-stu-file-error] {
+    margin: 12px 0 0;
+}
+
+/* steps 4-5 */
+.gw-stu-import-card .gw-stu-file {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 10px;
+    padding: 10px 12px;
+    border: var(--gw-outline);
+    background: var(--gw-head);
+}
+
+.gw-stu-import-card .gw-stu-file-label {
+    font-family: var(--gw-font-pixel);
+    font-size: 0.75rem;
+}
+
+.gw-stu-import-card .gw-stu-file-name {
+    overflow-wrap: anywhere;
+}
+
+.gw-stu-import-card .gw-stu-file-actions {
+    display: flex;
+    gap: 8px;
+    margin-left: auto;
+}
+
+    .gw-stu-import-card .gw-stu-file-actions .gw-btn {
+        margin: 0;
+    }
+
+.gw-stu-import-card .gw-stu-summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 14px 0;
+}
+
+.gw-stu-import-card .gw-stu-chip {
+    padding: 4px 10px;
+    border: var(--gw-outline);
+    background: var(--gw-paper);
+}
+
+.gw-stu-import-card .gw-stu-chip-ok {
+    background: var(--gw-lime-pale);
+}
+
+.gw-stu-import-card .gw-stu-chip-bad {
+    border: 2px solid var(--gw-orange);
+}
+
+.gw-stu-import-card .gw-stu-filter {
+    margin: 0 0 10px;
+}
+
+    .gw-stu-import-card .gw-stu-filter input {
+        margin-right: 6px;
+    }
+
+.gw-stu-import-card .gw-stu-preview-wrap {
+    border: var(--gw-outline);
+    max-height: 360px;
+    overflow: auto;
+}
+
+.gw-stu-import-card .gw-stu-preview th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--gw-head);
+    white-space: nowrap;
+}
+
+.gw-stu-import-card .gw-stu-preview th,
+.gw-stu-import-card .gw-stu-preview td {
+    padding: 7px 8px;
+    font-size: 0.86rem;
+    vertical-align: top;
+    overflow-wrap: anywhere;
+}
+
+.gw-stu-import-card .gw-stu-preview .gw-stu-cell-row {
+    color: var(--gw-muted);
+    white-space: nowrap;
+}
+
+.gw-stu-import-card .gw-stu-preview tr.gw-stu-row-bad td {
+    background: #fdf2ea;
+}
+
+.gw-stu-import-card .gw-stu-preview td.gw-stu-cell-bad {
+    background: #fbdcc8;
+    box-shadow: inset 0 -3px 0 var(--gw-orange);
+    font-weight: 700;
+}
+
+.gw-stu-import-card .gw-stu-preview .gw-stu-cell-empty {
+    color: var(--gw-muted);
+}
+
+.gw-stu-import-card .gw-stu-cell-status {
+    white-space: nowrap;
+}
+
+.gw-stu-import-card .gw-stu-status-ok {
+    background: var(--gw-lime-pale);
+}
+
+.gw-stu-import-card .gw-stu-status-bad {
+    background: var(--gw-paper);
+    border: 2px solid var(--gw-orange);
+}
+
+.gw-stu-import-card .gw-stu-cell-errors {
+    min-width: 200px;
+    overflow-wrap: normal;
+}
+
+.gw-stu-import-card .gw-stu-errors {
+    margin: 0;
+    padding-left: 16px;
+    color: #b3470d;
+    font-weight: 700;
+}
+
+    .gw-stu-import-card .gw-stu-errors li + li {
+        margin-top: 3px;
+    }
+
+.gw-stu-import-card [data-stu-phase="result"] .gw-alert {
+    margin: 0;
+}
+
+    .gw-stu-import-card [data-stu-phase="result"] .gw-alert + .gw-alert {
+        margin-top: 12px;
+    }
+
+.gw-stu-import-card .gw-stu-email-failures {
+    margin: 8px 0 0;
+    padding-left: 18px;
+    max-height: 180px;
+    overflow-y: auto;
+}
+
+/* ---------- smaller screens ---------- */
+@media (max-width: 767.98px) {
+    .gw-stu-steps li {
+        font-size: 0.82rem;
+    }
+
+    .gw-stu-import-card .gw-stu-rules {
+        grid-template-columns: 1fr;
+    }
+
+    .gw-stu-import-card .gw-stu-file-actions {
+        margin-left: 0;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .gw-stu-toolbar .gw-btn {
+        flex: 1 1 100%;
+        text-align: center;
+    }
+
+    .gw-stu-table .gw-stu-cell-email {
+        display: none;
+    }
+}
+
+
+/* ==========================================================================
+   Admin navigation (Views/Shared/_AdminNav.cshtml) - the tab row at the top of every Admin page.
+   Looks like the role tabs on the Accounts page: joined outlined tabs, the current one lifted with a lime bar.
+   ========================================================================== */
+.gw-admin-nav {
+    margin: 0 0 22px;
+}
+
+/* the tabs wrap onto a second row on narrow screens, so none is hidden off-screen */
+.gw-admin-nav-list {
+    display: flex;
+    flex-wrap: wrap;
+    margin: 0;
+    padding: 0 1.5px 1.5px 0;
+    list-style: none;
+}
+
+    .gw-admin-nav-list li {
+        flex: 0 0 auto;
+    }
+
+.gw-admin-nav-link {
+    position: relative;
+    display: block;
+    margin: 0 -1.5px -1.5px 0;
+    padding: 8px 16px;
+    background: var(--gw-head);
+    color: var(--gw-ink);
+    border: var(--gw-outline);
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+    .gw-admin-nav-link:hover {
+        background: var(--gw-lime-pale);
+        color: var(--gw-ink);
+    }
+
+    .gw-admin-nav-link:focus-visible {
+        z-index: 2;
+        outline: 3px solid var(--gw-lavender);
+        outline-offset: 0;
+    }
+
+    .gw-admin-nav-link.gw-admin-nav-current {
+        z-index: 1;
+        background: var(--gw-paper);
+        box-shadow: inset 0 4px 0 var(--gw-lime);
+    }
+
+/* ==========================================================================
+   Admin > Programs (Views/Admin/Programs.cshtml, Scripts/admin-programs.js)
+   ========================================================================== */
+.gw-programs [hidden],
+.gw-prg-card [hidden] {
+    display: none;
+}
+
+.gw-prg-list .gw-prg-state {
+    padding: 22px 18px;
+}
+
+    .gw-prg-list .gw-prg-state .gw-alert {
+        margin-bottom: 12px;
+    }
+
+.gw-prg-list .gw-prg-empty-title {
+    margin: 0 0 6px;
+    font-size: 1.05rem;
+    font-weight: 700;
+}
+
+.gw-prg-list .gw-empty-state p.gw-muted {
+    margin: 0;
+}
+
+.gw-prg-list .gw-table-wrap {
+    position: relative;   /* keeps the hidden "Actions" header label inside the table's scroll box */
+    border: 0;
+}
+
+.gw-prg-table .gw-prg-cell-num {
+    text-align: right;
+    white-space: nowrap;
+}
+
+.gw-prg-table .gw-prg-cell-actions {
+    width: 1%;
+    white-space: nowrap;
+    text-align: right;
+}
+
+    .gw-prg-table .gw-prg-cell-actions .gw-btn {
+        margin: 0;
+    }
+
+.gw-prg-table tr.gw-prg-row-off td {
+    color: var(--gw-muted);
+}
+
+.gw-prg-table .gw-prg-status-on {
+    background: var(--gw-lime-pale);
+}
+
+.gw-prg-table .gw-prg-status-off {
+    background: var(--gw-paper);
+    border-style: dashed;
+}
+
+.gw-prg-card {
+    max-width: 560px;
+}
+
+    .gw-prg-card .gw-modal-top p {
+        margin: 0;
+    }
+
+    .gw-prg-card .gw-prg-form {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+    }
+
+    .gw-prg-card .gw-prg-form-body {
+        overflow-y: auto;
+    }
+
+    .gw-prg-card .gw-user-control + .gw-user-control {
+        margin-top: 16px;
+    }
+
+    .gw-prg-card input[readonly] {
+        background: var(--gw-head);
+        color: var(--gw-muted);
+    }
+
+    .gw-prg-card .gw-stu-hint {
+        margin: 6px 0 0;
+        color: var(--gw-muted);
+        font-size: 0.85rem;
+    }
+
+    .gw-prg-card .gw-user-control .gw-prg-check {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 0;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+        .gw-prg-card .gw-user-control .gw-prg-check input {
+            flex: 0 0 auto;
+            width: 20px;
+            height: 20px;
+            margin: 0;
+            padding: 0;
+            accent-color: var(--gw-ink);
+        }
+
+@media (max-width: 575.98px) {
+    .gw-prg-table .gw-prg-cell-count,
+    .gw-prg-table .gw-prg-cell-years {
+        display: none;
+    }
+
+    .gw-prg-table th,
+    .gw-prg-table td {
+        padding: 8px;
+    }
+
+        .gw-prg-table th.gw-prg-cell-num {
+            white-space: normal;
+        }
+}
+
+
+
+
+/* ==========================================================================
+   Admin > Subjects and Admin > Faculty (Views/Admin/Subjects.cshtml, Faculty.cshtml;
+   Scripts/admin-subjects.js, admin-faculty.js). Shared "catalogue" look (gw-catalog-*), like the Programs page.
+   ========================================================================== */
+.gw-subjects [hidden],
+.gw-faculty [hidden],
+.gw-catalog-card [hidden] {
+    display: none;
+}
+
+.gw-catalog-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 10px 16px;
+    border-bottom: var(--gw-outline);
+}
+
+.gw-catalog-search {
+    flex: 1 1 260px;
+    max-width: 440px;
+}
+
+    .gw-catalog-search label {
+        display: block;
+        margin: 0 0 6px;
+        font-weight: 700;
+    }
+
+    .gw-catalog-search input {
+        box-sizing: border-box;
+        width: 100%;
+        height: 42px;
+        padding: 0 12px;
+        font-size: 1rem;
+    }
+
+.gw-catalog-count {
+    margin: 0;
+    color: var(--gw-muted);
+    font-size: 0.9rem;
+}
+
+.gw-catalog-state {
+    padding: 22px 18px;
+}
+
+    .gw-catalog-state .gw-alert {
+        margin-bottom: 12px;
+    }
+
+    .gw-catalog-state p.gw-muted {
+        margin: 0;
+    }
+
+.gw-catalog-empty-title {
+    margin: 0 0 6px;
+    font-size: 1.05rem;
+    font-weight: 700;
+}
+
+.gw-catalog-tablewrap {
+    position: relative;   /* keeps the hidden "Actions" header label inside the table's scroll box */
+    border: 0;
+}
+
+.gw-catalog-table .gw-catalog-num {
+    text-align: right;
+    white-space: nowrap;
+}
+
+.gw-catalog-table .gw-catalog-actions {
+    width: 1%;
+    white-space: nowrap;
+    text-align: right;
+}
+
+    .gw-catalog-table .gw-catalog-actions .gw-btn {
+        margin: 0;
+    }
+
+.gw-catalog-table .gw-catalog-phone-line {
+    display: none;
+}
+
+.gw-catalog-table tr.gw-catalog-row-off td {
+    color: var(--gw-muted);
+}
+
+.gw-catalog-on {
+    background: var(--gw-lime-pale);
+}
+
+.gw-catalog-off {
+    background: var(--gw-paper);
+    border-style: dashed;
+}
+
+/* dialogs (paired with .gw-modal-card so Responsive.css ".gw-panel { max-width: 100% }", loaded later, does not widen them) */
+.gw-modal-card.gw-catalog-card {
+    max-width: 560px;
+}
+
+    .gw-catalog-card .gw-modal-top p {
+        margin: 0;
+    }
+
+    .gw-catalog-card .gw-catalog-form {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+    }
+
+    .gw-catalog-card .gw-catalog-form-body {
+        overflow-y: auto;
+    }
+
+    .gw-catalog-card .gw-user-control + .gw-user-control {
+        margin-top: 16px;
+    }
+
+    .gw-catalog-card input[readonly] {
+        background: var(--gw-head);
+        color: var(--gw-muted);
+    }
+
+    .gw-catalog-card .gw-catalog-hint {
+        margin: 6px 0 0;
+        color: var(--gw-muted);
+        font-size: 0.85rem;
+    }
+
+    .gw-catalog-card .gw-catalog-units input {
+        max-width: 160px;
+    }
+
+    .gw-catalog-card .gw-user-control .gw-catalog-check {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 0;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+        .gw-catalog-card .gw-user-control .gw-catalog-check input {
+            flex: 0 0 auto;
+            width: 20px;
+            height: 20px;
+            margin: 0;
+            padding: 0;
+            accent-color: var(--gw-ink);
+        }
+
+/* ---------- Faculty page ---------- */
+.gw-fac-accounts-note {
+    margin: 0 0 16px;
+}
+
+.gw-fac-table .gw-fac-who {
+    min-width: 180px;
+}
+
+.gw-fac-table .gw-fac-name {
+    display: block;
+    font-weight: 700;
+}
+
+.gw-fac-table .gw-fac-email {
+    display: block;
+    color: var(--gw-muted);
+    font-size: 0.88rem;
+    overflow-wrap: anywhere;
+}
+
+.gw-fac-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.gw-fac-chip {
+    padding: 1px 8px;
+    border: var(--gw-outline);
+    background: var(--gw-lime-pale);
+    font-family: var(--gw-font-pixel);
+    font-size: 0.75rem;
+    line-height: 1.6;
+}
+
+.gw-fac-chip-more {
+    background: var(--gw-paper);
+    border-style: dashed;
+}
+
+.gw-modal-card.gw-fac-card {
+    max-width: 640px;
+}
+
+    .gw-fac-card .gw-fac-body {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+    }
+
+.gw-fac-pick-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 8px 16px;
+    margin-bottom: 10px;
+}
+
+.gw-fac-selected {
+    margin: 0;
+    font-weight: 700;
+}
+
+.gw-fac-options {
+    margin: 0;
+    padding: 0;
+    border: var(--gw-outline);
+    max-height: min(46vh, 380px);
+    overflow-y: auto;
+}
+
+.gw-fac-option {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin: 0;
+    padding: 10px 12px;
+    cursor: pointer;
+}
+
+    .gw-fac-option + .gw-fac-option {
+        border-top: 1.5px dashed var(--gw-line);
+    }
+
+    .gw-fac-option:hover {
+        background: var(--gw-lime-pale);
+    }
+
+    .gw-fac-option input {
+        flex: 0 0 auto;
+        width: 18px;
+        height: 18px;
+        margin: 2px 0 0;
+        accent-color: var(--gw-ink);
+    }
+
+    .gw-fac-option input:disabled + .gw-fac-option-text {
+        color: var(--gw-muted);
+    }
+
+.gw-fac-option-off {
+    margin-left: 6px;
+}
+
+.gw-fac-options-empty {
+    margin: 0;
+    padding: 12px;
+}
+
+@media (max-width: 575.98px) {
+    .gw-catalog-table .gw-catalog-wide,
+    .gw-catalog-table .gw-catalog-units-col {
+        display: none;
+    }
+
+    .gw-catalog-table .gw-catalog-phone-line {
+        display: block;
+        color: var(--gw-muted);
+        font-size: 0.85rem;
+    }
+
+    /* .gw-table.gw-catalog-table: stronger than Responsive.css ".gw-table td { padding: 8px 9px }", loaded later */
+    .gw-table.gw-catalog-table th,
+    .gw-table.gw-catalog-table td {
+        padding: 8px 4px;
+    }
+
+    .gw-fac-table .gw-fac-who {
+        min-width: 0;
+    }
+}
+
+
+/* ==========================================================================
+   Admin > Sections (Views/Admin/Sections.cshtml; Scripts/admin-sections.js). Uses the shared catalogue look
+   (gw-catalog-*) of the Subjects and Faculty pages; only what is particular to sections is here (gw-sec-*).
+   ========================================================================== */
+.gw-sections [hidden],
+.gw-sec-detail-card [hidden] {
+    display: none;
+}
+
+.gw-sec-term {
+    flex: 0 1 340px;
+    min-width: 0;
+}
+
+    .gw-sec-term label {
+        display: block;
+        margin: 0 0 6px;
+        font-weight: 700;
+    }
+
+    .gw-sec-term select {
+        box-sizing: border-box;
+        width: 100%;
+        height: 42px;
+        padding: 0 12px;
+        font-size: 1rem;
+    }
+
+.gw-sec-term-note {
+    margin: 0;
+    padding: 12px 18px;
+    border-bottom: var(--gw-outline);
+    background: var(--gw-head);
+    font-weight: 700;
+}
+
+.gw-sec-table .gw-sec-name strong {
+    display: block;
+}
+
+.gw-sec-table .gw-sec-py {
+    white-space: nowrap;
+}
+
+.gw-sec-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+}
+
+    .gw-sec-actions .gw-btn.gw-sec-delete {
+        color: var(--gw-red);
+    }
+
+/* add / edit: a locked program or year level keeps the drawn dropdown arrow (colour only) */
+.gw-catalog-card .gw-user-control select:disabled {
+    background-color: var(--gw-head);
+    color: var(--gw-muted);
+    cursor: not-allowed;
+}
+
+.gw-catalog-card .gw-sec-year select {
+    max-width: 240px;
+}
+
+/* the read-only section view */
+.gw-modal-card.gw-sec-detail-card {
+    max-width: 680px;
+}
+
+    .gw-sec-detail-card .gw-sec-detail-body {
+        overflow-y: auto;
+    }
+
+    .gw-sec-detail-card .gw-sec-detail-state + .gw-sec-detail-note {
+        margin-top: 14px;
+    }
+
+    .gw-sec-detail-card .gw-catalog-tablewrap {
+        border: var(--gw-outline);
+    }
+
+.gw-sec-detail-table .gw-sec-subject-title {
+    display: block;
+    margin-top: 2px;
+    color: var(--gw-muted);
+    font-size: 0.88rem;
+}
+
+/* tablets: program and year level move under the section name, and the number headers may wrap */
+@media (max-width: 991.98px) {
+    .gw-sec-table .gw-sec-py {
+        display: none;
+    }
+
+    .gw-sec-table .gw-catalog-phone-line {
+        display: block;
+        color: var(--gw-muted);
+        font-size: 0.85rem;
+    }
+
+    .gw-sec-table th.gw-catalog-num {
+        white-space: normal;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .gw-sec-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .gw-sec-term {
+        flex-basis: 100%;
+    }
+}
+
+
+/* ==========================================================================
+   Admin > Students, academic profile (Views/Admin/Students.cshtml; Scripts/admin-students.js). The list shows the
+   same Users records as Accounts; this page edits only Program and Year Level (one student, or a CSV update).
+   ========================================================================== */
+.gw-stu-accounts-note {
+    margin: -6px 0 18px;
+    color: var(--gw-muted);
+    font-size: 0.92rem;
+}
+
+.gw-stu-list .gw-stu-filter-show {
+    flex: 0 1 260px;
+    min-width: 0;
+}
+
+    .gw-stu-list .gw-stu-filter-show label {
+        display: block;
+        margin: 0 0 6px;
+        font-weight: 700;
+    }
+
+    .gw-stu-list .gw-stu-filter-show select {
+        box-sizing: border-box;
+        width: 100%;
+        height: 42px;
+        padding: 0 12px;
+        font-size: 1rem;
+    }
+
+.gw-stu-table .gw-stu-name {
+    display: block;
+}
+
+/* folded into the name cell on small screens only (see the media queries below) */
+.gw-stu-table .gw-stu-phone-email,
+.gw-stu-table .gw-stu-phone-acct,
+.gw-stu-table .gw-stu-phone-year {
+    display: none;
+}
+
+.gw-stu-table .gw-stu-notset {
+    color: var(--gw-muted);
+    font-style: italic;
+}
+
+.gw-stu-table .gw-stu-cell-acct,
+.gw-stu-table .gw-stu-cell-actions {
+    width: 1%;
+    white-space: nowrap;
+}
+
+.gw-stu-table .gw-stu-cell-actions {
+    text-align: right;
+}
+
+    .gw-stu-table .gw-stu-cell-actions .gw-btn {
+        margin: 0;
+    }
+
+/* dialogs (paired with .gw-modal-card so Responsive.css ".gw-panel { max-width: 100% }", loaded later, does not widen them) */
+.gw-modal-card.gw-stu-edit-card {
+    max-width: 560px;
+}
+
+.gw-modal-card.gw-stu-import-card {
+    max-width: 1100px;
+}
+
+.gw-stu-identity {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 10px 18px;
+    margin: 0 0 18px;
+    padding: 12px 14px;
+    border: var(--gw-outline);
+    background: var(--gw-head);
+}
+
+    .gw-stu-identity dt {
+        margin: 0 0 2px;
+        color: var(--gw-muted);
+        font-size: 0.82rem;
+        font-weight: 700;
+    }
+
+    .gw-stu-identity dd {
+        margin: 0;
+        overflow-wrap: anywhere;
+    }
+
+@media (max-width: 767.98px) {
+    .gw-stu-table .gw-stu-cell-acct {
+        display: none;
+    }
+
+    .gw-stu-table .gw-stu-phone-acct {
+        display: block;
+        margin-top: 4px;
+    }
+}
+
+@media (max-width: 575.98px) {
+    /* the Email column is hidden on phones (rule above); the email is shown under the name instead */
+    .gw-stu-table .gw-stu-phone-email {
+        display: block;
+        margin-top: 2px;
+        color: var(--gw-muted);
+        font-size: 0.85rem;
+        overflow-wrap: anywhere;
+    }
+
+    /* Year Level moves under the Program, so the table fits a phone without scrolling sideways */
+    .gw-stu-table .gw-stu-cell-year {
+        display: none;
+    }
+
+    /* .gw-table.gw-stu-table: stronger than Responsive.css ".gw-table td { padding: 8px 9px }", loaded later */
+    .gw-table.gw-stu-table th,
+    .gw-table.gw-stu-table td {
+        padding: 8px 5px;
+    }
+
+    .gw-stu-table .gw-stu-phone-year {
+        display: block;
+        margin-top: 2px;
+        color: var(--gw-muted);
+        font-size: 0.85rem;
+    }
+
+    .gw-stu-list .gw-stu-filter-show {
+        flex-basis: 100%;
+    }
+}
+
+
+/* ==========================================================================
+   Admin > Enrollment (Views/Admin/Enrollment.cshtml; Scripts/admin-enrollment.js). Official enrollment by the Registrar.
+   Reuses the shared catalogue table and dialog styles (gw-catalog-*); only what is particular to this page is here.
+   ========================================================================== */
+.gw-renr [hidden],
+.gw-renr-status-card [hidden] {
+    display: none;
+}
+
+.gw-renr-preview {
+    margin: 0 0 16px;
+}
+
+.gw-renr-pick-body {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 12px 18px;
+}
+
+.gw-renr-field label {
+    display: block;
+    margin: 0 0 6px;
+    font-weight: 700;
+}
+
+.gw-renr-field select,
+.gw-renr-field input {
+    box-sizing: border-box;
+    width: 100%;
+    height: 42px;
+    padding: 0 12px;
+    font-size: 1rem;
+}
+
+.gw-renr-term {
+    flex: 0 1 340px;
+    min-width: 0;
+}
+
+.gw-renr-find {
+    position: relative;
+    flex: 1 1 340px;
+    min-width: 0;
+}
+
+.gw-renr-find-status {
+    min-height: 1.2em;
+    margin: 6px 0 0;
+    color: var(--gw-muted);
+    font-size: 0.85rem;
+}
+
+/* the list of matching students, under the search box */
+.gw-renr-results {
+    position: absolute;
+    z-index: 20;
+    top: 72px;
+    left: 0;
+    right: 0;
+    max-height: 320px;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+    background: var(--gw-paper);
+    border: var(--gw-outline);
+    box-shadow: 4px 4px 0 var(--gw-ink);
+}
+
+.gw-renr-result {
+    padding: 9px 12px;
+    cursor: pointer;
+}
+
+    .gw-renr-result + .gw-renr-result {
+        border-top: 1.5px dashed var(--gw-line);
+    }
+
+    .gw-renr-result:hover,
+    .gw-renr-result.gw-renr-result-active {
+        background: var(--gw-lime-pale);
+    }
+
+.gw-renr-result-top {
+    display: block;
+}
+
+.gw-renr-result-name {
+    font-weight: 700;
+}
+
+.gw-renr-result-meta {
+    display: block;
+    margin-top: 2px;
+    color: var(--gw-muted);
+    font-size: 0.85rem;
+}
+
+.gw-renr-term-note {
+    margin: 0;
+    padding: 12px 18px;
+    border-top: var(--gw-outline);
+    background: var(--gw-head);
+    font-weight: 700;
+}
+
+.gw-renr-state,
+.gw-renr-empty {
+    padding: 22px 18px;
+}
+
+    .gw-renr-state .gw-alert {
+        margin-bottom: 12px;
+    }
+
+.gw-renr-pick .gw-renr-state {
+    border-top: var(--gw-outline);
+}
+
+.gw-renr-empty-title {
+    margin: 0 0 6px;
+    font-size: 1.05rem;
+    font-weight: 700;
+}
+
+.gw-renr-empty p.gw-muted {
+    margin: 0;
+}
+
+/* the student and their status this term */
+.gw-renr-student-body {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    gap: 16px 24px;
+    align-items: start;
+}
+
+.gw-renr-facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px 18px;
+    margin: 0;
+}
+
+    .gw-renr-facts dt {
+        margin: 0 0 2px;
+        color: var(--gw-muted);
+        font-size: 0.82rem;
+        font-weight: 700;
+    }
+
+    .gw-renr-facts dd {
+        margin: 0;
+        overflow-wrap: anywhere;
+    }
+
+.gw-renr-notset {
+    color: var(--gw-muted);
+    font-style: italic;
+}
+
+.gw-renr-status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 14px;
+    border: var(--gw-outline);
+    background: var(--gw-head);
+}
+
+    .gw-renr-status p {
+        margin: 0;
+    }
+
+.gw-renr-status-label {
+    color: var(--gw-muted);
+    font-size: 0.82rem;
+    font-weight: 700;
+}
+
+.gw-renr-status-value {
+    margin: 4px 0 !important;
+    font-weight: 700;
+}
+
+.gw-renr-status-help {
+    font-size: 0.88rem;
+}
+
+.gw-renr-kind-regular {
+    background: var(--gw-lime-pale);
+}
+
+.gw-renr-kind-irregular {
+    background: var(--gw-lavender);
+}
+
+.gw-renr-kind-none {
+    background: var(--gw-paper);
+    border-style: dashed;
+}
+
+/* enroll in a subject */
+.gw-renr-add-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    gap: 12px 18px;
+    align-items: start;
+}
+
+.gw-renr-add-actions {
+    padding-top: 27px;
+}
+
+    .gw-renr-add-actions .gw-btn {
+        min-width: 120px;
+    }
+
+.gw-renr-add-form > .gw-alert {
+    margin: 0 0 14px;
+}
+
+.gw-renr-hint {
+    margin: 6px 0 0;
+    color: var(--gw-muted);
+    font-size: 0.85rem;
+}
+
+/* records */
+.gw-renr-table .gw-renr-subject-title {
+    display: block;
+    margin-top: 2px;
+    color: var(--gw-muted);
+    font-size: 0.88rem;
+}
+
+.gw-renr-table .gw-renr-date,
+.gw-renr-table .gw-renr-section-cell {
+    white-space: nowrap;
+}
+
+.gw-renr-table .gw-renr-phone-status {
+    display: none;
+}
+
+.gw-renr-table .gw-btn.gw-renr-drop {
+    color: var(--gw-red);
+}
+
+.gw-renr .gw-renr-show {
+    flex: 0 1 200px;
+}
+
+/* dialogs */
+/* .gw-user-form .gw-user-roles.gw-renr-kinds: two choices, not the three of the Add user page */
+.gw-user-form .gw-user-roles.gw-renr-kinds {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.gw-renr-status-card .gw-renr-status-section {
+    margin-top: 16px;
+}
+
+.gw-renr-status-card [data-renr-regular-note] {
+    margin-top: 10px;
+}
+
+.gw-renr-drop-what {
+    margin: 0 0 10px;
+}
+
+.gw-catalog-card .gw-user-control textarea {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    padding: 10px 12px;
+    background: var(--gw-paper);
+    color: var(--gw-ink);
+    border: var(--gw-outline);
+    border-radius: 0;
+    font-family: inherit;
+    font-size: 1rem;
+    resize: vertical;
+}
+
+/* tablets and phones: units, class and date move under the subject */
+@media (max-width: 991.98px) {
+    .gw-renr-student-body {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .gw-renr-table .gw-renr-wide {
+        display: none;
+    }
+
+    .gw-renr-table .gw-catalog-phone-line {
+        display: block;
+        margin-top: 2px;
+        color: var(--gw-muted);
+        font-size: 0.85rem;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .gw-renr-add-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .gw-renr-add-actions {
+        padding-top: 0;
+    }
+}
+
+@media (max-width: 575.98px) {
+    /* .gw-table.gw-renr-table: stronger than Responsive.css ".gw-table td { padding: 8px 9px }", loaded later */
+    .gw-table.gw-renr-table th,
+    .gw-table.gw-renr-table td {
+        padding: 8px 5px;
+    }
+
+    /* the Status column moves under the subject, so the table fits a phone */
+    .gw-renr-table .gw-renr-status-cell {
+        display: none;
+    }
+
+    .gw-renr-table .gw-renr-phone-status {
+        display: block;
+        margin-top: 4px;
+    }
+
+    .gw-user-form .gw-user-roles.gw-renr-kinds {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .gw-renr .gw-renr-show {
+        flex-basis: 100%;
+    }
+}
+
+
+/* ==========================================================================
+   Faculty: My classes, Create class, Class roster; Student: Enrolled subjects (Contract v5).
+   Views/Faculty/Classes.cshtml, CreateClass.cshtml, Roster.cshtml, Views/Student/Classes.cshtml.
+   They reuse the catalogue tables, badges and states (gw-catalog-*) and the enrollment page's facts and badges
+   (gw-renr-*); only what is particular to them is here.
+   ========================================================================== */
+.gw-fcls [hidden],
+.gw-fcc [hidden],
+.gw-frs [hidden],
+.gw-scls [hidden] {
+    display: none;
+}
+
+/* the buttons in a page header (also used on the faculty My courses header) */
+.gw-fcls-actions {
+    display: flex;
+    flex: 0 0 auto;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+    .gw-fcls-actions .gw-btn {
+        white-space: nowrap;
+    }
+
+.gw-fcls-table .gw-renr-subject-title,
+.gw-scls-table .gw-renr-subject-title {
+    display: block;
+    margin-top: 2px;
+    color: var(--gw-muted);
+    font-size: 0.88rem;
+}
+
+.gw-fcls-field {
+    flex: 0 1 300px;
+    min-width: 0;
+}
+
+    .gw-fcls-field label {
+        display: block;
+        margin: 0 0 6px;
+        font-weight: 700;
+    }
+
+    .gw-fcls-field select {
+        box-sizing: border-box;
+        width: 100%;
+        height: 42px;
+        padding: 0 12px;
+        font-size: 1rem;
+    }
+
+.gw-page-head + .gw-renr-preview {
+    margin-top: 14px;
+}
+
+.gw-fcls-fallback {
+    margin: 12px 0 0;
+}
+
+.gw-fcls-table .gw-fcls-section {
+    white-space: nowrap;
+}
+
+.gw-fcls-dropped {
+    display: block;
+    color: var(--gw-muted);
+    font-size: 0.8rem;
+}
+
+/* create class */
+.gw-fcc-state {
+    padding: 22px 18px;
+}
+
+    .gw-fcc-state .gw-alert {
+        margin-bottom: 12px;
+    }
+
+.gw-fcc-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px 18px;
+}
+
+    .gw-fcc-grid .gw-fcc-subject {
+        grid-column: span 2;
+    }
+
+.gw-fcc-summary {
+    margin-top: 14px;
+    padding: 12px 14px;
+    border: var(--gw-outline);
+    background: var(--gw-lime-pale);
+}
+
+#gw-fcc-form > .gw-panel-body > .gw-alert {
+    margin: 0 0 14px;
+}
+
+.gw-fcc-done .gw-fcls-actions {
+    justify-content: flex-start;
+    margin-top: 14px;
+}
+
+/* roster */
+.gw-frs-note {
+    margin: 0 0 4px;
+}
+
+.gw-frs-drop-note {
+    margin: 0;
+}
+
+/* student: enrolled subjects */
+.gw-scls-link {
+    margin: 0 0 14px;
+}
+
+.gw-scls-standing {
+    flex: 1 1 260px;
+    align-self: flex-end;
+    margin: 0 0 10px;
+}
+
+@media (max-width: 991.98px) {
+    .gw-fcc-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .gw-fcls-table .gw-fcls-wide,
+    .gw-frs-table .gw-fcls-wide,
+    .gw-scls-table .gw-fcls-wide {
+        display: none;
+    }
+
+    .gw-fcls-table .gw-catalog-phone-line,
+    .gw-frs-table .gw-catalog-phone-line,
+    .gw-scls-table .gw-catalog-phone-line {
+        display: block;
+        margin-top: 2px;
+        color: var(--gw-muted);
+        font-size: 0.85rem;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .gw-page-head:has(> .gw-fcls-actions) {
+        flex-direction: column;
+    }
+
+    .gw-fcls-actions {
+        justify-content: flex-start;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .gw-fcc-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+        .gw-fcc-grid .gw-fcc-subject {
+            grid-column: auto;
+        }
+
+    .gw-fcls-field {
+        flex-basis: 100%;
+    }
+
+    /* .gw-table.<table>: stronger than Responsive.css ".gw-table td { padding: 8px 9px }", loaded later */
+    .gw-table.gw-fcls-table th,
+    .gw-table.gw-fcls-table td,
+    .gw-table.gw-frs-table th,
+    .gw-table.gw-frs-table td,
+    .gw-table.gw-scls-table th,
+    .gw-table.gw-scls-table td {
+        padding: 8px 5px;
+    }
+
+    .gw-fcls-table .gw-sec-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    /* the section is in the line under the subject on phones */
+    .gw-fcls-table .gw-fcls-section {
+        display: none;
+    }
+
+    .gw-scls-table .gw-catalog-actions .gw-badge {
+        white-space: normal;
+    }
 }

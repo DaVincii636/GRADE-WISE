@@ -58,6 +58,8 @@
     Func<DateTime?, string> shownDate = d => d.HasValue ? d.Value.ToString("MMM d, yyyy", System.Globalization.CultureInfo.InvariantCulture) : "Not set";
 }
 
+@Html.Partial("_AdminNav")
+
 <div class="gw-terms"
      data-terms="@termsJson"
      data-set-current-url="@Url.Action("SetCurrentTerm", "Admin")"

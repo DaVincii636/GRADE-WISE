@@ -26,6 +26,28 @@ namespace GradeWise.Controllers
             return View(CourseService.GetCourseList(CurrentFacultyId()));
         }
 
+        // ---------- Official classes (Contract v5) ----------
+        // Page actions only (no data access): each page reads its data from JSON endpoints that the backend team is adding,
+        // and that only ever answer with the signed-in professor's own classes (Docs/Registrar-API.md, section 8.6).
+
+        // GET: /Faculty/Classes  (My classes: ClassList)
+        public ActionResult Classes()
+        {
+            return View();
+        }
+
+        // GET: /Faculty/CreateClass  (authorized subject + official section + open term: CreateClassOptions, SaveClass)
+        public ActionResult CreateClass()
+        {
+            return View();
+        }
+
+        // GET: /Faculty/Roster/{id}  (official roster, read only: ClassRoster)
+        public ActionResult Roster(string id)
+        {
+            return View();
+        }
+
         // GET: /Faculty/CreateCourse
         public ActionResult CreateCourse()
         {

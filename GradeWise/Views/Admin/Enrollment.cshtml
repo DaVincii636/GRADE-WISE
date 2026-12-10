@@ -1,0 +1,257 @@
+@{
+    ViewBag.Title = "Enrollment";
+    // ?preview=1 loads Scripts/admin-enrollment-preview.js: clearly labelled sample data that is never saved, so the page
+    // can be looked at before the backend endpoints exist. Without it the page only talks to the real endpoints.
+    var preview = string.Equals(Request.QueryString["preview"], "1", StringComparison.Ordinal);
+}
+
+@* Enrollment (Admin / Registrar): official enrollment. Pick a term and a student, set the student's Regular / Irregular
+   status for that term, enroll them in a subject and section, and drop an enrollment (grades and history are kept).
+   There is no Pending / Accept / Reject step. Everything comes from the server (Docs/Registrar-API.md, section 7); until
+   the endpoints exist the page says so and saves nothing. The page script is Scripts/admin-enrollment.js. *@
+@Html.Partial("_AdminNav")
+
+<div class="gw-renr" id="gw-enrollment"
+     data-terms-url="@Url.Action("TermList", "Admin")"
+     data-students-url="@Url.Action("TermStudents", "Admin")"
+     data-sections-url="@Url.Action("SectionList", "Admin")"
+     data-status-url="@Url.Action("SetStudentStatus", "Admin")"
+     data-enrollments-url="@Url.Action("StudentEnrollments", "Admin")"
+     data-subjects-url="@Url.Action("SubjectOptions", "Admin")"
+     data-section-options-url="@Url.Action("SectionOptions", "Admin")"
+     data-enroll-url="@Url.Action("Enroll", "Admin")"
+     data-drop-url="@Url.Action("DropEnrollment", "Admin")">
+
+    <h1 class="gw-page-title">Enrollment</h1>
+    <p class="gw-page-sub">Official enrollment: choose a term and a student, then enroll them in a subject and section. Faculty rosters follow these records automatically.</p>
+
+    <form id="gw-renr-token" hidden>@Html.AntiForgeryToken()</form>
+
+    <noscript>
+        <div class="gw-alert" role="alert">This page needs JavaScript. Turn JavaScript on and reload the page.</div>
+    </noscript>
+
+    <div class="gw-alert gw-alert-warn" role="status" data-renr-connection hidden></div>
+
+    @* ---------- 1. Term and student ---------- *@
+    <section class="gw-panel gw-renr-pick" aria-labelledby="gw-renr-pick-title">
+        <div class="gw-panel-head">
+            <h2 class="gw-panel-title" id="gw-renr-pick-title">Term and student</h2>
+        </div>
+        <div class="gw-panel-body gw-renr-pick-body">
+            <div class="gw-renr-field gw-renr-term">
+                <label for="gw-renr-term">Academic term</label>
+                <select id="gw-renr-term" class="gw-inline-select" disabled>
+                    <option value="">Loading terms&hellip;</option>
+                </select>
+            </div>
+            <div class="gw-renr-field gw-renr-find">
+                <label for="gw-renr-find">Student</label>
+                <input type="search" id="gw-renr-find" class="gw-inline-select" placeholder="Type a Student No. or name (at least 2 characters)"
+                       autocomplete="off" spellcheck="false" disabled
+                       role="combobox" aria-expanded="false" aria-controls="gw-renr-results" aria-autocomplete="list" aria-describedby="gw-renr-find-status" />
+                <ul class="gw-renr-results" id="gw-renr-results" role="listbox" aria-label="Matching students" hidden></ul>
+                <p class="gw-renr-find-status" id="gw-renr-find-status" aria-live="polite"></p>
+            </div>
+        </div>
+        <p class="gw-renr-term-note" data-renr-term-note hidden></p>
+        <div class="gw-renr-state" data-renr-top-state="error" hidden>
+            <div class="gw-alert" role="alert"><strong data-renr-top-title>The academic terms could not be loaded.</strong> <span data-renr-top-error></span></div>
+            <button type="button" class="gw-btn gw-btn-small gw-btn-outline" data-renr-retry>Try again</button>
+        </div>
+    </section>
+
+    @* ---------- Nothing chosen yet ---------- *@
+    <div class="gw-panel gw-renr-empty gw-empty-state" data-renr-main="none">
+        <p class="gw-renr-empty-title">Choose a student to see and change their enrollment.</p>
+        <p class="gw-muted">Search by Student No. or name above. Student accounts are created on <a href="@Url.Action("Index", "Admin")">Accounts</a>; their Program and Year Level are set on <a href="@Url.Action("Students", "Admin")">Students</a>.</p>
+    </div>
+    <div class="gw-panel gw-renr-state" data-renr-main="loading" role="status" hidden>
+        <span class="gw-stu-spinner" aria-hidden="true"></span> Loading the student&rsquo;s enrollment&hellip;
+    </div>
+    <div class="gw-panel gw-renr-state" data-renr-main="error" hidden>
+        <div class="gw-alert" role="alert"><strong>The student&rsquo;s enrollment could not be loaded.</strong> <span data-renr-main-error></span></div>
+        <button type="button" class="gw-btn gw-btn-small gw-btn-outline" data-renr-main-retry>Try again</button>
+    </div>
+
+    <div data-renr-main="student" hidden>
+        @* ---------- 2. The student and their status this term ---------- *@
+        <section class="gw-panel gw-renr-student" aria-labelledby="gw-renr-student-title">
+            <div class="gw-panel-head">
+                <h2 class="gw-panel-title" id="gw-renr-student-title">Student</h2>
+            </div>
+            <div class="gw-panel-body gw-renr-student-body">
+                <dl class="gw-renr-facts">
+                    <div><dt>Student No.</dt><dd><code class="gw-acct-id" data-renr-s-no></code></dd></div>
+                    <div><dt>Full Name</dt><dd data-renr-s-name></dd></div>
+                    <div><dt>Program</dt><dd data-renr-s-program></dd></div>
+                    <div><dt>Year Level</dt><dd data-renr-s-year></dd></div>
+                </dl>
+                <div class="gw-renr-status">
+                    <div>
+                        <p class="gw-renr-status-label">Status this term</p>
+                        <p class="gw-renr-status-value" data-renr-s-status></p>
+                        <p class="gw-renr-status-help gw-muted" data-renr-s-status-help></p>
+                    </div>
+                    <button type="button" class="gw-btn gw-btn-small gw-btn-outline" data-renr-open-status>Set status</button>
+                </div>
+            </div>
+        </section>
+
+        @* ---------- 3. Enroll in a subject ---------- *@
+        <section class="gw-panel gw-renr-add" aria-labelledby="gw-renr-add-title">
+            <div class="gw-panel-head">
+                <h2 class="gw-panel-title" id="gw-renr-add-title">Enroll in a subject</h2>
+            </div>
+            <form class="gw-panel-body gw-user-form gw-renr-add-form" id="gw-renr-add-form" novalidate>
+                <div class="gw-alert gw-alert-warn" role="status" data-renr-add-blocked hidden></div>
+                <div class="gw-alert" role="alert" data-renr-add-error hidden></div>
+                <div class="gw-renr-add-grid">
+                    <div class="gw-user-control">
+                        <label for="gw-renr-subject">Subject <span class="gw-user-req">required</span></label>
+                        <select id="gw-renr-subject" aria-describedby="gw-renr-subject-error" disabled>
+                            <option value="">Choose a subject</option>
+                        </select>
+                        <p class="gw-user-error" id="gw-renr-subject-error" hidden></p>
+                    </div>
+                    <div class="gw-user-control">
+                        <label for="gw-renr-section">Section <span class="gw-user-req">required</span></label>
+                        <select id="gw-renr-section" aria-describedby="gw-renr-section-hint gw-renr-section-error" disabled>
+                            <option value="">Choose a subject first</option>
+                        </select>
+                        <p class="gw-renr-hint" id="gw-renr-section-hint" hidden></p>
+                        <p class="gw-user-error" id="gw-renr-section-error" hidden></p>
+                    </div>
+                    <div class="gw-renr-add-actions">
+                        <button type="submit" class="gw-btn" data-renr-enroll disabled>Enroll</button>
+                    </div>
+                </div>
+            </form>
+        </section>
+
+        @* ---------- 4. Enrollment records ---------- *@
+        <section class="gw-panel gw-renr-list" aria-labelledby="gw-renr-list-title">
+            <div class="gw-panel-head">
+                <h2 class="gw-panel-title" id="gw-renr-list-title">Enrollment records</h2>
+            </div>
+            <div class="gw-panel-body gw-catalog-controls">
+                <div class="gw-catalog-search" role="search" aria-label="Search enrollment records">
+                    <label for="gw-renr-search">Search</label>
+                    <input type="search" id="gw-renr-search" class="gw-inline-select" placeholder="Subject, section or professor" autocomplete="off" spellcheck="false" />
+                </div>
+                <div class="gw-renr-field gw-renr-show">
+                    <label for="gw-renr-show">Show</label>
+                    <select id="gw-renr-show" class="gw-inline-select">
+                        <option value="all">All records</option>
+                        <option value="Enrolled">Enrolled</option>
+                        <option value="Dropped">Dropped</option>
+                    </select>
+                </div>
+                <p class="gw-catalog-count" id="gw-renr-count" aria-live="polite"></p>
+            </div>
+            <div class="gw-catalog-state gw-empty-state" data-renr-list-state="empty" hidden>
+                <p class="gw-catalog-empty-title">No enrollment records in this term yet.</p>
+                <p class="gw-muted">Use <strong>Enroll in a subject</strong> above.</p>
+            </div>
+            <div class="gw-catalog-state gw-empty-state" data-renr-list-state="nomatch" hidden>
+                <p class="gw-catalog-empty-title">No records match.</p>
+                <button type="button" class="gw-btn gw-btn-small gw-btn-outline" data-renr-clear>Show all records</button>
+            </div>
+            <div class="gw-table-wrap gw-catalog-tablewrap" data-renr-list-state="table" hidden>
+                <table class="gw-table gw-catalog-table gw-renr-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Subject</th>
+                            <th scope="col" class="gw-catalog-num gw-renr-wide">Units</th>
+                            <th scope="col">Section</th>
+                            <th scope="col" class="gw-renr-wide">Class</th>
+                            <th scope="col" class="gw-renr-status-cell">Status</th>
+                            <th scope="col" class="gw-renr-wide">Date</th>
+                            <th scope="col" class="gw-catalog-actions"><span class="gw-sr-only">Actions</span></th>
+                        </tr>
+                    </thead>
+                    <tbody data-renr-rows></tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+</div>
+
+@* ---------- Regular / Irregular for the term ---------- *@
+<div id="gw-renr-status-modal" class="gw-modal-backdrop" hidden>
+    <div class="gw-panel gw-card-raised gw-modal-card gw-catalog-card gw-renr-status-card" role="dialog" aria-modal="true" aria-labelledby="gw-renr-status-title">
+        <div class="gw-panel-head">
+            <h2 id="gw-renr-status-title" class="gw-panel-title" data-renr-status-title>Status this term</h2>
+        </div>
+        <div class="gw-modal-top">
+            <p class="gw-muted" data-renr-status-intro></p>
+            <button type="button" class="gw-iconbtn gw-modal-close" data-modal-close aria-label="Close" title="Close">
+                <img src="@Url.Content("~/Content/img/icons/close.svg")" alt="" width="20" height="20" />
+            </button>
+        </div>
+        <form class="gw-user-form gw-catalog-form" id="gw-renr-status-form" novalidate>
+            <div class="gw-panel-body gw-catalog-form-body">
+                <div class="gw-alert" role="alert" data-renr-status-error hidden></div>
+                <div class="gw-user-roles gw-renr-kinds" role="radiogroup" aria-label="Status this term">
+                    <label class="gw-user-role">
+                        <input type="radio" name="status" value="Regular" />
+                        <span class="gw-user-role-name">Regular</span>
+                        <span class="gw-user-role-desc">Follows one section for every subject this term.</span>
+                    </label>
+                    <label class="gw-user-role">
+                        <input type="radio" name="status" value="Irregular" />
+                        <span class="gw-user-role-name">Irregular</span>
+                        <span class="gw-user-role-desc">A section is chosen for each subject.</span>
+                    </label>
+                </div>
+                <p class="gw-renr-hint" data-renr-regular-note hidden></p>
+                <div class="gw-user-control gw-renr-status-section" data-renr-status-section hidden>
+                    <label for="gw-renr-status-sectionid">Section for this term <span class="gw-user-req">required</span></label>
+                    <select id="gw-renr-status-sectionid" aria-describedby="gw-renr-status-section-hint gw-renr-status-section-error">
+                        <option value="">Choose a section</option>
+                    </select>
+                    <p class="gw-renr-hint" id="gw-renr-status-section-hint"></p>
+                    <p class="gw-user-error" id="gw-renr-status-section-error" hidden></p>
+                </div>
+            </div>
+            <div class="gw-modal-foot gw-stu-foot">
+                <button type="button" class="gw-btn gw-btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="gw-btn" data-renr-status-save>Save status</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@* ---------- Drop an enrollment ---------- *@
+<div id="gw-renr-drop-modal" class="gw-modal-backdrop" hidden>
+    <div class="gw-panel gw-card-raised gw-modal-card gw-catalog-card" role="dialog" aria-modal="true" aria-labelledby="gw-renr-drop-title" aria-describedby="gw-renr-drop-what">
+        <div class="gw-panel-head">
+            <h2 id="gw-renr-drop-title" class="gw-panel-title" data-renr-drop-title>Drop enrollment?</h2>
+        </div>
+        <form class="gw-user-form gw-catalog-form" id="gw-renr-drop-form" novalidate>
+            <div class="gw-panel-body gw-catalog-form-body">
+                <div class="gw-alert" role="alert" data-renr-drop-error hidden></div>
+                <p class="gw-renr-drop-what" id="gw-renr-drop-what" data-renr-drop-what></p>
+                <p class="gw-muted">The student leaves the class roster. Their grades and grade history are <strong>kept</strong>, and the record stays here as Dropped. They can be enrolled again later.</p>
+                <div class="gw-user-control">
+                    <label for="gw-renr-drop-reason">Reason <span class="gw-user-opt">optional</span></label>
+                    <textarea id="gw-renr-drop-reason" maxlength="200" rows="3" placeholder="e.g. Requested by the student"></textarea>
+                </div>
+            </div>
+            <div class="gw-modal-foot gw-stu-foot">
+                <button type="button" class="gw-btn gw-btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="gw-btn gw-btn-danger gw-renr-drop-btn" data-renr-drop-confirm>Drop enrollment</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section scripts {
+    @if (preview)
+    {
+        @* Sample data only, loaded with ?preview=1 (see the top of this file). It must load before the page script. *@
+        <script src="@Url.Content("~/Scripts/admin-enrollment-preview.js")?v=@System.IO.File.GetLastWriteTimeUtc(Server.MapPath("~/Scripts/admin-enrollment-preview.js")).Ticks"></script>
+    }
+    @* The page script is in Scripts/admin-enrollment.js. *@
+    <script src="@Url.Content("~/Scripts/admin-enrollment.js")?v=@System.IO.File.GetLastWriteTimeUtc(Server.MapPath("~/Scripts/admin-enrollment.js")).Ticks"></script>
+}

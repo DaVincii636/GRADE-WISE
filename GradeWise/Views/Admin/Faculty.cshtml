@@ -1,0 +1,126 @@
+@{
+    ViewBag.Title = "Faculty";
+}
+
+@* Faculty (Admin / Registrar): which subjects each faculty member is authorized to teach. Faculty can create classes
+   only for these subjects. Faculty accounts themselves stay on the Accounts page (Add user, disable, reset password).
+   Data comes from the server (Docs/Registrar-API.md, section 5.2); until the endpoints exist the page says so and saves
+   nothing. The page script is Scripts/admin-faculty.js. *@
+@Html.Partial("_AdminNav")
+
+<div class="gw-faculty" id="gw-faculty"
+     data-list-url="@Url.Action("FacultyList", "Admin")"
+     data-subjects-url="@Url.Action("SubjectList", "Admin")"
+     data-save-url="@Url.Action("SetFacultySubjects", "Admin")">
+
+    <h1 class="gw-page-title">Faculty</h1>
+    <p class="gw-page-sub">Choose the subjects each faculty member may teach. Faculty can create classes only for these subjects.</p>
+
+    <form id="gw-fac-token" hidden>@Html.AntiForgeryToken()</form>
+
+    <noscript>
+        <div class="gw-alert" role="alert">This page needs JavaScript to list faculty and their subjects. Turn JavaScript on and reload the page.</div>
+    </noscript>
+
+    <div class="gw-alert gw-alert-warn" role="status" data-fac-connection hidden></div>
+
+    <p class="gw-muted gw-fac-accounts-note">
+        To add a faculty member, disable an account or reset a password, use
+        <a href="@Url.Action("Index", "Admin")">Accounts</a>.
+    </p>
+
+    <section class="gw-panel gw-fac-list" aria-labelledby="gw-fac-list-title">
+        <div class="gw-panel-head">
+            <h2 class="gw-panel-title" id="gw-fac-list-title">Faculty members</h2>
+        </div>
+
+        <div class="gw-panel-body gw-catalog-controls" role="search" aria-label="Search faculty">
+            <div class="gw-catalog-search">
+                <label for="gw-fac-search">Search</label>
+                <input type="search" id="gw-fac-search" class="gw-inline-select" placeholder="Name, email or subject code" autocomplete="off" spellcheck="false" disabled />
+            </div>
+            <p class="gw-catalog-count" id="gw-fac-count" aria-live="polite"></p>
+        </div>
+
+        <div class="gw-catalog-state" data-fac-state="loading" role="status">
+            <span class="gw-stu-spinner" aria-hidden="true"></span> Loading faculty&hellip;
+        </div>
+        <div class="gw-catalog-state" data-fac-state="error" hidden>
+            <div class="gw-alert" role="alert">
+                <strong>The faculty list could not be loaded.</strong>
+                <span data-fac-list-error></span>
+            </div>
+            <button type="button" class="gw-btn gw-btn-small gw-btn-outline" data-fac-retry>Try again</button>
+        </div>
+        <div class="gw-catalog-state gw-empty-state" data-fac-state="empty" hidden>
+            <p class="gw-catalog-empty-title">No faculty accounts yet.</p>
+            <p class="gw-muted">Add one on the <a href="@Url.Action("Index", "Admin")">Accounts</a> page with the role Faculty, then come back here to choose their subjects.</p>
+        </div>
+        <div class="gw-catalog-state gw-empty-state" data-fac-state="nomatch" hidden>
+            <p class="gw-catalog-empty-title">No faculty match your search.</p>
+            <button type="button" class="gw-btn gw-btn-small gw-btn-outline" data-fac-clear>Clear search</button>
+        </div>
+
+        <div class="gw-table-wrap gw-catalog-tablewrap" data-fac-state="table" hidden>
+            <table class="gw-table gw-catalog-table gw-fac-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Faculty member</th>
+                        <th scope="col">Authorized subjects</th>
+                        <th scope="col" class="gw-catalog-num gw-catalog-wide">Classes this term</th>
+                        <th scope="col" class="gw-catalog-wide">Account</th>
+                        <th scope="col" class="gw-catalog-actions"><span class="gw-sr-only">Actions</span></th>
+                    </tr>
+                </thead>
+                <tbody data-fac-rows></tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+@* ---------- Edit a faculty member's subjects ---------- *@
+<div id="gw-fac-modal" class="gw-modal-backdrop" hidden>
+    <div class="gw-panel gw-card-raised gw-modal-card gw-catalog-card gw-fac-card" role="dialog" aria-modal="true" aria-labelledby="gw-fac-modal-title" aria-describedby="gw-fac-modal-intro">
+        <div class="gw-panel-head">
+            <h2 id="gw-fac-modal-title" class="gw-panel-title" data-fac-modal-title>Subjects</h2>
+        </div>
+        <div class="gw-modal-top">
+            <p class="gw-muted" id="gw-fac-modal-intro">Tick the subjects this faculty member may teach. Removing a subject does not affect classes they already have; it only stops new ones.</p>
+            <button type="button" class="gw-iconbtn gw-modal-close" data-modal-close aria-label="Close" title="Close">
+                <img src="@Url.Content("~/Content/img/icons/close.svg")" alt="" width="20" height="20" />
+            </button>
+        </div>
+
+        <div class="gw-panel-body gw-catalog-form-body gw-fac-body">
+            <div class="gw-alert" role="alert" data-fac-form-error hidden></div>
+
+            <div class="gw-fac-pick" data-fac-pick>
+                <div class="gw-fac-pick-head">
+                    <div class="gw-catalog-search">
+                        <label for="gw-fac-subject-search">Find a subject</label>
+                        <input type="search" id="gw-fac-subject-search" class="gw-inline-select" placeholder="Code or title" autocomplete="off" spellcheck="false" />
+                    </div>
+                    <p class="gw-fac-selected" data-fac-selected aria-live="polite"></p>
+                </div>
+                <fieldset class="gw-fac-options">
+                    <legend class="gw-sr-only">Authorized subjects</legend>
+                    <div data-fac-options></div>
+                    <p class="gw-muted gw-fac-options-empty" data-fac-options-empty hidden>No subjects match your search.</p>
+                </fieldset>
+            </div>
+            <div class="gw-alert gw-alert-info" role="note" data-fac-no-subjects hidden>
+                There are no subjects yet. Add them on the <a href="@Url.Action("Subjects", "Admin")">Subjects</a> page first.
+            </div>
+        </div>
+
+        <div class="gw-modal-foot gw-stu-foot">
+            <button type="button" class="gw-btn gw-btn-outline" data-modal-close>Cancel</button>
+            <button type="button" class="gw-btn" data-fac-save>Save subjects</button>
+        </div>
+    </div>
+</div>
+
+@section scripts {
+    @* The page script is in Scripts/admin-faculty.js. *@
+    <script src="@Url.Content("~/Scripts/admin-faculty.js")?v=@System.IO.File.GetLastWriteTimeUtc(Server.MapPath("~/Scripts/admin-faculty.js")).Ticks"></script>
+}

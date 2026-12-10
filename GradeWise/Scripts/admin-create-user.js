@@ -178,15 +178,18 @@
     /** @param {boolean} back  return focus to the Change role button */
     function closeConfirm(back) {
         confirmModal.hidden = true;
-        document.body.classList.remove("gw-modal-open");
+        var gw = window.GW;
+        if (gw) { gw.modal.unlockScroll(); } else { document.body.classList.remove("gw-modal-open"); }
         if (back) { changeBtn.focus(); }
     }
 
     changeBtn.addEventListener("click", function () {
         if (!loginPart.value.trim()) { unlockRole(); return; }
         confirmId.textContent = composedLoginId() || loginPart.value.trim();
+        var gw = window.GW;
+        // the shared helper keeps the scrollbar's space, so the page does not move sideways
+        if (gw) { gw.modal.lockScroll(); } else { document.body.classList.add("gw-modal-open"); }
         confirmModal.hidden = false;
-        document.body.classList.add("gw-modal-open");
         confirmYes.focus();
     });
     confirmYes.addEventListener("click", function () { closeConfirm(false); unlockRole(); });

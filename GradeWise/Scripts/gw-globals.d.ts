@@ -38,6 +38,10 @@ interface GWModalApi {
     open(target: string | HTMLElement | null, options?: GWModalOpenOptions): HTMLElement | null;
     /** Closes a modal and returns focus to whatever opened it. */
     close(target: string | HTMLElement | null): void;
+    /** Stops the page behind a modal from scrolling without the page moving sideways (call before showing the modal). */
+    lockScroll(): void;
+    /** Lets the page scroll again once no modal is showing (call after hiding the modal). */
+    unlockScroll(): void;
 }
 
 /** "success" | "warning" | "error"; anything else is shown as "success". */

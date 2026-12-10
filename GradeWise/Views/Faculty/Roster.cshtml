@@ -1,0 +1,129 @@
+@{
+    ViewBag.Title = "Class roster";
+    // ?preview=1 loads Scripts/faculty-preview.js: clearly labelled sample data that is never saved.
+    var preview = string.Equals(Request.QueryString["preview"], "1", StringComparison.Ordinal);
+    var classId = (ViewContext.RouteData.Values["id"] as string) ?? "";
+}
+
+@* Class roster (Faculty): the students officially enrolled in one of the professor's classes, read only, plus the
+   students the Registrar dropped from it (grades kept). Faculty do not add or remove students in official classes; older
+   ("legacy") courses keep the existing Students page. The server checks the class is this professor's
+   (Docs/Registrar-API.md, sections 8.4 and 8.6). The page script is Scripts/faculty-roster.js. *@
+<div class="gw-frs" id="gw-froster"
+     data-roster-url="@Url.Action("ClassRoster", "Faculty")"
+     data-class-id="@classId"
+     data-enroll-url="@Url.Action("Enroll", "Faculty", new { id = classId })">
+
+    <h1 class="gw-page-title" data-frs-title>Class roster</h1>
+    <p class="gw-page-sub">Students officially enrolled by the Registrar. The roster updates automatically when the Registrar enrolls or drops a student.</p>
+
+    @Html.Partial("_FacultyToolbar", new ViewDataDictionary { { "CourseId", classId }, { "Active", "roster" } })
+
+    <noscript>
+        <div class="gw-alert" role="alert">This page needs JavaScript. Turn JavaScript on and reload the page.</div>
+    </noscript>
+
+    <form id="gw-frs-token" hidden>@Html.AntiForgeryToken()</form>
+
+    <div class="gw-alert gw-alert-warn" role="status" data-frs-connection hidden></div>
+
+    <div class="gw-panel gw-fcc-state" data-frs-state="loading" role="status">
+        <span class="gw-stu-spinner" aria-hidden="true"></span> Loading the roster&hellip;
+    </div>
+    <div class="gw-panel gw-fcc-state" data-frs-state="error" hidden>
+        <div class="gw-alert" role="alert"><strong>The roster could not be loaded.</strong> <span data-frs-error></span></div>
+        <button type="button" class="gw-btn gw-btn-small gw-btn-outline" data-frs-retry>Try again</button>
+    </div>
+    <div class="gw-panel gw-fcc-state gw-empty-state" data-frs-state="notfound" hidden>
+        <p class="gw-catalog-empty-title">This class was not found.</p>
+        <p class="gw-muted">It may have been removed, or it is not one of your classes. See <a href="@Url.Action("Classes", "Faculty")">My classes</a>.</p>
+    </div>
+    <div class="gw-panel gw-fcc-state gw-empty-state" data-frs-state="legacy" hidden>
+        <p class="gw-catalog-empty-title">This course was created before official enrollment.</p>
+        <p class="gw-muted">Its students are managed on the <a href="@Url.Action("Enroll", "Faculty", new { id = classId })">Students</a> page, as before.</p>
+    </div>
+
+    <div data-frs-state="roster" hidden>
+        <div class="gw-alert gw-alert-warn gw-frs-note" role="note">
+            <strong>Official roster.</strong> Students are enrolled and dropped by the Registrar. To add or drop a student, contact the Registrar.
+        </div>
+
+        <section class="gw-panel" aria-labelledby="gw-frs-class-title">
+            <div class="gw-panel-head">
+                <h2 class="gw-panel-title" id="gw-frs-class-title">Class</h2>
+            </div>
+            <div class="gw-panel-body">
+                <dl class="gw-renr-facts">
+                    <div><dt>Subject</dt><dd data-frs-subject></dd></div>
+                    <div><dt>Section</dt><dd data-frs-section></dd></div>
+                    <div><dt>Academic term</dt><dd data-frs-term></dd></div>
+                    <div><dt>Enrolled</dt><dd data-frs-count></dd></div>
+                </dl>
+            </div>
+        </section>
+
+        <section class="gw-panel" aria-labelledby="gw-frs-list-title">
+            <div class="gw-panel-head">
+                <h2 class="gw-panel-title" id="gw-frs-list-title">Enrolled students</h2>
+            </div>
+            <div class="gw-panel-body gw-catalog-controls">
+                <div class="gw-catalog-search" role="search" aria-label="Search the roster">
+                    <label for="gw-frs-search">Search</label>
+                    <input type="search" id="gw-frs-search" class="gw-inline-select" placeholder="Student No. or name" autocomplete="off" spellcheck="false" />
+                </div>
+                <p class="gw-catalog-count" id="gw-frs-shown" aria-live="polite"></p>
+            </div>
+            <div class="gw-catalog-state gw-empty-state" data-frs-list="empty" hidden>
+                <p class="gw-catalog-empty-title">No students are officially enrolled yet.</p>
+                <p class="gw-muted">They appear here as soon as the Registrar enrolls them in this subject, section and term.</p>
+            </div>
+            <div class="gw-catalog-state gw-empty-state" data-frs-list="nomatch" hidden>
+                <p class="gw-catalog-empty-title">No students match your search.</p>
+            </div>
+            <div class="gw-table-wrap gw-catalog-tablewrap" data-frs-list="table" hidden>
+                <table class="gw-table gw-catalog-table gw-frs-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Student No.</th>
+                            <th scope="col">Full Name</th>
+                            <th scope="col" class="gw-fcls-wide">Program</th>
+                            <th scope="col" class="gw-fcls-wide">Status</th>
+                            <th scope="col" class="gw-fcls-wide">Enrolled</th>
+                        </tr>
+                    </thead>
+                    <tbody data-frs-rows></tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="gw-panel" aria-labelledby="gw-frs-drop-title" data-frs-dropped hidden>
+            <div class="gw-panel-head">
+                <h2 class="gw-panel-title" id="gw-frs-drop-title">Dropped by the Registrar</h2>
+            </div>
+            <p class="gw-panel-body gw-muted gw-frs-drop-note">These students left this class. Their grades and history are kept.</p>
+            <div class="gw-table-wrap gw-catalog-tablewrap">
+                <table class="gw-table gw-catalog-table gw-frs-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Student No.</th>
+                            <th scope="col">Full Name</th>
+                            <th scope="col">Dropped on</th>
+                        </tr>
+                    </thead>
+                    <tbody data-frs-drop-rows></tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+</div>
+
+@Html.Partial("_GradeScaleModal")
+
+@section scripts {
+    @if (preview)
+    {
+        @* Sample data only, loaded with ?preview=1. It must load before the page script. *@
+        <script src="@Url.Content("~/Scripts/faculty-preview.js")?v=@System.IO.File.GetLastWriteTimeUtc(Server.MapPath("~/Scripts/faculty-preview.js")).Ticks"></script>
+    }
+    <script src="@Url.Content("~/Scripts/faculty-roster.js")?v=@System.IO.File.GetLastWriteTimeUtc(Server.MapPath("~/Scripts/faculty-roster.js")).Ticks"></script>
+}

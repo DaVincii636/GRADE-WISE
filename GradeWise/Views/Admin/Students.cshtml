@@ -1,0 +1,281 @@
+@{
+    ViewBag.Title = "Students";
+}
+
+@* Students (Admin / Registrar): the academic profile of every student account - Program and Year Level.
+   The students listed here are the same Users records as on the Accounts page (Role = Student). Accounts creates them
+   (Add user, Import Students), and manages sign-in, role, status and passwords; this page never creates accounts.
+   Everything on this page talks to the server through the addresses below (Docs/Registrar-API.md, section 4). Until the
+   backend adds them, the page says so plainly and saves nothing; it never shows invented students.
+   The page script is Scripts/admin-students.js. *@
+@Html.Partial("_AdminNav")
+
+<div class="gw-students" id="gw-students"
+     data-list-url="@Url.Action("StudentList", "Admin")"
+     data-options-url="@Url.Action("StudentOptions", "Admin")"
+     data-profile-url="@Url.Action("SaveStudentProfile", "Admin")"
+     data-update-url="@Url.Action("UpdateStudentProfiles", "Admin")">
+
+    <h1 class="gw-page-title">Students</h1>
+    <p class="gw-page-sub">The Program and Year Level of every student account. Set them one at a time, or update many at once from a CSV file.</p>
+
+    @* One anti-forgery token for the page's posts (Edit and Update from CSV). *@
+    <form id="gw-stu-token" hidden>@Html.AntiForgeryToken()</form>
+
+    <noscript>
+        <div class="gw-alert" role="alert">This page needs JavaScript to list students. Turn JavaScript on and reload the page.</div>
+    </noscript>
+
+    @* Shown when the server cannot be reached for student records (for example, not connected yet). *@
+    <div class="gw-alert gw-alert-warn gw-stu-connection" role="status" data-stu-connection hidden></div>
+
+    <div class="gw-toolbar gw-stu-toolbar">
+        <button type="button" class="gw-btn" data-stu-open-import>Update from CSV</button>
+        <a class="gw-btn gw-btn-outline" href="@Url.Action("Index", "Admin")">Go to Accounts</a>
+    </div>
+    <p class="gw-stu-accounts-note">
+        Student accounts are created on <a href="@Url.Action("Index", "Admin")">Accounts</a> (<strong>Add user</strong> or <strong>Import students</strong>).
+        Names, emails, sign-in and account status are managed there; this page changes only Program and Year Level.
+    </p>
+
+    <section class="gw-panel gw-stu-list" aria-labelledby="gw-stu-list-title">
+        <div class="gw-panel-head">
+            <h2 class="gw-panel-title" id="gw-stu-list-title">Student list</h2>
+        </div>
+
+        <div class="gw-panel-body gw-stu-controls">
+            <div class="gw-stu-search" role="search" aria-label="Search students">
+                <label for="gw-stu-search">Search</label>
+                <input type="search" id="gw-stu-search" class="gw-inline-select" placeholder="Student No., name or email" autocomplete="off" spellcheck="false" disabled />
+            </div>
+            <div class="gw-stu-filter-show">
+                <label for="gw-stu-show">Show</label>
+                <select id="gw-stu-show" class="gw-inline-select" disabled>
+                    <option value="all">All students</option>
+                    <option value="missing">Program or Year Level not set</option>
+                </select>
+            </div>
+            <p class="gw-stu-count" id="gw-stu-count" aria-live="polite"></p>
+        </div>
+
+        @* Exactly one of these states is shown at a time (set by the script). *@
+        <div class="gw-stu-state" data-stu-state="loading" role="status">
+            <span class="gw-stu-spinner" aria-hidden="true"></span> Loading students&hellip;
+        </div>
+        <div class="gw-stu-state" data-stu-state="error" hidden>
+            <div class="gw-alert" role="alert">
+                <strong>The student list could not be loaded.</strong>
+                <span data-stu-list-error></span>
+            </div>
+            <button type="button" class="gw-btn gw-btn-small gw-btn-outline" data-stu-retry>Try again</button>
+        </div>
+        <div class="gw-stu-state gw-empty-state" data-stu-state="empty" hidden>
+            <p class="gw-stu-empty-title">No student accounts yet.</p>
+            <p class="gw-muted">Create them on <a href="@Url.Action("Index", "Admin")">Accounts</a> with <strong>Add user</strong> or <strong>Import students</strong>. They appear here automatically.</p>
+        </div>
+        <div class="gw-stu-state gw-empty-state" data-stu-state="nomatch" hidden>
+            <p class="gw-stu-empty-title" data-stu-nomatch-title>No students match your search.</p>
+            <button type="button" class="gw-btn gw-btn-small gw-btn-outline" data-stu-clear>Show all students</button>
+        </div>
+
+        <div class="gw-table-wrap" data-stu-state="table" hidden>
+            <table class="gw-table gw-stu-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Student No.</th>
+                        <th scope="col">Full Name</th>
+                        <th scope="col" class="gw-stu-cell-email">Email</th>
+                        <th scope="col">Program</th>
+                        <th scope="col" class="gw-stu-cell-year">Year Level</th>
+                        <th scope="col" class="gw-stu-cell-acct">Account</th>
+                        <th scope="col" class="gw-stu-cell-actions"><span class="gw-sr-only">Actions</span></th>
+                    </tr>
+                </thead>
+                <tbody data-stu-rows></tbody>
+            </table>
+        </div>
+        <p class="gw-stu-more" data-stu-more hidden></p>
+    </section>
+</div>
+
+@* ---------- Edit one student's Program and Year Level ---------- *@
+<div id="gw-stu-edit-modal" class="gw-modal-backdrop" hidden>
+    <div class="gw-panel gw-card-raised gw-modal-card gw-stu-add-card gw-stu-edit-card" role="dialog" aria-modal="true" aria-labelledby="gw-stu-edit-title" aria-describedby="gw-stu-edit-intro">
+        <div class="gw-panel-head">
+            <h2 id="gw-stu-edit-title" class="gw-panel-title" data-stu-edit-title>Program and Year Level</h2>
+        </div>
+        <div class="gw-modal-top">
+            <p class="gw-muted" id="gw-stu-edit-intro">Only Program and Year Level change here. The name, email and sign-in stay as they are on Accounts.</p>
+            <button type="button" class="gw-iconbtn gw-modal-close" data-modal-close aria-label="Close" title="Close">
+                <img src="@Url.Content("~/Content/img/icons/close.svg")" alt="" width="20" height="20" />
+            </button>
+        </div>
+
+        <form class="gw-user-form gw-stu-form" id="gw-stu-edit-form" novalidate>
+            <div class="gw-panel-body gw-stu-form-body">
+                <div class="gw-alert" role="alert" data-stu-edit-error hidden></div>
+
+                <dl class="gw-stu-identity" aria-label="Student account">
+                    <div><dt>Student No.</dt><dd><code class="gw-acct-id" data-stu-id-no></code></dd></div>
+                    <div><dt>Full Name</dt><dd data-stu-id-name></dd></div>
+                    <div><dt>Email</dt><dd data-stu-id-email></dd></div>
+                    <div><dt>Account</dt><dd data-stu-id-acct></dd></div>
+                </dl>
+
+                <div class="gw-user-grid">
+                    <div class="gw-user-control">
+                        <label for="stu-program">Program <span class="gw-user-req">required</span></label>
+                        <select id="stu-program" name="program" aria-describedby="stu-program-error">
+                            <option value="">Choose a program</option>
+                        </select>
+                        <p class="gw-user-error" id="stu-program-error" hidden></p>
+                    </div>
+                    <div class="gw-user-control">
+                        <label for="stu-yearLevel">Year Level <span class="gw-user-req">required</span></label>
+                        <select id="stu-yearLevel" name="yearLevel" aria-describedby="stu-yearLevel-error">
+                            <option value="">Choose a year level</option>
+                        </select>
+                        <p class="gw-user-error" id="stu-yearLevel-error" hidden></p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="gw-modal-foot gw-stu-foot">
+                <button type="button" class="gw-btn gw-btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="gw-btn" data-stu-edit-save>Save</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@* ---------- Update Program and Year Level from a CSV file ----------
+   1 Download the template, 2 fill it out, 3 upload it, 4 review every row, 5 confirm the update.
+   Rows are matched to existing student accounts by Student No.; no account is ever created here. The file is read in
+   the browser only to show the preview; nothing is saved until the Admin confirms, and then the server checks and saves
+   the whole batch (all or nothing). *@
+<div id="gw-stu-import-modal" class="gw-modal-backdrop" hidden>
+    <div class="gw-panel gw-card-raised gw-modal-card gw-stu-import-card" role="dialog" aria-modal="true" aria-labelledby="gw-stu-import-title" aria-describedby="gw-stu-import-intro">
+        <div class="gw-panel-head">
+            <h2 id="gw-stu-import-title" class="gw-panel-title">Update Program and Year Level</h2>
+        </div>
+        <div class="gw-modal-top">
+            <p class="gw-muted" id="gw-stu-import-intro">Set the Program and Year Level of many existing students at once. Each row is matched to a student account by Student No. No accounts are created. Nothing is saved until you review the rows and confirm.</p>
+            <button type="button" class="gw-iconbtn gw-modal-close" data-modal-close aria-label="Close" title="Close">
+                <img src="@Url.Content("~/Content/img/icons/close.svg")" alt="" width="20" height="20" />
+            </button>
+        </div>
+
+        <ol class="gw-stu-steps" aria-label="Update steps">
+            <li data-stu-step="1"><span class="gw-stu-step-no">1</span> Download template</li>
+            <li data-stu-step="2"><span class="gw-stu-step-no">2</span> Fill out the file</li>
+            <li data-stu-step="3"><span class="gw-stu-step-no">3</span> Upload CSV</li>
+            <li data-stu-step="4"><span class="gw-stu-step-no">4</span> Review rows</li>
+            <li data-stu-step="5"><span class="gw-stu-step-no">5</span> Confirm update</li>
+        </ol>
+
+        <div class="gw-panel-body gw-stu-import-body">
+
+            @* ----- Steps 1-3: prepare and upload ----- *@
+            <div data-stu-phase="prepare">
+                <section class="gw-stu-block" aria-labelledby="gw-stu-s1">
+                    <h3 class="gw-stu-block-title" id="gw-stu-s1"><span class="gw-stu-step-no">1</span> Download the template</h3>
+                    <p class="gw-muted">The template is a CSV file with the three columns already in place. Open it in Excel or Google Sheets.</p>
+                    <button type="button" class="gw-btn gw-btn-small gw-btn-outline" data-stu-template>Download CSV template</button>
+                </section>
+
+                <section class="gw-stu-block" aria-labelledby="gw-stu-s2">
+                    <h3 class="gw-stu-block-title" id="gw-stu-s2"><span class="gw-stu-step-no">2</span> Fill out the file</h3>
+                    <p class="gw-muted">Keep the first row as it is. Add one student per row below it, like this example:</p>
+                    <div class="gw-table-wrap gw-stu-example-wrap">
+                        <table class="gw-table gw-stu-example">
+                            <thead>
+                                <tr><th scope="col">Student No.</th><th scope="col">Program</th><th scope="col">Year Level</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr><td>26-0001</td><td data-stu-example-program>(program code)</td><td>1</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <ul class="gw-stu-rules">
+                        <li><strong>Student No.</strong> must belong to a student account that already exists on Accounts.</li>
+                        <li><strong>Program</strong>: <span data-stu-programs>the program list is loading&hellip;</span></li>
+                        <li><strong>Year Level</strong>: <span data-stu-years>loading&hellip;</span></li>
+                        <li>Any other columns are ignored: names, emails and accounts are never changed here.</li>
+                    </ul>
+                    <p class="gw-muted gw-stu-save-note">When you save in Excel, choose <strong>CSV UTF-8 (Comma delimited)</strong>.</p>
+                </section>
+
+                <section class="gw-stu-block" aria-labelledby="gw-stu-s3">
+                    <h3 class="gw-stu-block-title" id="gw-stu-s3"><span class="gw-stu-step-no">3</span> Upload the CSV file</h3>
+                    @* The whole box is the file picker's label: click it, press Enter/Space on the picker, or drop a file on it. *@
+                    <label class="gw-stu-drop" data-stu-drop>
+                        <span class="gw-stu-drop-main">Drag your CSV file here</span>
+                        <span class="gw-stu-drop-or">or</span>
+                        <span class="gw-btn gw-btn-small gw-stu-drop-btn">Choose file</span>
+                        <span class="gw-stu-drop-hint">.csv only, up to 2 MB and 1,000 students</span>
+                        <input type="file" id="gw-stu-file" class="gw-stu-file-input" accept=".csv,text/csv" aria-label="Choose a CSV file" />
+                    </label>
+                    <div class="gw-alert" role="alert" data-stu-file-error hidden></div>
+                </section>
+            </div>
+
+            @* ----- Steps 4-5: review and confirm ----- *@
+            <div data-stu-phase="review" hidden>
+                <div class="gw-stu-file" data-stu-file-chip>
+                    <span class="gw-stu-file-label">File</span>
+                    <strong class="gw-stu-file-name" data-stu-file-name></strong>
+                    <span class="gw-muted gw-stu-file-size" data-stu-file-size></span>
+                    <span class="gw-stu-file-actions">
+                        <button type="button" class="gw-btn gw-btn-small gw-btn-outline" data-stu-replace>Replace file</button>
+                        <button type="button" class="gw-btn gw-btn-small gw-btn-outline" data-stu-remove>Remove</button>
+                    </span>
+                </div>
+
+                <div class="gw-stu-summary" aria-live="polite">
+                    <span class="gw-stu-chip"><strong data-stu-count="total">0</strong> uploaded</span>
+                    <span class="gw-stu-chip gw-stu-chip-ok"><strong data-stu-count="valid">0</strong> ready</span>
+                    <span class="gw-stu-chip gw-stu-chip-bad"><strong data-stu-count="invalid">0</strong> with errors</span>
+                </div>
+
+                <div class="gw-alert" role="status" data-stu-review-message hidden></div>
+
+                <div class="gw-stu-filter">
+                    <label><input type="checkbox" data-stu-only-errors /> Show only rows with errors</label>
+                </div>
+
+                <div class="gw-table-wrap gw-stu-preview-wrap">
+                    <table class="gw-table gw-stu-preview">
+                        <thead>
+                            <tr>
+                                <th scope="col" class="gw-stu-cell-row">Row</th>
+                                <th scope="col">Student No.</th>
+                                <th scope="col">Student</th>
+                                <th scope="col">Program</th>
+                                <th scope="col">Year Level</th>
+                                <th scope="col">Status</th>
+                                <th scope="col">Error details</th>
+                            </tr>
+                        </thead>
+                        <tbody data-stu-preview-rows></tbody>
+                    </table>
+                </div>
+            </div>
+
+            @* ----- Result (after the server answered) ----- *@
+            <div data-stu-phase="result" hidden>
+                <div class="gw-alert" role="status" data-stu-result></div>
+            </div>
+        </div>
+
+        <div class="gw-modal-foot gw-stu-foot">
+            <button type="button" class="gw-btn gw-btn-outline" data-modal-close data-stu-import-cancel>Cancel</button>
+            <button type="button" class="gw-btn" data-stu-import-run hidden disabled>Update students</button>
+            <button type="button" class="gw-btn" data-modal-close data-stu-import-done hidden>Done</button>
+        </div>
+    </div>
+</div>
+
+@section scripts {
+    @* The page script is in Scripts/admin-students.js. *@
+    <script src="@Url.Content("~/Scripts/admin-students.js")?v=@System.IO.File.GetLastWriteTimeUtc(Server.MapPath("~/Scripts/admin-students.js")).Ticks"></script>
+}

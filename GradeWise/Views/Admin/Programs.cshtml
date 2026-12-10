@@ -1,0 +1,132 @@
+@{
+    ViewBag.Title = "Programs";
+}
+
+@* Programs (Admin / Registrar): the managed list of programs that students and sections belong to.
+   There are no built-in programs: everything shown comes from the server (Docs/Registrar-API.md, section 3).
+   Until the endpoints exist the page says so plainly and saves nothing. The page script is Scripts/admin-programs.js. *@
+@Html.Partial("_AdminNav")
+
+<div class="gw-programs" id="gw-programs"
+     data-list-url="@Url.Action("ProgramList", "Admin")"
+     data-save-url="@Url.Action("SaveProgram", "Admin")">
+
+    <h1 class="gw-page-title">Programs</h1>
+    <p class="gw-page-sub">The programs students and sections belong to. Add each program once, and turn it off when it is no longer offered.</p>
+
+    <form id="gw-prg-token" hidden>@Html.AntiForgeryToken()</form>
+
+    <noscript>
+        <div class="gw-alert" role="alert">This page needs JavaScript to list and add programs. Turn JavaScript on and reload the page.</div>
+    </noscript>
+
+    <div class="gw-alert gw-alert-warn" role="status" data-prg-connection hidden></div>
+
+    <div class="gw-toolbar">
+        <button type="button" class="gw-btn" data-prg-open-add>Add program</button>
+    </div>
+
+    <section class="gw-panel gw-prg-list" aria-labelledby="gw-prg-list-title">
+        <div class="gw-panel-head">
+            <h2 class="gw-panel-title" id="gw-prg-list-title">Program list</h2>
+        </div>
+
+        <div class="gw-prg-state" data-prg-state="loading" role="status">
+            <span class="gw-stu-spinner" aria-hidden="true"></span> Loading programs&hellip;
+        </div>
+        <div class="gw-prg-state" data-prg-state="error" hidden>
+            <div class="gw-alert" role="alert">
+                <strong>The program list could not be loaded.</strong>
+                <span data-prg-list-error></span>
+            </div>
+            <button type="button" class="gw-btn gw-btn-small gw-btn-outline" data-prg-retry>Try again</button>
+        </div>
+        <div class="gw-prg-state gw-empty-state" data-prg-state="empty" hidden>
+            <p class="gw-prg-empty-title">No programs yet.</p>
+            <p class="gw-muted">Choose <strong>Add program</strong> to add the first one, for example the code and full name of a degree program.</p>
+        </div>
+
+        <div class="gw-table-wrap" data-prg-state="table" hidden>
+            <table class="gw-table gw-prg-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Code</th>
+                        <th scope="col">Program name</th>
+                        <th scope="col" class="gw-prg-cell-num gw-prg-cell-years">Year levels</th>
+                        <th scope="col" class="gw-prg-cell-num gw-prg-cell-count">Students</th>
+                        <th scope="col" class="gw-prg-cell-num gw-prg-cell-count">Sections</th>
+                        <th scope="col">Status</th>
+                        <th scope="col" class="gw-prg-cell-actions"><span class="gw-sr-only">Actions</span></th>
+                    </tr>
+                </thead>
+                <tbody data-prg-rows></tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+@* ---------- Add / edit a program ---------- *@
+<div id="gw-prg-modal" class="gw-modal-backdrop" hidden>
+    <div class="gw-panel gw-card-raised gw-modal-card gw-prg-card" role="dialog" aria-modal="true" aria-labelledby="gw-prg-modal-title">
+        <div class="gw-panel-head">
+            <h2 id="gw-prg-modal-title" class="gw-panel-title" data-prg-modal-title>Add program</h2>
+        </div>
+        <div class="gw-modal-top">
+            <p class="gw-muted">Fields marked <em>required</em> must be filled in.</p>
+            <button type="button" class="gw-iconbtn gw-modal-close" data-modal-close aria-label="Close" title="Close">
+                <img src="@Url.Content("~/Content/img/icons/close.svg")" alt="" width="20" height="20" />
+            </button>
+        </div>
+
+        <form class="gw-user-form gw-prg-form" id="gw-prg-form" novalidate>
+            <div class="gw-panel-body gw-prg-form-body">
+                <div class="gw-alert" role="alert" data-prg-form-error hidden></div>
+
+                <div class="gw-user-control">
+                    <label for="prg-code">Program code <span class="gw-user-req">required</span></label>
+                    <input type="text" id="prg-code" name="code" maxlength="12" autocomplete="off" spellcheck="false" autocapitalize="characters"
+                           placeholder="BSIT" aria-describedby="prg-code-hint prg-code-error" />
+                    <p class="gw-stu-hint" id="prg-code-hint">A short code: 2 to 12 letters, numbers or dashes.</p>
+                    <p class="gw-user-error" id="prg-code-error" hidden></p>
+                </div>
+                <div class="gw-user-control">
+                    <label for="prg-name">Program name <span class="gw-user-req">required</span></label>
+                    <input type="text" id="prg-name" name="name" maxlength="120" autocomplete="off"
+                           placeholder="Bachelor of Science in Information Technology" aria-describedby="prg-name-error" />
+                    <p class="gw-user-error" id="prg-name-error" hidden></p>
+                </div>
+                <div class="gw-user-control">
+                    <label for="prg-yearLevels">Number of year levels <span class="gw-user-req">required</span></label>
+                    <select id="prg-yearLevels" name="yearLevels" aria-describedby="prg-yearLevels-hint prg-yearLevels-error">
+                        <option value="">Choose</option>
+                        <option value="1">1 year</option>
+                        <option value="2">2 years</option>
+                        <option value="3">3 years</option>
+                        <option value="4">4 years</option>
+                        <option value="5">5 years</option>
+                        <option value="6">6 years</option>
+                    </select>
+                    <p class="gw-stu-hint" id="prg-yearLevels-hint">Students and sections of this program can be in year 1 up to this number.</p>
+                    <p class="gw-user-error" id="prg-yearLevels-error" hidden></p>
+                </div>
+                <div class="gw-user-control gw-prg-active">
+                    <label class="gw-prg-check">
+                        <input type="checkbox" id="prg-isActive" name="isActive" checked />
+                        Offered (can be chosen for new students and sections)
+                    </label>
+                    <p class="gw-stu-hint">Turn this off for a program that is no longer offered. Its existing students keep it.</p>
+                </div>
+            </div>
+
+            <div class="gw-modal-foot gw-stu-foot">
+                <button type="button" class="gw-btn gw-btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="gw-btn" data-prg-save>Save Program</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section scripts {
+    @* The page script is in Scripts/admin-programs.js. *@
+    <script src="@Url.Content("~/Scripts/admin-programs.js")?v=@System.IO.File.GetLastWriteTimeUtc(Server.MapPath("~/Scripts/admin-programs.js")).Ticks"></script>
+}

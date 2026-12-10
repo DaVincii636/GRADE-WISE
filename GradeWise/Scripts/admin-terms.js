@@ -526,14 +526,25 @@ window.GradeWiseTermServer = (function () {
     /** @type {Array<Element | null>} what had focus before each open modal */
     var focusStack = [];
 
+    // The page behind a dialog does not scroll; the shared helper keeps the scrollbar's space so nothing moves.
+    function lockPageScroll() {
+        var gw = window.GW;
+        if (gw) { gw.modal.lockScroll(); } else { document.body.classList.add("gw-modal-open"); }
+    }
+    function unlockPageScroll() {
+        var gw = window.GW;
+        if (gw) { gw.modal.unlockScroll(); }
+        else if (!document.querySelector(".gw-modal-backdrop:not([hidden])")) { document.body.classList.remove("gw-modal-open"); }
+    }
+
     /**
      * @param {HTMLElement} modal
      * @param {HTMLElement} [focusEl]  defaults to the modal's close button
      */
     function openModal(modal, focusEl) {
         focusStack.push(document.activeElement);
+        lockPageScroll();
         modal.hidden = false;
-        document.body.classList.add("gw-modal-open");
         var target = focusEl || modal.querySelector("[data-modal-close]");
         if (target instanceof HTMLElement) { target.focus(); }
     }
@@ -545,9 +556,7 @@ window.GradeWiseTermServer = (function () {
     function closeModal(modal, keepFocus) {
         if (!(modal instanceof HTMLElement) || modal.hidden) { return; }
         modal.hidden = true;
-        if (!root.querySelector(".gw-modal-backdrop:not([hidden])")) {
-            document.body.classList.remove("gw-modal-open");
-        }
+        unlockPageScroll();
         var back = focusStack.pop();
         if (!keepFocus && (back instanceof HTMLElement || back instanceof SVGElement) && document.body.contains(back)) { back.focus(); }
     }

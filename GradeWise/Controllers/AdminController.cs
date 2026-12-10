@@ -273,6 +273,50 @@ namespace GradeWise.Controllers
             return RedirectToAction("Index");
         }
 
+        // GET /Admin/Students: the Student Management page (Views/Admin/Students.cshtml). The page loads and saves
+        // its data through separate endpoints the backend team is adding (see Docs/Registrar-API.md, section 4).
+        public ActionResult Students()
+        {
+            return View();
+        }
+
+        // GET /Admin/Programs: the program list page (Views/Admin/Programs.cshtml). Its data endpoints are
+        // ProgramList and SaveProgram, which the backend team is adding (see Docs/Registrar-API.md, section 3).
+        public ActionResult Programs()
+        {
+            return View();
+        }
+
+        // GET /Admin/Subjects: the subject catalogue page (Views/Admin/Subjects.cshtml). Its data endpoints are
+        // SubjectList and SaveSubject, which the backend team is adding (see Docs/Registrar-API.md, section 5.1).
+        public ActionResult Subjects()
+        {
+            return View();
+        }
+
+        // GET /Admin/Faculty: which subjects each faculty member may teach (Views/Admin/Faculty.cshtml). Its data
+        // endpoints are FacultyList, SubjectList and SetFacultySubjects (see Docs/Registrar-API.md, section 5.2).
+        public ActionResult Faculty()
+        {
+            return View();
+        }
+
+        // GET /Admin/Sections: the official sections of each academic term (Views/Admin/Sections.cshtml). Its data
+        // endpoints are TermList, ProgramList, SectionList, SectionDetail, SaveSection and DeleteSection, which the backend
+        // team is adding (see Docs/Registrar-API.md, sections 3 and 6).
+        public ActionResult Sections()
+        {
+            return View();
+        }
+
+        // GET /Admin/Enrollment: official enrollment by the Registrar (Views/Admin/Enrollment.cshtml). Its data endpoints are
+        // TermList, TermStudents, SectionList, SetStudentStatus, StudentEnrollments, SubjectOptions, SectionOptions, Enroll
+        // and DropEnrollment, which the backend team is adding (see Docs/Registrar-API.md, sections 6 and 7).
+        public ActionResult Enrollment()
+        {
+            return View();
+        }
+
         public ActionResult Terms()
         {
             var db = new MongoDbContext();

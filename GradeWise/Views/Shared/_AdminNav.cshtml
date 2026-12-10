@@ -1,0 +1,30 @@
+@* Shared navigation for the Administrator (Registrar) pages. Shown at the top of every Admin page with
+   @Html.Partial("_AdminNav"). The current page is worked out from the action name, so nothing has to be passed in.
+   Only pages that exist are listed. *@
+@{
+    var current = (ViewContext.RouteData.Values["action"] as string) ?? "";
+    // label, action, and the other actions that belong to the same tab
+    var tabs = new[]
+    {
+        new { Label = "Accounts", Action = "Index", Also = new[] { "CreateUser" } },
+        new { Label = "Students", Action = "Students", Also = new string[0] },
+        new { Label = "Programs", Action = "Programs", Also = new string[0] },
+        new { Label = "Subjects", Action = "Subjects", Also = new string[0] },
+        new { Label = "Faculty", Action = "Faculty", Also = new string[0] },
+        new { Label = "Sections", Action = "Sections", Also = new string[0] },
+        new { Label = "Enrollment", Action = "Enrollment", Also = new string[0] },
+        new { Label = "Academic terms", Action = "Terms", Also = new string[0] }
+    };
+}
+<nav class="gw-admin-nav" aria-label="Administration">
+    <ul class="gw-admin-nav-list">
+        @foreach (var tab in tabs)
+        {
+            var isCurrent = string.Equals(current, tab.Action, StringComparison.OrdinalIgnoreCase)
+                            || tab.Also.Any(a => string.Equals(current, a, StringComparison.OrdinalIgnoreCase));
+            <li>
+                <a href="@Url.Action(tab.Action, "Admin")" class="gw-admin-nav-link@(isCurrent ? " gw-admin-nav-current" : "")" aria-current="@(isCurrent ? "page" : null)">@tab.Label</a>
+            </li>
+        }
+    </ul>
+</nav>
