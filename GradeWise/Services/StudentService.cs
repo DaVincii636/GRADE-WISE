@@ -80,6 +80,111 @@ namespace GradeWise.Services
             return model;
         }
 
+        /// <summary>
+        /// Enrolled subjects page: this student's own official enrollment (never anyone else's), by term.
+        /// { terms: [ { id, name, isCurrent, status, sectionName } ], classes: [ { termId, subjectCode, subjectTitle,
+        /// units, sectionName, facultyName, classId } ] }. Dropped subjects are not listed.
+        /// </summary>
+        public static object GetEnrolledSubjects(string studentId)
+        {
+            var db = new MongoDbContext();
+
+            var rows = db.Enrollments.Find(e => e.StudentId == studentId).ToList()
+                .Where(e => !string.Equals((e.Status ?? string.Empty).Trim(), Enrollment.Dropped, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+
+            // Put the student on the class list of every class they are officially enrolled in (same sync the professor's pages run).
+            SyncMyClasses(db, rows);
+
+            var studentTerms = db.StudentTerms.Find(t => t.StudentId == studentId).ToList();
+            var termIds = rows.Select(e => e.TermId).Concat(studentTerms.Select(t => t.TermId)).Where(id => !string.IsNullOrEmpty(id)).Distinct().ToList();
+
+            var allTerms = db.Terms.Find(_ => true).ToList();
+            var terms = allTerms
+                .Where(t => t.IsCurrent || termIds.Contains(t.Id))
+                .OrderByDescending(t => t.IsCurrent)
+                .ThenByDescending(t => t.StartDate ?? DateTime.MinValue)
+                .ThenBy(t => t.Name)
+                .ToList();
+
+            var subjects = db.Subjects.Find(_ => true).ToList().ToDictionary(x => x.Id);
+            var sectionIds = rows.Select(e => e.SectionId).Concat(studentTerms.Select(t => t.SectionId)).Where(id => !string.IsNullOrEmpty(id)).Distinct().ToList();
+            var sections = db.Sections.Find(Builders<Section>.Filter.In(x => x.Id, sectionIds)).ToList().ToDictionary(x => x.Id);
+            var courses = sectionIds.Count == 0
+                ? new List<Course>()
+                : db.Courses.Find(Builders<Course>.Filter.In(c => c.SectionId, sectionIds)).ToList();
+            var facultyIds = courses.Select(c => c.FacultyId).Where(id => !string.IsNullOrEmpty(id)).Distinct().ToList();
+            var faculty = facultyIds.Count == 0
+                ? new Dictionary<string, User>()
+                : db.Users.Find(Builders<User>.Filter.In(u => u.Id, facultyIds)).ToList().ToDictionary(u => u.Id);
+
+            var termList = terms.Select(t =>
+            {
+                var st = studentTerms.FirstOrDefault(x => x.TermId == t.Id);
+                Section own = null;
+                if (st != null && !string.IsNullOrEmpty(st.SectionId)) sections.TryGetValue(st.SectionId, out own);
+                return new
+                {
+                    id = t.Id,
+                    name = t.Name,
+                    isCurrent = t.IsCurrent,
+                    status = st == null ? string.Empty : (st.Status ?? string.Empty),
+                    sectionName = own == null ? string.Empty : own.Name
+                };
+            }).ToList();
+
+            var classes = rows.Select(e =>
+            {
+                Subject subject;
+                subjects.TryGetValue(e.SubjectId ?? string.Empty, out subject);
+                Section section;
+                sections.TryGetValue(e.SectionId ?? string.Empty, out section);
+                var course = courses.FirstOrDefault(c => c.SectionId == e.SectionId && c.SubjectId == e.SubjectId && c.TermId == e.TermId);
+                User teacher = null;
+                if (course != null && !string.IsNullOrEmpty(course.FacultyId)) faculty.TryGetValue(course.FacultyId, out teacher);
+                return new
+                {
+                    termId = e.TermId,
+                    subjectCode = subject == null ? string.Empty : subject.Code,
+                    subjectTitle = subject == null ? string.Empty : subject.Title,
+                    units = subject == null ? 0 : subject.Units,
+                    sectionName = section == null ? string.Empty : section.Name,
+                    facultyName = teacher == null ? string.Empty : (!string.IsNullOrWhiteSpace(teacher.FullName) ? teacher.FullName : (teacher.Email ?? string.Empty)),
+                    // Only a class this student is on the roster of can be opened (the class page checks the same).
+                    classId = course != null && course.StudentIds != null && course.StudentIds.Contains(studentId) ? course.Id : string.Empty
+                };
+            }).Where(c => !string.IsNullOrEmpty(c.subjectCode)).ToList();
+
+            return new { terms = termList, classes };
+        }
+
+        /// <summary>Syncs the rosters of the professors who teach this student's enrolled classes, so My courses and class pages match the Registrar.</summary>
+        public static void SyncMyClasses(string studentId)
+        {
+            var db = new MongoDbContext();
+            var rows = db.Enrollments.Find(e => e.StudentId == studentId).ToList()
+                .Where(e => !string.Equals((e.Status ?? string.Empty).Trim(), Enrollment.Dropped, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+            SyncMyClasses(db, rows);
+        }
+
+        private static void SyncMyClasses(MongoDbContext db, List<Enrollment> rows)
+        {
+            try
+            {
+                var sectionIds = rows.Select(e => e.SectionId).Where(id => !string.IsNullOrEmpty(id)).Distinct().ToList();
+                if (sectionIds.Count == 0) return;
+                var facultyIds = db.Courses.Find(Builders<Course>.Filter.In(c => c.SectionId, sectionIds)).ToList()
+                    .Where(c => rows.Any(e => e.SectionId == c.SectionId && e.SubjectId == c.SubjectId && e.TermId == c.TermId))
+                    .Select(c => c.FacultyId).Where(id => !string.IsNullOrEmpty(id)).Distinct().ToList();
+                foreach (var facultyId in facultyIds) ClassService.SyncFacultyRosters(facultyId);
+            }
+            catch (Exception)
+            {
+                // the roster also syncs when the professor opens the class
+            }
+        }
+
         public static WhatIfViewModel GetWhatIf(string studentId, string requestedCourseId)
         {
             var model = new WhatIfViewModel();

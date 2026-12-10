@@ -22,17 +22,28 @@ namespace GradeWise.Controllers
             var me = CurrentStudentUser();
             if (me == null) return new HttpUnauthorizedResult();
 
+            // Bring the class lists up to date with the Registrar first, so a newly enrolled subject shows up here.
+            StudentService.SyncMyClasses(me.Id);
+
             var model = StudentService.GetCourseList(me.Id);
             model.StudentNo = me.StudentNo;
             return View(model);
         }
 
-        // GET: /Student/Classes  (Enrolled subjects by term). Page action only (no data access): the page reads ClassList,
-        // which the backend team is adding and which only ever answers with this student's own enrollment
-        // (Docs/Registrar-API.md, section 8.7).
+        // GET: /Student/Classes  (Enrolled subjects by term). The page reads ClassList below.
         public ActionResult Classes()
         {
             return View();
+        }
+
+        // GET: /Student/ClassList  (read by Scripts/student-classes.js, answers JSON)
+        // Only ever this student's own enrollment: the id comes from the signed-in account, never from the address.
+        public ActionResult ClassList()
+        {
+            var me = CurrentStudentUser();
+            if (me == null) return new HttpUnauthorizedResult();
+
+            return Json(StudentService.GetEnrolledSubjects(me.Id), JsonRequestBehavior.AllowGet);
         }
 
         // GET: /Student/Course/{courseId}  (one course: scores, progress history and class comparison)

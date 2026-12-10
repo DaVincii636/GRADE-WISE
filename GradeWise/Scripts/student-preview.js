@@ -19,7 +19,7 @@
     strong.textContent = "Preview with sample data. ";
     banner.appendChild(strong);
     banner.appendChild(document.createTextNode(
-        "The subjects, sections and professors below are made up. Nothing here is read from the database, and their class pages cannot open. Open the page without ?preview=1 for the real (not yet connected) page."));
+        "The subjects, sections and professors below are made up. Nothing here is read from the database, and their class pages cannot open. Open the page without ?preview=1 for the real page."));
     var head = page.querySelector(".gw-page-head");
     if (head && head.parentNode) { head.parentNode.insertBefore(banner, head.nextSibling); }
 

@@ -219,18 +219,6 @@
         return keys.length ? errs[keys[0]] : (str(prop(data, "message")) || "The server did not accept this change.");
     }
 
-    var connectionBanner = req(page, "[data-scls-connection]", HTMLElement);
-    var notConnected = false;
-
-    function showNotConnected() {
-        notConnected = true;
-        connectionBanner.textContent = "";
-        connectionBanner.appendChild(make("strong", "", "Not connected to the server yet. "));
-        connectionBanner.appendChild(document.createTextNode(
-            "Your enrolled subjects cannot be listed until the server side of this page is ready. Your courses and grades are still on My courses."));
-        connectionBanner.hidden = false;
-    }
-
     // ================================================================
     // Enrolled subjects: GET ClassList -> { terms: [ { id, name, isCurrent, status, sectionName } ], classes: [...] }
     // Only the signed-in student's own Enrolled records (the server decides).
@@ -340,7 +328,6 @@
             render();
         }).catch(function (err) {
             var p = asProblem(err);
-            if (p.kind === "notconnected") { showNotConnected(); }
             termSelect.textContent = "";
             termSelect.appendChild(new Option("Terms not available", ""));
             errorText.textContent = problemText(p);
