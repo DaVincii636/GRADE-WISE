@@ -229,6 +229,7 @@
      *             facultyName: string, classId: string }} EnrolledSubject
      */
     var termSelect = req(page, "#gw-scls-term", HTMLSelectElement);
+    var termHint = req(page, "[data-scls-termhint]", HTMLElement);
     var standing = req(page, "[data-scls-standing]", HTMLElement);
     var countText = req(page, "#gw-scls-count", HTMLElement);
     var rowsBody = req(page, "[data-scls-rows]", HTMLElement);
@@ -294,6 +295,7 @@
     function load() {
         showState("loading");
         termSelect.disabled = true;
+        termHint.hidden = true;
         callServer(urls.list, null).then(function (data) {
             var t = prop(data, "terms"), c = prop(data, "classes");
             if (!Array.isArray(t) || !Array.isArray(c)) { throw problem("badresponse"); }
@@ -325,6 +327,9 @@
             var current = terms.filter(function (x) { return x.isCurrent; })[0] || terms[0];
             termSelect.value = current.id;
             termSelect.disabled = terms.length < 2;
+            // A locked dropdown must say why, so it does not look broken.
+            termHint.textContent = terms.length < 2 ? "Only one term to show, so there is nothing to switch. Other terms appear here once you are enrolled in them." : "";
+            termHint.hidden = terms.length >= 2;
             render();
         }).catch(function (err) {
             var p = asProblem(err);

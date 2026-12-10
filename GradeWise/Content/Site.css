@@ -11917,3 +11917,75 @@ button.gw-ap-score {
         white-space: normal;
     }
 }
+
+/* ---------- Student: Enrolled subjects header, term dropdown, and the link on My courses ---------- */
+/* Title on the left, button on the right, one dashed rule across the full width (same as the My courses header). */
+.gw-page-head.gw-scls-head {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-bottom: 12px;
+    padding-bottom: 12px;
+    border-bottom: 1.5px dashed var(--gw-ink);
+}
+
+    .gw-scls-head .gw-page-title {
+        margin: 0;
+        padding: 0;
+        border-bottom: 0;
+    }
+
+    .gw-scls-head .gw-fcls-actions {
+        margin-left: auto;
+    }
+
+.gw-scls .gw-scls-sub {
+    margin: 0 0 24px;
+}
+
+/* wide enough for "1st Semester, S.Y. 2026-2027 (current)" so the term name is not cut off */
+.gw-scls .gw-fcls-field {
+    flex: 0 1 440px;
+    max-width: 100%;
+}
+
+    .gw-scls .gw-fcls-field select {
+        text-overflow: ellipsis;
+    }
+
+/* My courses: the hint on the left, "Enrolled subjects by term" on the far right of the same row */
+.gw-student-grades .gw-sg-subrow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 16px;
+    margin: 0 0 24px;
+}
+
+    .gw-student-grades .gw-sg-subrow .gw-sg-listsub {
+        flex: 1 1 320px;
+        margin: 0;
+    }
+
+    .gw-student-grades .gw-sg-subrow .gw-sg-classeslink {
+        flex: 0 0 auto;
+        margin-left: auto;
+        white-space: nowrap;
+    }
+
+/* Enrolled subjects: a term dropdown that cannot be used right now must look locked, and say why */
+.gw-scls .gw-fcls-field select:disabled {
+    background-color: var(--gw-head);
+    color: var(--gw-muted);
+    border-style: dashed;
+    cursor: not-allowed;
+    opacity: 1;
+    -webkit-text-fill-color: var(--gw-muted);
+}
+
+.gw-scls .gw-fcls-hint {
+    margin: 6px 0 0;
+    color: var(--gw-muted);
+    font-size: 0.85rem;
+}

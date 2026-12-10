@@ -27,8 +27,10 @@
         <span class="gw-datebox-date" id="gw-date">@DateTime.Now.ToString("MM/dd/yyyy", CultureInfo.InvariantCulture)</span>
     </div>
 </div>
-<p class="gw-page-sub gw-sg-listsub">Pick a course to see your scores. Each course shows your professor, your grade so far and your goal.</p>
-<p class="gw-scls-link"><a href="@Url.Action("Classes", "Student")" class="gw-btn gw-btn-small gw-btn-outline">Enrolled subjects by term</a></p>
+<div class="gw-sg-subrow">
+    <p class="gw-page-sub gw-sg-listsub">Pick a course to see your scores. Each course shows your professor, your grade so far and your goal.</p>
+    <a href="@Url.Action("Classes", "Student")" class="gw-btn gw-btn-small gw-btn-outline gw-sg-classeslink">Enrolled subjects by term</a>
+</div>
 
 @{
     // Shown after the student changes their email or password (see AccountController).
