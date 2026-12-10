@@ -10134,3 +10134,39 @@ button.gw-ap-score {
 .gw-an-list .gw-table td.gw-eq-fail,
 .gw-an-list .gw-table tbody tr:hover td.gw-eq-fail { background: var(--gw-red-pale); }
 .gw-an-list .gw-an-foot { border-top: 1px solid var(--gw-line); font-size: 0.85rem; color: var(--gw-muted); }
+
+/* ---------- Assessment scores page: same soft look as the Analytics page ---------- */
+.gw-fassess .gw-as-soft .gw-fc-filters {
+    padding: 0;
+    background: transparent;
+    border: 0;
+}
+.gw-fassess .gw-as-soft .gw-as-hint { margin-top: 12px; }
+.gw-fassess .gw-as-soft .gw-sr-tools {
+    padding: 4px 18px 14px;
+    background: transparent;
+    border-bottom: 0;
+}
+.gw-fassess .gw-as-soft .gw-as-table th,
+.gw-fassess .gw-as-soft .gw-as-table td {
+    border: 0;
+    border-bottom: 1px solid var(--gw-line);
+    padding: 12px 18px;
+    background: transparent;
+}
+.gw-fassess .gw-as-soft .gw-as-table thead th {
+    border-top: 1px solid var(--gw-line);
+    border-bottom: 1.5px solid var(--gw-ink);
+    background: transparent;
+    box-shadow: none;
+    color: var(--gw-muted);
+    font-size: 0.9rem;
+}
+.gw-fassess .gw-as-soft .gw-as-table tbody tr:last-child td,
+.gw-fassess .gw-as-soft .gw-as-table tbody tr:last-child th { border-bottom: 1px solid var(--gw-line); }
+.gw-fassess .gw-as-soft .gw-as-table tbody tr:hover td { background: var(--gw-lime-pale); }
+.gw-fassess .gw-as-soft .gw-sr-savebar {
+    background: transparent;
+    border-top: 0;
+    padding-top: 16px;
+}

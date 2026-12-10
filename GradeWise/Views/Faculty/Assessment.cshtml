@@ -47,7 +47,7 @@
     </td>
 }
 
-<div class="gw-faculty-courses gw-fcourse gw-fassess">
+<div class="gw-faculty-courses gw-fcourse gw-fpage gw-fassess">
 
 <h1 class="gw-page-title">@Model.CategoryName / @Model.AssessmentName</h1>
 <p class="gw-page-sub gw-fcourse-sub">
@@ -77,6 +77,8 @@
     </div>
 }
 
+@Html.Partial("_FacultyToolbar", new ViewDataDictionary { { "CourseId", Model.CourseId }, { "Minimal", true }, { "BackText", "Back to class record" } })
+
 <section class="gw-stats" aria-label="Assessment summary">
     <div class="gw-stat gw-stat-blue" data-tab="Students">
         <div class="gw-stat-value">@Model.Rows.Count</div>
@@ -96,8 +98,6 @@
     </div>
 </section>
 
-@Html.Partial("_FacultyToolbar", new ViewDataDictionary { { "CourseId", Model.CourseId }, { "Minimal", true }, { "BackText", "Back to class record" } })
-
 @* Pending grade appeals on this assessment (outside the score form: forms cannot be nested). *@
 @Html.Partial("_AppealReview", appeals, new ViewDataDictionary { { "Back", "assessment" }, { "AssessmentId", Model.AssessmentId }, { "ShowPanel", true } })
 
@@ -106,7 +106,7 @@
     @Html.AntiForgeryToken()
 
     @* ---------- Edit the assessment itself: saved by the same Save button as the scores ---------- *@
-    <section class="gw-panel gw-as-details" aria-labelledby="gw-as-details-title">
+    <section class="gw-panel gw-as-soft gw-as-details" aria-labelledby="gw-as-details-title">
         <div class="gw-panel-head">
             <h2 class="gw-panel-title" id="gw-as-details-title">Assessment details</h2>
         </div>
@@ -125,7 +125,7 @@
         </div>
     </section>
 
-    <section class="gw-panel gw-sr-panel" aria-labelledby="gw-as-scores-title">
+    <section class="gw-panel gw-sr-panel gw-as-soft" aria-labelledby="gw-as-scores-title">
         <div class="gw-panel-head">
             <h2 class="gw-panel-title" id="gw-as-scores-title">Scores</h2>
         </div>
