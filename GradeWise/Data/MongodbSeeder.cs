@@ -92,9 +92,9 @@ namespace GradeWise.Data
 
             EnsureIndexes(db);
 
-            // Courses and subjects are the same thing: list every existing course in the subject catalogue.
-            try { RegistrarService.SyncCoursesToSubjects(); }
-            catch (System.Exception) { /* the Subjects and Faculty pages try again when they load */ }
+            // Fill the Admin pages (subjects, faculty, programs, sections, enrollment) from the data already saved.
+            try { RegistrarService.SyncRegistrarData(); }
+            catch (System.Exception) { /* the Admin pages try again when they load */ }
         }
 
         private static void EnsureIndexes(MongoDbContext db)

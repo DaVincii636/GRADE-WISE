@@ -122,6 +122,7 @@ namespace GradeWise.Services
         // ================================================================
         public static object ProgramList()
         {
+            SyncQuietly();
             var db = new MongoDbContext();
             var programs = db.Programs.Find(_ => true).ToList();
             var students = db.Users.Find(u => u.Role == Roles.Student).ToList();
@@ -326,10 +327,216 @@ namespace GradeWise.Services
             return (!string.IsNullOrEmpty(c.TermId) && c.TermId == term.Id) || Same(c.Term, term.Name);
         }
 
+        private static readonly object SyncGate = new object();
+        private static DateTime _lastSync = DateTime.MinValue;
+
+        /// <summary>Brings every Admin page in step with the data already in the database. Runs at most every few seconds; never throws.</summary>
         private static void SyncQuietly()
         {
-            try { SyncCoursesToSubjects(); }
+            try
+            {
+                lock (SyncGate)
+                {
+                    if ((DateTime.UtcNow - _lastSync).TotalSeconds < 5) return;
+                    SyncRegistrarData();
+                    _lastSync = DateTime.UtcNow;
+                }
+            }
             catch (Exception) { /* the pages still list what is saved; the next load tries again */ }
+        }
+
+        /// <summary>
+        /// Fills the Registrar's collections from data that already exists, in this order: subjects and faculty authorizations
+        /// (from courses), programs (from students), sections (from courses), enrollments and student terms (from the students
+        /// on each course) and blank Program / Year Level of students (from their section). It only ADDS: nothing is changed,
+        /// overwritten or deleted, and a record the Registrar dropped or removed is not brought back.
+        /// </summary>
+        public static void SyncRegistrarData()
+        {
+            SyncCoursesToSubjects();
+            var db = new MongoDbContext();
+            lock (WriteLock)
+            {
+                SyncProgramsFromStudents(db);
+                SyncSectionsFromCourses(db);
+                SyncEnrollmentsFromCourses(db);
+            }
+        }
+
+        private static void SyncProgramsFromStudents(MongoDbContext db)
+        {
+            var students = db.Users.Find(u => u.Role == Roles.Student).ToList();
+            var programs = db.Programs.Find(_ => true).ToList();
+            foreach (var group in students.Where(s => !string.IsNullOrWhiteSpace(s.ProgramCode)).GroupBy(s => s.ProgramCode.Trim().ToUpperInvariant()))
+            {
+                var code = group.Key;
+                if (!CodePattern.IsMatch(code) || programs.Any(p => Same(p.Code, code))) continue;
+                var maxYear = group.Select(s => s.YearLevel ?? 0).DefaultIfEmpty(0).Max();
+                var program = new AcademicProgram { Id = NewId("p"), Code = code, Name = code, YearLevels = Math.Min(6, Math.Max(4, maxYear)), IsActive = true };
+                db.Programs.InsertOne(program);
+                programs.Add(program);
+            }
+        }
+
+        // "BSIT-3D" -> program letters "BSIT", year 3, tail "3D"
+        private static readonly Regex SectionParts = new Regex(@"^([A-Z]+)-?(\d)([A-Z0-9]*)$");
+
+        private static string SectionNameOf(string raw)
+        {
+            var name = Regex.Replace((raw ?? string.Empty).Trim().ToUpperInvariant().Replace(' ', '-'), "[^A-Z0-9-]", string.Empty);
+            return name.Length > 20 ? name.Substring(0, 20) : name;
+        }
+
+        private static string SortedLetters(string text)
+        {
+            return new string(text.ToUpperInvariant().OrderBy(ch => ch).ToArray());
+        }
+
+        private static AcademicTerm TermOfCourse(List<AcademicTerm> terms, Course c)
+        {
+            return terms.FirstOrDefault(t => !string.IsNullOrEmpty(c.TermId) && t.Id == c.TermId)
+                ?? terms.FirstOrDefault(t => Same(t.Name, c.Term));
+        }
+
+        /// <summary>
+        /// The official section a course's section name stands for in a term: the one with that name, or the one of the same
+        /// program, year and section letter (older courses wrote it differently, e.g. SBIT-3D for BSIT-3D). Null when none exists
+        /// (and none is made unless create is true).
+        /// </summary>
+        private static Section ResolveSection(MongoDbContext db, List<Section> sections, List<AcademicProgram> programs, AcademicTerm term, string rawName, bool create, int studentCount)
+        {
+            var name = SectionNameOf(rawName);
+            if (name.Length == 0 || term == null) return null;
+
+            var inTerm = sections.Where(s => s.TermId == term.Id).ToList();
+            var exact = inTerm.FirstOrDefault(s => Same(s.Name, name));
+            if (exact != null) return exact;
+
+            var parts = SectionParts.Match(name);
+            if (!parts.Success) return null;
+            var letters = parts.Groups[1].Value;
+            int year = int.Parse(parts.Groups[2].Value);
+            var tail = parts.Groups[2].Value + parts.Groups[3].Value;
+
+            var program = programs.FirstOrDefault(p => Same(p.Code, letters))
+                ?? programs.FirstOrDefault(p => SortedLetters(p.Code) == SortedLetters(letters));
+            if (program == null || year < 1 || year > program.YearLevels) return null;
+
+            var sameSpot = inTerm.Where(s =>
+            {
+                var other = SectionParts.Match(SectionNameOf(s.Name));
+                return Same(s.ProgramCode, program.Code) && s.YearLevel == year && other.Success && (other.Groups[2].Value + other.Groups[3].Value) == tail;
+            }).ToList();
+            if (sameSpot.Count == 1) return sameSpot[0];
+            if (sameSpot.Count > 1 || !create) return null;
+
+            var made = new Section { Id = NewId("s"), TermId = term.Id, Name = name, ProgramCode = program.Code, YearLevel = year, Capacity = Math.Min(500, Math.Max(50, studentCount)) };
+            db.Sections.InsertOne(made);
+            sections.Add(made);
+            return made;
+        }
+
+        /// <summary>The courses an older faculty member created by hand (no official section yet) that name a section.</summary>
+        private static List<Course> NamedSectionCourses(MongoDbContext db)
+        {
+            return db.Courses.Find(c => c.Section != null && c.Section != "")
+                .Project<Course>(Builders<Course>.Projection.Include(c => c.Section).Include(c => c.Term).Include(c => c.TermId)
+                    .Include(c => c.SectionId).Include(c => c.SubjectId).Include(c => c.StudentIds))
+                .ToList().Where(c => string.IsNullOrEmpty(c.SectionId)).ToList();
+        }
+
+        private static void SyncSectionsFromCourses(MongoDbContext db)
+        {
+            var courses = NamedSectionCourses(db);
+            if (courses.Count == 0) return;
+            var terms = db.Terms.Find(_ => true).ToList();
+            var sections = db.Sections.Find(_ => true).ToList();
+            var programs = db.Programs.Find(_ => true).ToList();
+
+            foreach (var group in courses.GroupBy(c => (TermOfCourse(terms, c) == null ? string.Empty : TermOfCourse(terms, c).Id) + "|" + SectionNameOf(c.Section)))
+            {
+                var first = group.First();
+                var term = TermOfCourse(terms, first);
+                var students = group.SelectMany(c => c.StudentIds ?? new List<string>()).Distinct().Count();
+                ResolveSection(db, sections, programs, term, first.Section, true, students);
+            }
+        }
+
+        private static void SyncEnrollmentsFromCourses(MongoDbContext db)
+        {
+            var courses = NamedSectionCourses(db)
+                .Where(c => !string.IsNullOrEmpty(c.SubjectId) && c.StudentIds != null && c.StudentIds.Count > 0).ToList();
+            if (courses.Count == 0) return;
+
+            var terms = db.Terms.Find(_ => true).ToList();
+            var sections = db.Sections.Find(_ => true).ToList();
+            var programs = db.Programs.Find(_ => true).ToList();
+            var students = db.Users.Find(u => u.Role == Roles.Student).ToList().ToDictionary(u => u.Id);
+            var existing = db.Enrollments.Find(_ => true).ToList();
+            // any record (even a dropped one) means the Registrar already decided: never add it again
+            var seen = new HashSet<string>(existing.Select(e => e.StudentId + "|" + e.TermId + "|" + e.SubjectId));
+
+            var fresh = new List<Enrollment>();
+            foreach (var course in courses)
+            {
+                var term = TermOfCourse(terms, course);
+                var section = ResolveSection(db, sections, programs, term, course.Section, false, 0);
+                if (section == null) continue;
+
+                foreach (var studentId in course.StudentIds.Distinct())
+                {
+                    if (!students.ContainsKey(studentId)) continue;
+                    if (!seen.Add(studentId + "|" + term.Id + "|" + course.SubjectId)) continue;
+                    fresh.Add(new Enrollment
+                    {
+                        Id = NewId("e"),
+                        StudentId = studentId,
+                        TermId = term.Id,
+                        SectionId = section.Id,
+                        SubjectId = course.SubjectId,
+                        Status = "Enrolled",
+                        EnrolledAt = DateTime.UtcNow
+                    });
+                }
+            }
+            if (fresh.Count == 0) return;
+            db.Enrollments.InsertMany(fresh);
+
+            var active = existing.Concat(fresh).Where(IsActiveEnrollment).ToList();
+            var sectionById = sections.ToDictionary(s => s.Id);
+
+            // blank Program / Year Level: take them from the section the student is in, when every section agrees
+            foreach (var studentId in fresh.Select(e => e.StudentId).Distinct())
+            {
+                var user = students[studentId];
+                if (!string.IsNullOrWhiteSpace(user.ProgramCode) && user.YearLevel.HasValue) continue;
+                var spots = active.Where(e => e.StudentId == studentId && sectionById.ContainsKey(e.SectionId))
+                    .Select(e => sectionById[e.SectionId]).Select(s => s.ProgramCode.ToUpperInvariant() + "|" + s.YearLevel).Distinct().ToList();
+                if (spots.Count != 1) continue;
+                var section = active.Where(e => e.StudentId == studentId && sectionById.ContainsKey(e.SectionId)).Select(e => sectionById[e.SectionId]).First();
+                if (string.IsNullOrWhiteSpace(user.ProgramCode)) { user.ProgramCode = section.ProgramCode; db.Users.UpdateOne(u => u.Id == studentId, Builders<User>.Update.Set(u => u.ProgramCode, section.ProgramCode)); }
+                if (!user.YearLevel.HasValue) { user.YearLevel = section.YearLevel; db.Users.UpdateOne(u => u.Id == studentId, Builders<User>.Update.Set(u => u.YearLevel, (int?)section.YearLevel)); }
+            }
+
+            // each student needs a status for the term before the Enrollment page can change their records
+            var haveStatus = new HashSet<string>(db.StudentTerms.Find(_ => true).Project(t => t.Id).ToList());
+            foreach (var group in fresh.GroupBy(e => new { e.StudentId, e.TermId }))
+            {
+                var key = StudentTerm.KeyOf(group.Key.StudentId, group.Key.TermId);
+                if (haveStatus.Contains(key)) continue;
+                var user = students[group.Key.StudentId];
+                var ids = active.Where(e => e.StudentId == group.Key.StudentId && e.TermId == group.Key.TermId).Select(e => e.SectionId).Distinct().ToList();
+                Section only = ids.Count == 1 && sectionById.ContainsKey(ids[0]) ? sectionById[ids[0]] : null;
+                var regular = only != null && Same(user.ProgramCode, only.ProgramCode) && user.YearLevel == only.YearLevel;
+                db.StudentTerms.InsertOne(new StudentTerm
+                {
+                    Id = key,
+                    StudentId = group.Key.StudentId,
+                    TermId = group.Key.TermId,
+                    Status = regular ? StudentTerm.Regular : StudentTerm.Irregular,
+                    SectionId = regular ? only.Id : null
+                });
+            }
         }
 
         /// <summary>Links every course that has no subject yet to a subject of the same code (adding the subject when it is missing) and authorizes it for the course's faculty. Returns how many courses were linked.</summary>
@@ -517,6 +724,7 @@ namespace GradeWise.Services
 
         public static object StudentList()
         {
+            SyncQuietly();
             var db = new MongoDbContext();
             var students = db.Users.Find(u => u.Role == Roles.Student).ToList();
             return new { students = students.Select(StudentRow).ToList() };
@@ -696,6 +904,7 @@ namespace GradeWise.Services
 
         public static object SectionList(string termId)
         {
+            SyncQuietly();
             var db = new MongoDbContext();
             if (string.IsNullOrEmpty(termId)) return new { sections = new object[0] };
 
@@ -888,6 +1097,7 @@ namespace GradeWise.Services
 
         public static object TermStudents(string termId, string q)
         {
+            SyncQuietly();
             var db = new MongoDbContext();
             q = (q ?? string.Empty).Trim();
             if (string.IsNullOrEmpty(termId)) return new { students = new object[0] };
@@ -968,6 +1178,7 @@ namespace GradeWise.Services
         /// <summary>One student's status and enrollment records for a term. Null when the student or term does not exist.</summary>
         public static object StudentEnrollments(string studentId, string termId)
         {
+            SyncQuietly();
             var db = new MongoDbContext();
             var student = string.IsNullOrEmpty(studentId) ? null : db.Users.Find(u => u.Id == studentId && u.Role == Roles.Student).FirstOrDefault();
             var term = string.IsNullOrEmpty(termId) ? null : db.Terms.Find(t => t.Id == termId).FirstOrDefault();
