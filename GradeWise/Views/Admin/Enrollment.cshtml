@@ -25,7 +25,11 @@
     <div class="gw-page-head gw-fac-head">
         <h1 class="gw-page-title">Enrollment</h1>
     </div>
-    <p class="gw-page-sub">Official enrollment: choose a term and a student, then enroll them in a subject and section. Faculty rosters follow these records automatically.</p>
+    <p class="gw-page-sub">Choose a term and a student, then enroll them in a subject and section.</p>
+    <div class="gw-page-note">
+        <span class="gw-page-note-tag">Note</span>
+        <span>This is the official enrollment. Faculty rosters follow these records automatically.</span>
+    </div>
 
     <form id="gw-renr-token" hidden>@Html.AntiForgeryToken()</form>
 
@@ -169,7 +173,7 @@
                             <th scope="col" class="gw-renr-wide">Class</th>
                             <th scope="col" class="gw-renr-status-cell">Status</th>
                             <th scope="col" class="gw-renr-wide">Date</th>
-                            <th scope="col" class="gw-catalog-actions"><span class="gw-sr-only">Actions</span></th>
+                            <th scope="col" class="gw-catalog-actions">Actions</th>
                         </tr>
                     </thead>
                     <tbody data-renr-rows></tbody>
@@ -217,8 +221,8 @@
                 </div>
             </div>
             <div class="gw-modal-foot gw-stu-foot">
-                <button type="button" class="gw-btn gw-btn-outline" data-modal-close>Cancel</button>
-                <button type="submit" class="gw-btn" data-renr-status-save>Save status</button>
+                <button type="button" class="gw-btn gw-btn-outline gw-btn-small" data-modal-close>Cancel</button>
+                <button type="submit" class="gw-btn gw-btn-small" data-renr-status-save>Save status</button>
             </div>
         </form>
     </div>
@@ -241,7 +245,7 @@
                 </div>
             </div>
             <div class="gw-modal-foot gw-stu-foot">
-                <button type="button" class="gw-btn gw-btn-outline" data-modal-close>Cancel</button>
+                <button type="button" class="gw-btn gw-btn-outline gw-btn-small" data-modal-close>Cancel</button>
                 <button type="submit" class="gw-btn gw-btn-danger gw-renr-drop-btn" data-renr-drop-confirm>Drop enrollment</button>
             </div>
         </form>

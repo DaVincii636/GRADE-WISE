@@ -677,7 +677,7 @@
             showErrors({});
             showFormError("");
             saveBtn.disabled = false;
-            saveBtn.textContent = "Save Section";
+            saveBtn.textContent = "Save section";
             titleEl.textContent = section ? "Edit section " + section.name : "Add section";
             termInput.value = chosenTerm.name;
             fillPrograms();
@@ -780,7 +780,7 @@
         }).then(function () {
             busy = false;
             saveBtn.disabled = false;
-            saveBtn.textContent = "Save Section";
+            saveBtn.textContent = "Save section";
         });
     });
 

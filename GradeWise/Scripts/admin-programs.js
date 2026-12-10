@@ -364,7 +364,7 @@
         showErrors({});
         showFormError("");
         saveBtn.disabled = false;
-        saveBtn.textContent = "Save Program";
+        saveBtn.textContent = "Save program";
         titleEl.textContent = program ? "Edit program " + program.code : "Add program";
         codeInput.readOnly = false;
         codeHint.textContent = CODE_HINT;
@@ -443,7 +443,7 @@
         }).then(function () {
             busy = false;
             saveBtn.disabled = false;
-            saveBtn.textContent = "Save Program";
+            saveBtn.textContent = "Save program";
         });
     });
 

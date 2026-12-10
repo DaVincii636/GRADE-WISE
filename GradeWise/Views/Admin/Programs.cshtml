@@ -17,7 +17,11 @@
             <button type="button" class="gw-btn" data-prg-open-add>Add program</button>
         </div>
     </div>
-    <p class="gw-page-sub">The programs students and sections belong to. Add each program once, and turn it off when it is no longer offered.</p>
+    <p class="gw-page-sub">The programs students and sections belong to.</p>
+    <div class="gw-page-note">
+        <span class="gw-page-note-tag">Note</span>
+        <span>Add each program once, and turn it off when it is no longer offered.</span>
+    </div>
 
     <form id="gw-prg-token" hidden>@Html.AntiForgeryToken()</form>
 
@@ -57,7 +61,7 @@
                         <th scope="col" class="gw-prg-cell-num gw-prg-cell-count">Students</th>
                         <th scope="col" class="gw-prg-cell-num gw-prg-cell-count">Sections</th>
                         <th scope="col">Status</th>
-                        <th scope="col" class="gw-prg-cell-actions"><span class="gw-sr-only">Actions</span></th>
+                        <th scope="col" class="gw-prg-cell-actions">Actions</th>
                     </tr>
                 </thead>
                 <tbody data-prg-rows></tbody>
@@ -73,7 +77,7 @@
             <h2 id="gw-prg-modal-title" class="gw-panel-title" data-prg-modal-title>Add program</h2>
         </div>
         <div class="gw-modal-top">
-            <p class="gw-muted">Fields marked <em>required</em> must be filled in.</p>
+            <p class="gw-muted">Program code, name and length.</p>
             <button type="button" class="gw-iconbtn gw-modal-close" data-modal-close aria-label="Close" title="Close">
                 <img src="@Url.Content("~/Content/img/icons/close.svg")" alt="" width="20" height="20" />
             </button>
@@ -81,6 +85,10 @@
 
         <form class="gw-user-form gw-prg-form" id="gw-prg-form" novalidate>
             <div class="gw-panel-body gw-prg-form-body">
+                <div class="gw-page-note">
+                    <span class="gw-page-note-tag">Note</span>
+                    <span>Fields marked <strong>required</strong> must be filled in.</span>
+                </div>
                 <div class="gw-alert" role="alert" data-prg-form-error hidden></div>
 
                 <div class="gw-user-control">
@@ -120,8 +128,8 @@
             </div>
 
             <div class="gw-modal-foot gw-stu-foot">
-                <button type="button" class="gw-btn gw-btn-outline" data-modal-close>Cancel</button>
-                <button type="submit" class="gw-btn" data-prg-save>Save Program</button>
+                <button type="button" class="gw-btn gw-btn-outline gw-btn-small" data-modal-close>Cancel</button>
+                <button type="submit" class="gw-btn gw-btn-small" data-prg-save>Save program</button>
             </div>
         </form>
     </div>
@@ -130,4 +138,5 @@
 @section scripts {
     @* The page script is in Scripts/admin-programs.js. *@
     <script src="@Url.Content("~/Scripts/admin-programs.js")?v=@System.IO.File.GetLastWriteTimeUtc(Server.MapPath("~/Scripts/admin-programs.js")).Ticks"></script>
+    <script src="@Url.Content("~/Scripts/admin-list.js")?v=@System.IO.File.GetLastWriteTimeUtc(Server.MapPath("~/Scripts/admin-list.js")).Ticks"></script>
 }

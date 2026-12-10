@@ -418,7 +418,7 @@
         showErrors({});
         showFormError("");
         saveBtn.disabled = false;
-        saveBtn.textContent = "Save Subject";
+        saveBtn.textContent = "Save subject";
         titleEl.textContent = subject ? "Edit subject " + subject.code : "Add subject";
         codeInput.readOnly = false;
         codeHint.textContent = CODE_HINT;
@@ -515,7 +515,7 @@
         }).then(function () {
             busy = false;
             saveBtn.disabled = false;
-            saveBtn.textContent = "Save Subject";
+            saveBtn.textContent = "Save subject";
         });
     });
 

@@ -308,6 +308,7 @@
     <Content Include="Scripts\admin-enrollment-preview.js" />
     <Content Include="Scripts\admin-enrollment.js" />
     <Content Include="Scripts\admin-faculty.js" />
+    <Content Include="Scripts\admin-list.js" />
     <Content Include="Scripts\admin-programs.js" />
     <Content Include="Scripts\admin-sections.js" />
     <Content Include="Scripts\admin-students.js" />

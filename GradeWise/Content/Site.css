@@ -12472,3 +12472,103 @@ button.gw-ap-score {
             transform: none;
         }
 }
+
+/* ---------- Admin lists: Students, Programs, Subjects, Faculty, Sections (Scripts/admin-list.js) ----------
+   Same tabs, tinted filter bar, page controls and avatars as the Accounts list. */
+.gw-list .gw-list-tabs { display: flex; flex-wrap: wrap; margin: 0 0 14px; border-bottom: var(--gw-outline); }
+.gw-list .gw-list-tab {
+    position: relative; margin: 0 -1.5px -1.5px 0; padding: 8px 16px;
+    background: var(--gw-head); color: var(--gw-ink); border: var(--gw-outline); border-radius: 0;
+    font: inherit; font-weight: 700; cursor: pointer;
+}
+.gw-list .gw-list-tab:hover { background: #edf3fb; }
+.gw-list .gw-list-tab[aria-pressed="true"] {
+    z-index: 1; background: var(--gw-paper); border-bottom-color: var(--gw-paper); box-shadow: inset 0 4px 0 var(--gw-lime);
+}
+.gw-list .gw-list-tab-count {
+    display: inline-block; min-width: 1.6em; margin-left: 6px; padding: 0 6px;
+    background: var(--gw-ink); color: var(--gw-paper);
+    font-family: var(--gw-font-pixel); font-size: 0.7rem; line-height: 1.7; text-align: center;
+}
+
+.gw-list .gw-list-filters {
+    display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: flex-start; gap: 12px 14px;
+    padding: 12px 14px; background: #edf3fb; border: var(--gw-outline);
+}
+.gw-list .gw-list-filters label { display: block; margin: 0 0 4px; font-size: 0.85rem; font-weight: 700; }
+.gw-list .gw-list-filters input,
+.gw-list .gw-list-filters select { box-sizing: border-box; height: 38px; font-size: 1rem; }
+.gw-list .gw-list-filters select { min-width: 160px; }
+.gw-list .gw-list-filters .gw-catalog-search,
+.gw-list .gw-list-filters .gw-stu-search { flex: 1 1 260px; max-width: none; }
+.gw-list .gw-list-filters input[type="search"] {
+    width: 100%; padding: 0 12px 0 34px;
+    background: var(--gw-paper) url(img/icons/search.svg) 9px center / 18px 18px no-repeat;
+}
+.gw-list .gw-list-filters .gw-btn { height: 38px; margin: 0; }
+.gw-list .gw-list-filters .gw-catalog-count,
+.gw-list .gw-list-filters .gw-stu-count { align-self: center; margin: 0 0 0 auto; font-size: 0.85rem; color: var(--gw-muted); }
+
+.gw-list .gw-list-resultbar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px;
+    padding: 10px 18px; border-top: var(--gw-outline);
+}
+.gw-list .gw-list-resultbar[hidden],
+.gw-list .gw-list-none[hidden],
+.gw-list .gw-list-table tr[hidden] { display: none; }
+.gw-list .gw-list-pager,
+.gw-list .gw-list-sortbox { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.gw-list .gw-list-range { min-width: 9em; font-weight: 700; }
+.gw-list .gw-list-pagebtn {
+    display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0;
+    background: var(--gw-paper); color: var(--gw-ink); border: var(--gw-outline); border-radius: 0;
+    box-shadow: 3px 3px 0 var(--gw-ink); font-size: 1.4rem; line-height: 1; cursor: pointer;
+}
+.gw-list .gw-list-pagebtn:hover:not(:disabled) { background: var(--gw-lime); }
+.gw-list .gw-list-pagebtn:disabled { opacity: 0.35; box-shadow: none; cursor: default; }
+.gw-list .gw-list-sortbox label { margin: 0; color: var(--gw-muted); font-size: 0.9rem; }
+.gw-list .gw-list-sortbox select { height: 36px; }
+.gw-list .gw-list-none { margin: 0; padding: 22px 18px; color: var(--gw-muted); text-align: center; }
+
+.gw-list .gw-list-table td { vertical-align: middle; }
+.gw-list .gw-list-person { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.gw-list .gw-list-person-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; overflow-wrap: anywhere; }
+.gw-list .gw-list-avatar {
+    flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px;
+    border: var(--gw-outline); font-family: var(--gw-font-pixel); font-size: 0.8rem;
+}
+.gw-list .gw-list-avatar-faculty { background: #cddff4; }
+.gw-list .gw-list-avatar-student { background: #f1d48a; }
+.gw-list .gw-stu-name,
+.gw-list .gw-fac-name { font-weight: 700; }
+.gw-list code.gw-acct-id,
+.gw-list .gw-sec-table td:first-child strong {
+    display: inline-block; padding: 1px 7px; background: var(--gw-head); color: var(--gw-ink);
+    border: 1.5px solid var(--gw-ink); font-size: 0.85rem; white-space: nowrap;
+}
+.gw-list .gw-list-table .gw-catalog-on,
+.gw-list .gw-list-table .gw-prg-status-on { background: var(--gw-lime); border-style: solid; }
+
+/* explanation under a page title: same tagged note as Academic terms */
+.gw-page-note {
+    display: flex; align-items: flex-start; gap: 10px; margin: 0 0 22px; padding: 10px 14px;
+    background: #fbf3dc; border: 1.5px dashed var(--gw-ink); font-size: 0.92rem; line-height: 1.5;
+}
+.gw-page-note-tag {
+    flex: 0 0 auto; padding: 0 7px; background: #f1d48a; border: 1.5px solid var(--gw-ink);
+    font-family: var(--gw-font-pixel); font-size: 0.7rem; line-height: 1.9; text-transform: uppercase;
+}
+.gw-modal-card .gw-page-note { margin: 0 0 16px; }
+
+/* dialogs on these pages: record name on the top strip, compact footer buttons like Academic terms */
+.gw-modal-card .gw-modal-top > p { margin: 0; }
+.gw-modal-card .gw-modal-top > .gw-modal-close { margin-left: auto; }
+.gw-modal-card .gw-stu-foot { flex-wrap: wrap; gap: 10px; }
+.gw-modal-card .gw-stu-foot .gw-btn { margin: 0; }
+
+@media (max-width: 575.98px) {
+    .gw-list .gw-list-tab { flex: 1 1 auto; padding: 8px 10px; }
+    .gw-list .gw-list-filters > div,
+    .gw-list .gw-list-filters select { width: 100%; }
+    .gw-list .gw-list-avatar { display: none; }
+}

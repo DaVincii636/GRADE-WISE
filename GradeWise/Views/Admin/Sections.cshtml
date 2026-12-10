@@ -23,7 +23,11 @@
             <button type="button" class="gw-btn" data-sec-open-add disabled>Add section</button>
         </div>
     </div>
-    <p class="gw-page-sub">The official sections of each academic term. Faculty create their classes in these sections, and students are enrolled in them.</p>
+    <p class="gw-page-sub">The official sections of each academic term.</p>
+    <div class="gw-page-note">
+        <span class="gw-page-note-tag">Note</span>
+        <span>Faculty create their classes in these sections, and students are enrolled in them.</span>
+    </div>
 
     <form id="gw-sec-token" hidden>@Html.AntiForgeryToken()</form>
 
@@ -88,7 +92,7 @@
                         <th scope="col" class="gw-catalog-num gw-catalog-wide">Regular students</th>
                         <th scope="col" class="gw-catalog-num gw-catalog-wide">Enrolled</th>
                         <th scope="col" class="gw-catalog-num gw-catalog-wide">Classes</th>
-                        <th scope="col" class="gw-catalog-actions"><span class="gw-sr-only">Actions</span></th>
+                        <th scope="col" class="gw-catalog-actions">Actions</th>
                     </tr>
                 </thead>
                 <tbody data-sec-rows></tbody>
@@ -104,7 +108,7 @@
             <h2 id="gw-sec-modal-title" class="gw-panel-title" data-sec-modal-title>Add section</h2>
         </div>
         <div class="gw-modal-top">
-            <p class="gw-muted">Fields marked <em>required</em> must be filled in.</p>
+            <p class="gw-muted">Program, year level, name and capacity.</p>
             <button type="button" class="gw-iconbtn gw-modal-close" data-modal-close aria-label="Close" title="Close">
                 <img src="@Url.Content("~/Content/img/icons/close.svg")" alt="" width="20" height="20" />
             </button>
@@ -112,6 +116,10 @@
 
         <form class="gw-user-form gw-catalog-form" id="gw-sec-form" novalidate>
             <div class="gw-panel-body gw-catalog-form-body">
+                <div class="gw-page-note">
+                    <span class="gw-page-note-tag">Note</span>
+                    <span>Fields marked <strong>required</strong> must be filled in.</span>
+                </div>
                 <div class="gw-alert" role="alert" data-sec-form-error hidden></div>
 
                 <div class="gw-user-control">
@@ -151,8 +159,8 @@
             </div>
 
             <div class="gw-modal-foot gw-stu-foot">
-                <button type="button" class="gw-btn gw-btn-outline" data-modal-close>Cancel</button>
-                <button type="submit" class="gw-btn" data-sec-save>Save Section</button>
+                <button type="button" class="gw-btn gw-btn-outline gw-btn-small" data-modal-close>Cancel</button>
+                <button type="submit" class="gw-btn gw-btn-small" data-sec-save>Save section</button>
             </div>
         </form>
     </div>
@@ -201,7 +209,7 @@
         </div>
 
         <div class="gw-modal-foot gw-stu-foot">
-            <button type="button" class="gw-btn gw-btn-outline" data-modal-close>Close</button>
+            <button type="button" class="gw-btn gw-btn-outline gw-btn-small" data-modal-close>Close</button>
         </div>
     </div>
 </div>
@@ -209,4 +217,5 @@
 @section scripts {
     @* The page script is in Scripts/admin-sections.js. *@
     <script src="@Url.Content("~/Scripts/admin-sections.js")?v=@System.IO.File.GetLastWriteTimeUtc(Server.MapPath("~/Scripts/admin-sections.js")).Ticks"></script>
+    <script src="@Url.Content("~/Scripts/admin-list.js")?v=@System.IO.File.GetLastWriteTimeUtc(Server.MapPath("~/Scripts/admin-list.js")).Ticks"></script>
 }
