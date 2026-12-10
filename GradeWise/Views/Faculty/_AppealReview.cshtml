@@ -24,6 +24,8 @@
 
     Func<double, string> num = v => v.ToString("0.##", CultureInfo.InvariantCulture);
     Func<DateTime, string> when = d => DateTime.SpecifyKind(d, DateTimeKind.Utc).ToLocalTime().ToString("d MMM yyyy, h:mm tt", CultureInfo.InvariantCulture);
+    // A notification links here with ?appeal={id}: open that appeal's review window (unless a failed decision is being shown again).
+    var linkedAppeal = Request.QueryString["appeal"];
     var maxReply = Model == null || Model.MaxReplyLength <= 0 ? 1000 : Model.MaxReplyLength;
 }
 
@@ -74,7 +76,7 @@
         var replyValue = isOpen ? Model.TypedReply : null;
         var pictureCount = a.PictureIds.Count;
 
-        <div id="gw-apr-@a.Id" class="gw-modal-backdrop" hidden @(isOpen ? "data-open-on-load" : null)>
+        <div id="gw-apr-@a.Id" class="gw-modal-backdrop" hidden @(isOpen || (string.IsNullOrEmpty(Model.OpenAppealId) && !string.IsNullOrEmpty(linkedAppeal) && linkedAppeal == a.Id) ? "data-open-on-load" : null)>
             <div class="gw-panel gw-card-raised gw-modal-card gw-ap-card gw-apr-card" role="dialog" aria-modal="true" aria-labelledby="gw-apr-title-@a.Id">
                 <form class="gw-ap-form gw-apr-form" method="post" action="@Url.Action("ApproveAppeal", "Faculty", new { id = a.Id })" novalidate autocomplete="off"
                       data-apr-form data-max="@num(a.MaxScore)" data-recorded="@num(a.CurrentScore ?? a.RecordedScore)" data-student="@a.StudentName" data-max-reply="@maxReply">

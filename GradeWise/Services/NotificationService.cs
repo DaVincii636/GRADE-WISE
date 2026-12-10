@@ -17,7 +17,7 @@ namespace GradeWise.Services
         public const int DefaultListLimit = 50;
         public const int MaxNamesListed = 3;
 
-        public static void Add(string studentId, string courseId, string courseCode, string kind, string title, string message, string recipientRole = Roles.Student)
+        public static void Add(string studentId, string courseId, string courseCode, string kind, string title, string message, string recipientRole = Roles.Student, string appealId = null)
         {
             if (string.IsNullOrEmpty(studentId)) return;
 
@@ -31,6 +31,7 @@ namespace GradeWise.Services
                     RecipientRole = recipientRole,
                     CourseId = courseId,
                     CourseCode = courseCode,
+                    AppealId = appealId,
                     Kind = kind,
                     Title = title,
                     Message = message,
@@ -93,18 +94,50 @@ namespace GradeWise.Services
         }
 
         /// <summary>Tells the instructor about a new grade appeal (best effort).</summary>
-        public static void NotifyAppealSubmitted(Course course, string facultyId, string studentName, string categoryName, string assessmentName)
+        public static void NotifyAppealSubmitted(Course course, string facultyId, string studentName, string categoryName, string assessmentName, string appealId = null)
         {
             if (course == null || string.IsNullOrEmpty(facultyId)) return;
 
             Add(facultyId, course.Id, course.Code, NotificationKinds.AppealSubmitted,
                 "Grade appeal in " + course.Code,
-                (string.IsNullOrWhiteSpace(studentName) ? "A student" : studentName) + " appealed a score: " + categoryName + " / " + assessmentName + ".",
-                Roles.Faculty);
+                AppealSubmittedMessage(studentName, categoryName, assessmentName),
+                Roles.Faculty, appealId);
+        }
+
+        private static string AppealSubmittedMessage(string studentName, string categoryName, string assessmentName)
+        {
+            return (string.IsNullOrWhiteSpace(studentName) ? "A student" : studentName) + " appealed a score: " + categoryName + " / " + assessmentName + ".";
+        }
+
+        /// <summary>
+        /// The instructor decided an appeal (approved or rejected), so its "new grade appeal" notice is done: mark it as read.
+        /// Notices saved before appeals were linked to them are found by course and wording instead. Best effort.
+        /// </summary>
+        public static void ResolveAppealSubmitted(Course course, string appealId, string studentName, string categoryName, string assessmentName)
+        {
+            if (course == null || string.IsNullOrEmpty(course.FacultyId)) return;
+
+            try
+            {
+                var db = new MongoDbContext();
+                var facultyId = course.FacultyId;
+                var f = Builders<Notification>.Filter;
+                var owned = f.Eq(n => n.StudentId, facultyId) & f.Eq(n => n.Kind, NotificationKinds.AppealSubmitted) & f.Eq(n => n.IsRead, false);
+
+                var linked = f.Eq(n => n.AppealId, appealId);
+                var legacyMessage = AppealSubmittedMessage(studentName, categoryName, assessmentName);
+                var legacy = f.Eq(n => n.CourseId, course.Id) & f.Eq(n => n.Message, legacyMessage) & f.Exists(n => n.AppealId, false);
+
+                db.Notifications.UpdateMany(owned & (linked | legacy), Builders<Notification>.Update.Set(n => n.IsRead, true));
+            }
+            catch (Exception)
+            {
+                // intentionally ignored
+            }
         }
 
         /// <summary>Tells the student their appeal was decided, with the updated score or the reason (best effort).</summary>
-        public static void NotifyAppealDecided(Course course, string studentId, string categoryName, string assessmentName, bool approved, double? finalScore, string reply)
+        public static void NotifyAppealDecided(Course course, string studentId, string categoryName, string assessmentName, bool approved, double? finalScore, string reply, string appealId = null)
         {
             if (course == null || string.IsNullOrEmpty(studentId)) return;
 
@@ -124,7 +157,7 @@ namespace GradeWise.Services
             Add(studentId, course.Id, course.Code,
                 approved ? NotificationKinds.AppealApproved : NotificationKinds.AppealRejected,
                 (approved ? "Appeal approved in " : "Appeal rejected in ") + course.Code,
-                message);
+                message, Roles.Student, appealId);
         }
 
         public static string DescribeChanged(IList<string> names)

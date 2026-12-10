@@ -37,7 +37,8 @@
         readAll: host.getAttribute("data-url-readall"),
         remove: host.getAttribute("data-url-delete"),
         removeAll: host.getAttribute("data-url-deleteall"),
-        course: host.getAttribute("data-url-course")
+        course: host.getAttribute("data-url-course"),
+        classes: host.getAttribute("data-url-classes")
     };
 
     var menuLi = null;        // the list item the open menu belongs to
@@ -90,12 +91,25 @@
         }
     }
 
-    // Appeal notices open the appeals part of the page: the instructor's pending list or the student's My appeals.
-    function courseUrl(courseId, kind) {
-        var anchor = "#course-summary";
-        if (kind === "appeal-submitted") { anchor = "#gw-appeals"; }
-        else if (kind === "appeal-approved" || kind === "appeal-rejected") { anchor = "#gw-my-appeals"; }
-        return URLS.course.replace("__ID__", encodeURIComponent(courseId)) + anchor;
+    // Where a notification takes you: the exact page (and part of the page) it is about.
+    //   appeal-submitted (instructor): the class record, with that appeal's review window already open
+    //   appeal-approved / rejected (student): the course, with the Appeals window open on that appeal's details
+    //   scores / categories (student): the course, scrolled to "Your scores"
+    //   enrolled (student): the course page; removed (student): the Enrolled subjects page
+    function destination(li) {
+        var kind = li.getAttribute("data-kind");
+        var courseId = li.getAttribute("data-course");
+        var appealId = li.getAttribute("data-appeal");
+        var course = courseId ? URLS.course.replace("__ID__", encodeURIComponent(courseId)) : "";
+
+        if (kind === "removed") { return URLS.classes || ""; }
+        if (!course) { return ""; }
+
+        var query = appealId ? "?appeal=" + encodeURIComponent(appealId) : "";
+        if (kind === "appeal-submitted") { return course + query + "#gw-appeals"; }
+        if (kind === "appeal-approved" || kind === "appeal-rejected") { return course + query + "#gw-my-appeals"; }
+        if (kind === "scores" || kind === "categories") { return course + "#gw-scores"; }
+        return course;
     }
 
     function fail() {
@@ -200,10 +214,9 @@
 
         toggleItem.textContent = li.classList.contains("is-unread") ? "Mark as read" : "Mark as unread";
 
-        var course = li.getAttribute("data-course");
-        var canView = li.getAttribute("data-kind") !== "removed" && !!course;
-        viewItem.hidden = !canView;
-        if (canView) { viewItem.setAttribute("href", courseUrl(course, li.getAttribute("data-kind"))); }
+        var target = destination(li);
+        viewItem.hidden = !target;
+        if (target) { viewItem.setAttribute("href", target); }
 
         menu.hidden = false;
         trigger.setAttribute("aria-expanded", "true");
@@ -225,19 +238,21 @@
 
     // ---------- actions ----------
 
-    function navigate(courseId, kind) {
-        var target = courseUrl(courseId, kind);
+    function navigate(target) {
         var here = root.location.pathname + root.location.search;
-        if (target.split("#")[0] !== here) {
-            try { root.sessionStorage.setItem("gwScroll", "1"); } catch (e) { }
+        if (target.split("#")[0] === here) {
+            // Already on that page: the hash alone would not reload it, so reload to open the window or scroll there.
+            root.location.href = target;
+            root.location.reload();
+            return;
         }
         root.location.href = target;
     }
 
+    // Clicking a notification marks it as read first, then opens the page it describes.
     function openItem(li) {
         var id = li.getAttribute("data-id");
-        var course = li.getAttribute("data-course");
-        var go = li.getAttribute("data-kind") !== "removed" && !!course;
+        var target = destination(li);
 
         var marked = Promise.resolve();
         if (li.classList.contains("is-unread")) {
@@ -247,11 +262,8 @@
             });
         }
 
-        marked.then(function () {
-            if (go) { navigate(course, li.getAttribute("data-kind")); }
-        }, function () {
-            if (go) { navigate(course, li.getAttribute("data-kind")); }
-        });
+        var go = function () { if (target) { navigate(target); } };
+        marked.then(go, go);
     }
 
     function toggleRead(li) {

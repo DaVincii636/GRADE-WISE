@@ -45,6 +45,10 @@ namespace GradeWise.Models
 
         public string CourseCode { get; set; }
 
+        /// <summary>The grade appeal this message is about (appeal notices only), so it can open that appeal and be marked read once it is decided. Null on older messages.</summary>
+        [BsonIgnoreIfNull]
+        public string AppealId { get; set; }
+
         /// <summary>One of <see cref="NotificationKinds"/>.</summary>
         public string Kind { get; set; }
 

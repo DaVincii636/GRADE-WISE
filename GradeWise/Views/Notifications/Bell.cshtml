@@ -8,6 +8,7 @@
     var courseUrl = isFaculty
         ? Url.Action("Course", "Faculty", new { id = "__ID__" })
         : Url.Action("Course", "Student", new { id = "__ID__" });
+    var classesUrl = isFaculty ? string.Empty : Url.Action("Classes", "Student");
     var unread = Model.Unread;
     var hasItems = Model.Items.Count > 0;
 
@@ -33,7 +34,8 @@
      data-url-readall="@Url.Action("ReadAll", "Notifications")"
      data-url-delete="@Url.Action("Delete", "Notifications")"
      data-url-deleteall="@Url.Action("DeleteAll", "Notifications")"
-     data-url-course="@courseUrl">
+     data-url-course="@courseUrl"
+     data-url-classes="@classesUrl">
 
     <form id="gw-notif-token" class="gw-notif-token" action="#" method="post">@Html.AntiForgeryToken()</form>
 
@@ -60,7 +62,7 @@
             {
                 var itemClass = n.IsRead ? "gw-notif-item" : "gw-notif-item is-unread";
                 <li class="@itemClass"
-                    data-id="@n.Id" data-kind="@n.Kind" data-course="@n.CourseId"
+                    data-id="@n.Id" data-kind="@n.Kind" data-course="@n.CourseId" data-appeal="@n.AppealId"
                     data-created="@DateTime.SpecifyKind(n.CreatedAtUtc, DateTimeKind.Utc).ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", inv)">
                     <span class="gw-notif-icon" aria-hidden="true">
                         <img src="~/Content/img/icons/@iconFor(n.Kind)" alt="" width="18" height="18" />
@@ -85,7 +87,7 @@
 
     <div class="gw-notif-menu" id="gw-notif-menu" role="menu" hidden>
         <button type="button" role="menuitem" class="gw-notif-menuitem" data-act="toggle">Mark as read</button>
-        <a role="menuitem" class="gw-notif-menuitem" data-act="view" href="#">View course</a>
+        <a role="menuitem" class="gw-notif-menuitem" data-act="view" href="#">Open</a>
         <button type="button" role="menuitem" class="gw-notif-menuitem gw-notif-menuitem-danger" data-act="delete">Delete</button>
     </div>
 

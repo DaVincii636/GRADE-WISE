@@ -407,12 +407,27 @@
         event.preventDefault();
     });
 
-    // Approved / rejected notices link to #gw-my-appeals: open the window there, then drop the hash
-    // so the same notice can open it again.
+    // Approved / rejected notices link to #gw-my-appeals?appeal={id}: open the window on My appeals, show that appeal's
+    // details, then drop the hash and the id so the same notice can open it again.
     function openFromHash() {
         if (root.location.hash !== "#gw-my-appeals") return;
         showMine();
-        root.history.replaceState(null, "", root.location.pathname + root.location.search);
+
+        var match = /[?&]appeal=([^&]+)/.exec(root.location.search);
+        var appealId = match ? decodeURIComponent(match[1]) : "";
+        if (appealId) {
+            var panel = doc.getElementById("gw-ap-detail-" + appealId);
+            var more = panel ? pickModal.querySelector('[data-ap-more][aria-controls="gw-ap-detail-' + appealId + '"]') : null;
+            if (panel && more) {
+                // make sure the filter is not hiding it, then expand it
+                var all = pickModal.querySelector('[data-ap-filter="all"]');
+                if (all && all.getAttribute("aria-pressed") !== "true") all.click();
+                if (more.getAttribute("aria-expanded") !== "true") more.click();
+                var item = more.closest ? more.closest(".gw-ap-item") : null;
+                if (item && item.scrollIntoView) item.scrollIntoView({ block: "nearest" });
+            }
+        }
+        root.history.replaceState(null, "", root.location.pathname + root.location.search.replace(/([?&])appeal=[^&]*&?/, "$1").replace(/[?&]$/, ""));
     }
 
     root.addEventListener("hashchange", openFromHash);

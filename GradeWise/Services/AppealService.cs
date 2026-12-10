@@ -315,11 +315,11 @@ namespace GradeWise.Services
             }
 
             // 7. Tell the instructor. Neither a failed notice nor a failed email can undo the saved appeal.
-            NotifyInstructor(db, course, studentId, category, assessment);
+            NotifyInstructor(db, course, studentId, category, assessment, appealId);
             return result;
         }
 
-        private static void NotifyInstructor(MongoDbContext db, Course course, string studentId, GradeCategory category, GradeAssessment assessment)
+        private static void NotifyInstructor(MongoDbContext db, Course course, string studentId, GradeCategory category, GradeAssessment assessment, string appealId = null)
         {
             try
             {
@@ -330,7 +330,7 @@ namespace GradeWise.Services
 
                 try
                 {
-                    NotificationService.NotifyAppealSubmitted(course, faculty.Id, studentName, category.Name, assessment.Name);
+                    NotificationService.NotifyAppealSubmitted(course, faculty.Id, studentName, category.Name, assessment.Name, appealId);
                 }
                 catch (Exception) { /* the appeal is saved; the in-app notice is best effort */ }
 
@@ -792,9 +792,12 @@ namespace GradeWise.Services
         {
             try
             {
+                // The instructor's "new grade appeal" notice is done now: mark it as read.
+                NotificationService.ResolveAppealSubmitted(course, appeal.Id, item.StudentName, item.Category, item.AssessmentName);
+
                 try
                 {
-                    NotificationService.NotifyAppealDecided(course, appeal.StudentId, item.Category, item.AssessmentName, approved, appeal.FinalScore, appeal.FacultyReply);
+                    NotificationService.NotifyAppealDecided(course, appeal.StudentId, item.Category, item.AssessmentName, approved, appeal.FinalScore, appeal.FacultyReply, appeal.Id);
                 }
                 catch (Exception) { /* the decision is saved; the in-app notice is best effort */ }
 
