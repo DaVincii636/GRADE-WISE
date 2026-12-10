@@ -3,14 +3,14 @@ using GradeWise.Models;
 
 namespace GradeWise.Controllers
 {
-    /// <summary>The default route. It has no page of its own; it only sends people where they belong.</summary>
+    /// <summary>The default route: visitors get the landing page, signed-in users go to their dashboard.</summary>
     public class HomeController : Controller
     {
         public ActionResult Index()
         {
             if (!User.Identity.IsAuthenticated)
             {
-                return RedirectToAction("Login", "Account");
+                return View("Landing");
             }
 
             var role = User.IsInRole(Roles.Administrator) ? Roles.Administrator

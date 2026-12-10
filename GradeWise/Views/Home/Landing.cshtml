@@ -1,0 +1,103 @@
+@{
+    Layout = null;
+    var signIn = Url.Action("Login", "Account");
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>GRADE-WISE - Know your grade, plan your finals</title>
+    <link rel="icon" type="image/svg+xml" href="@Url.Content("~/Content/img/stickers/stamp-ring.svg")" />
+    <link rel="stylesheet" href="@Url.Content("~/Content/fonts.css")" />
+    <link rel="stylesheet" href="@Url.Content("~/Content/Landing.css")?v=@System.IO.File.GetLastWriteTimeUtc(Server.MapPath("~/Content/Landing.css")).Ticks" />
+</head>
+<body>
+    <header class="lp-bar lp-wrap">
+        <span class="lp-brand">
+            <img src="@Url.Content("~/Content/img/stickers/stamp-ring.svg")" alt="" width="36" height="36" />
+            <span>GRADE-WISE</span>
+        </span>
+        <a class="lp-btn" href="@signIn">Sign in</a>
+    </header>
+
+    <main class="lp-wrap">
+        <section class="lp-hero">
+            <div>
+                <h1>Know your grade, <s aria-hidden="true">guess</s> <em>plan your finals</em></h1>
+                <p class="lp-lead">See your scores for each term, try what-if results before the exam, and know what you need to reach your target.</p>
+                <p class="lp-actions">
+                    <a class="lp-btn lp-btn-big" href="@signIn">Sign in to GRADE-WISE</a>
+                    <a class="lp-link" href="#who">See what it does</a>
+                </p>
+            </div>
+
+            <div class="lp-demo">
+                <img class="lp-tape" src="@Url.Content("~/Content/img/stickers/tape.svg")" alt="" width="120" height="34" />
+                <img class="lp-cat" src="@Url.Content("~/Content/img/stickers/mascot-cat.svg")" alt="" width="96" height="80" />
+                <h2>Try a what-if</h2>
+                <dl>
+                    <div><dt>Prelims</dt><dd>84</dd></div>
+                    <div><dt>Midterms</dt><dd>88</dd></div>
+                    <div class="lp-guess"><dt>Finals</dt><dd id="lp-finals">86</dd></div>
+                </dl>
+                <label for="lp-range">Drag your finals score</label>
+                <input type="range" id="lp-range" min="50" max="100" value="86" />
+                <p class="lp-result">Sample average <output id="lp-average" for="lp-range">86.0</output></p>
+                <p class="lp-fine">Example only, with equal weights. Your classes use their own grading.</p>
+            </div>
+        </section>
+
+        <section id="who" class="lp-who" aria-labelledby="lp-who-title">
+            <h2 id="lp-who-title">One record, three ways in</h2>
+            <div class="lp-cols">
+                <article>
+                    <h3>Students</h3>
+                    <ul>
+                        <li>Check scores and term grades</li>
+                        <li>Test what-if scores before an exam</li>
+                        <li>Appeal a grade and follow its status</li>
+                    </ul>
+                </article>
+                <article>
+                    <h3>Faculty</h3>
+                    <ul>
+                        <li>Create classes and see official rosters</li>
+                        <li>Enter scores and review appeals</li>
+                        <li>Read class analytics</li>
+                    </ul>
+                </article>
+                <article>
+                    <h3>Administrators</h3>
+                    <ul>
+                        <li>Manage accounts, programs and subjects</li>
+                        <li>Set up sections and academic terms</li>
+                        <li>Record official enrollment</li>
+                    </ul>
+                </article>
+            </div>
+        </section>
+
+        <section class="lp-end">
+            <p>Your account comes from your school. Sign in with your ID or email.</p>
+            <a class="lp-btn lp-btn-light" href="@signIn">Sign in</a>
+        </section>
+    </main>
+
+    <footer class="lp-foot">&copy; @DateTime.Now.Year GRADE-WISE</footer>
+
+    <script>
+        (function () {
+            var range = document.getElementById("lp-range");
+            var finals = document.getElementById("lp-finals");
+            var average = document.getElementById("lp-average");
+            function show() {
+                finals.textContent = range.value;
+                average.textContent = ((84 + 88 + Number(range.value)) / 3).toFixed(1);
+            }
+            range.addEventListener("input", show);
+            show();
+        })();
+    </script>
+</body>
+</html>

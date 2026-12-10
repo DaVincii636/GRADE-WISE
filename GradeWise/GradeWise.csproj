@@ -299,6 +299,7 @@
     <Content Include="favicon.ico" />
     <Content Include="Global.asax" />
     <Content Include="Content\Site.css" />
+    <Content Include="Content\Landing.css" />
     <Content Include="Scripts\account-force-password.js" />
     <Content Include="Scripts\appeal.js" />
     <Content Include="Scripts\faculty-appeal.js" />
@@ -362,6 +363,7 @@
     <Content Include="Views\Shared\_EditInfoModal.cshtml" />
     <Content Include="Views\Shared\_Layout.cshtml" />
     <Content Include="Views\Account\Login.cshtml" />
+    <Content Include="Views\Home\Landing.cshtml" />
     <Content Include="Views\Admin\CreateUser.cshtml" />
     <Content Include="Views\Admin\Index.cshtml" />
     <Content Include="Views\Admin\Terms.cshtml" />

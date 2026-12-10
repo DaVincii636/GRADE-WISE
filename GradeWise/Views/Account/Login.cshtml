@@ -111,9 +111,9 @@
             var submit = form.querySelector('button[type="submit"]');
             var submitText = submit ? submit.textContent : "";
 
-            // The home page sends signed-in users to their dashboard and everyone else to a fresh sign-in page.
+            // The sign-in action sends signed-in users to their dashboard and gives everyone else a fresh page.
             // A plain GET, so it can never resend a password or show a "resubmit form?" prompt.
-            var freshUrl = "@Url.Action("Index", "Home")";
+            var freshUrl = "@Url.Action("Login", "Account")";
             var leaving = false;
 
             function reloadFromServer() {

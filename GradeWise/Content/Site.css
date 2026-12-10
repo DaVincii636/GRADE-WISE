@@ -6,6 +6,9 @@
    still used by rules (--gw-page, --gw-head, --gw-line, --gw-muted) point at the new palette. */
 
 :root {
+    /* one width for every page and one for every dialog: change them here */
+    --gw-width: 1600px;
+    --gw-dialog: 720px;
     /* new tokens */
     --gw-paper: #fdfcf9;
     --gw-grid: #e6e4de;
@@ -154,7 +157,7 @@ a {
     align-items: center;
     justify-content: space-between;
     gap: 8px 24px;
-    max-width: 1600px; /* CHANGED FROM 1100px */
+    max-width: var(--gw-width);
     margin: 0 auto;
     padding: 10px 24px;
 }
@@ -238,7 +241,7 @@ a {
 /* ---------- Page ---------- */
 .gw-page {
     position: relative;
-    max-width: 1600px; /* CHANGED FROM 1100px */
+    max-width: var(--gw-width);
     margin: 0 auto;
     padding: 28px 24px 40px;
 }
@@ -284,7 +287,7 @@ a {
 }
 
 .gw-footer {
-    max-width: 1600px; /* CHANGED FROM 1100px */
+    max-width: var(--gw-width);
     margin: 0 auto;
     padding: 16px 24px;
     border-top: 1.5px dashed var(--gw-ink);
@@ -12155,4 +12158,26 @@ button.gw-ap-score {
     .gw-stu-list .gw-stu-count {
         margin: 0;
     }
+}
+
+/* ---------- One width for pages, one for dialogs ---------- */
+/* sign in, add user, error and forced password pages fill the same frame as everything else */
+.gw-login,
+.gw-user-page,
+.gw-error,
+.gw-forcepw .gw-forcepw-intro,
+.gw-forcepw .gw-forcepw-card {
+    max-width: none;
+}
+
+/* keeps the sign-in page's sample cards together instead of spreading across the wider column */
+.gw-login-decor {
+    max-width: 440px;
+}
+
+/* every dialog is the same width and shrinks to fit small screens (height and scrolling are unchanged) */
+.gw-modal-backdrop .gw-modal-card,
+.gw-modal-backdrop .gw-profile-modal {
+    width: min(var(--gw-dialog), 100%) !important;
+    max-width: var(--gw-dialog) !important;
 }

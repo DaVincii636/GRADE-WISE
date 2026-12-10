@@ -63,6 +63,15 @@ namespace GradeWise
                 return;
             }
 
+            // The landing page is public: skip web.config's "signed-in users only" rule for it, and nothing else.
+            var page = path.TrimEnd('/');
+            if (page == "~" ||
+                page.Equals("~/Home", StringComparison.OrdinalIgnoreCase) ||
+                page.Equals("~/Home/Index", StringComparison.OrdinalIgnoreCase))
+            {
+                Context.SkipAuthorization = true;
+            }
+
             var cookie = Request.Cookies[FormsAuthentication.FormsCookieName];
             if (cookie == null || string.IsNullOrEmpty(cookie.Value))
             {
