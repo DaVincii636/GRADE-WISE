@@ -351,6 +351,12 @@ namespace GradeWise.Controllers
             return Answer(() => RegistrarService.SaveSubject(id, code, title, units, isActive));
         }
 
+        [HttpPost, ValidateAntiForgeryToken]
+        public ActionResult SetSubjectOffered(string id, string isActive)
+        {
+            return Answer(() => RegistrarService.SetSubjectOffered(id, isActive));
+        }
+
         // ---------- Faculty ----------
         [HttpGet] public ActionResult FacultyList() { return Answer(() => RegistrarService.FacultyList()); }
 

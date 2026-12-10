@@ -89,6 +89,12 @@ namespace GradeWise.Services
 
             var db = new MongoDbContext();
             errors = ValidateCourseFields(db, facultyId, null, code, name, section, true, term, out var chosenTerm, true);
+            if (errors.Count == 0)
+            {
+                // A subject the Registrar turned off cannot get new classes.
+                var notOffered = RegistrarService.NotOfferedMessage(code);
+                if (notOffered != null) errors.Add(notOffered);
+            }
             if (errors.Count > 0) return null;
 
             var course = new Course
@@ -103,7 +109,15 @@ namespace GradeWise.Services
             };
 
             db.Courses.InsertOne(course);
+            LinkSubject(course.Id);
             return course.Id;
+        }
+
+        /// <summary>Keeps the subject catalogue and the faculty's authorized subjects in step with a course (a course and a subject are the same thing).</summary>
+        private static void LinkSubject(string courseId)
+        {
+            try { RegistrarService.EnsureCourseSubject(courseId); }
+            catch (Exception) { /* the Subjects and Faculty pages link it the next time they load */ }
         }
 
         /// <summary>
@@ -188,11 +202,17 @@ namespace GradeWise.Services
             if (!sectionChanged) section = stored;
 
             errors = ValidateCourseFields(db, facultyId, course.Id, code, name, section, sectionChanged, term, out var chosenTerm);
+            if (errors.Count == 0 && !string.Equals(code, course.Code, StringComparison.OrdinalIgnoreCase))
+            {
+                var notOffered = RegistrarService.NotOfferedMessage(code);
+                if (notOffered != null) errors.Add(notOffered);
+            }
             if (errors.Count > 0) return false;
 
             var courseKey = course.Id;
             db.Courses.UpdateOne(c => c.Id == courseKey && c.FacultyId == facultyId, Builders<Course>.Update
                 .Set(c => c.Code, code).Set(c => c.Name, name).Set(c => c.Section, section).Set(c => c.Term, chosenTerm.Name));
+            LinkSubject(courseKey);
             return true;
         }
 

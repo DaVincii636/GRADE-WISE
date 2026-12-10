@@ -84,7 +84,8 @@
     // ---------- server (same conventions as the other Admin pages) ----------
     var urls = {
         list: page.getAttribute("data-list-url") || "",
-        save: page.getAttribute("data-save-url") || ""
+        save: page.getAttribute("data-save-url") || "",
+        offered: page.getAttribute("data-offered-url") || ""
     };
     var token = req(document, '#gw-sub-token input[name="__RequestVerificationToken"]', HTMLInputElement).value;
 
@@ -272,6 +273,16 @@
             edit.setAttribute("aria-label", "Edit " + s.code);
             edit.setAttribute("data-sub-edit", s.id);
             actions.appendChild(edit);
+            // quick switch between Offered and Not offered
+            var toggle = document.createElement("button");
+            toggle.type = "button";
+            toggle.className = "gw-btn gw-btn-small gw-btn-outline";
+            toggle.style.marginLeft = "0.5rem";
+            toggle.textContent = s.isActive ? "Mark not offered" : "Mark offered";
+            toggle.setAttribute("aria-label", (s.isActive ? "Mark " + s.code + " as not offered" : "Mark " + s.code + " as offered"));
+            toggle.setAttribute("data-sub-toggle", s.id);
+            actions.appendChild(toggle);
+            actions.style.whiteSpace = "nowrap";
             tr.appendChild(actions);
             rowsBody.appendChild(tr);
         });
@@ -433,6 +444,31 @@
         var id = target.getAttribute("data-sub-edit");
         var subject = subjects.filter(function (s) { return s.id === id; })[0];
         if (subject) { openDialog(subject); }
+    });
+
+    rowsBody.addEventListener("click", function (e) {
+        var target = e.target instanceof Element ? e.target.closest("[data-sub-toggle]") : null;
+        if (!(target instanceof HTMLButtonElement) || target.disabled) { return; }
+        var id = target.getAttribute("data-sub-toggle");
+        var subject = subjects.filter(function (s) { return s.id === id; })[0];
+        if (!subject) { return; }
+        var turnOn = !subject.isActive;
+        target.disabled = true;
+        callServer(urls.offered, { id: subject.id, isActive: turnOn ? "true" : "false" }).then(function (data) {
+            if (prop(data, "ok") === true) {
+                GW.toast("success", str(prop(data, "message")) || (subject.code + (turnOn ? " is now offered." : " is no longer offered.")),
+                    { title: turnOn ? "Subject offered" : "Subject not offered" });
+                loadList();
+                return;
+            }
+            target.disabled = false;
+            GW.toast("error", str(prop(data, "message")) || "The change was not saved.", { title: "Not saved" });
+        }, function (err) {
+            var p = asProblem(err);
+            if (p.kind === "notconnected") { showNotConnected(); }
+            target.disabled = false;
+            GW.toast("error", problemText(p), { title: "Not saved" });
+        });
     });
 
     [codeInput, titleInput, unitsInput].forEach(function (input) {

@@ -211,12 +211,13 @@ namespace GradeWise.Services
         // ================================================================
         public static object SubjectList()
         {
+            SyncQuietly();
             var db = new MongoDbContext();
             var subjects = db.Subjects.Find(_ => true).ToList();
             var faculty = db.FacultySubjects.Find(_ => true).ToList();
             var current = CurrentTerm(db);
             var courses = db.Courses.Find(c => c.SubjectId != null)
-                .Project<Course>(Builders<Course>.Projection.Include(c => c.SubjectId).Include(c => c.TermId)).ToList();
+                .Project<Course>(Builders<Course>.Projection.Include(c => c.SubjectId).Include(c => c.TermId).Include(c => c.Term)).ToList();
 
             var list = subjects.OrderBy(s => s.Code).Select(s => new
             {
@@ -226,7 +227,7 @@ namespace GradeWise.Services
                 units = s.Units,
                 isActive = s.IsActive,
                 authorizedFacultyCount = faculty.Count(f => f.SubjectIds != null && f.SubjectIds.Contains(s.Id)),
-                classCountThisTerm = current == null ? 0 : courses.Count(c => c.SubjectId == s.Id && c.TermId == current.Id),
+                classCountThisTerm = current == null ? 0 : courses.Count(c => c.SubjectId == s.Id && InTerm(c, current)),
                 classCount = courses.Count(c => c.SubjectId == s.Id)
             }).ToList();
 
@@ -282,18 +283,145 @@ namespace GradeWise.Services
             }
         }
 
+        /// <summary>Turns one subject on (offered) or off (not offered). Existing classes, grades and faculty authorizations stay as they are.</summary>
+        public static object SetSubjectOffered(string id, string isActive)
+        {
+            var db = new MongoDbContext();
+            var active = ParseBool(isActive, true);
+
+            lock (WriteLock)
+            {
+                var subject = string.IsNullOrEmpty(id) ? null : db.Subjects.Find(s => s.Id == id).FirstOrDefault();
+                if (subject == null) return Refuse("id", "That subject no longer exists.");
+
+                db.Subjects.UpdateOne(s => s.Id == subject.Id, Builders<Subject>.Update.Set(s => s.IsActive, active));
+                return Done(subject.Code + (active
+                    ? " is now offered."
+                    : " is no longer offered. Its existing classes and grades stay."));
+            }
+        }
+
+        // ================================================================
+        // Courses <-> Subjects: a course (class) and a subject are the same thing.
+        // Every course a faculty member already has is listed in the subject catalogue, linked to it
+        // (Course.SubjectId), and its subject is authorized for that faculty member. Only courses that are
+        // not linked yet are touched, so unticking a subject on the Faculty page is never undone by a later sync.
+        // ================================================================
+        private const double DefaultUnits = 3;
+        private static readonly Regex InvalidCodeChars = new Regex(@"[^A-Za-z0-9-]");
+
+        /// <summary>A course code as a subject code: spaces become dashes, other symbols are dropped, up to 12 characters, upper case. Empty when nothing usable is left.</summary>
+        public static string SubjectCodeOf(string courseCode)
+        {
+            var code = Regex.Replace((courseCode ?? string.Empty).Trim(), @"\s+", "-");
+            code = InvalidCodeChars.Replace(code, string.Empty);
+            if (code.Length > 12) code = code.Substring(0, 12);
+            code = code.ToUpperInvariant();
+            return code.Length < 2 ? string.Empty : code;
+        }
+
+        private static bool InTerm(Course c, AcademicTerm term)
+        {
+            if (term == null) return false;
+            return (!string.IsNullOrEmpty(c.TermId) && c.TermId == term.Id) || Same(c.Term, term.Name);
+        }
+
+        private static void SyncQuietly()
+        {
+            try { SyncCoursesToSubjects(); }
+            catch (Exception) { /* the pages still list what is saved; the next load tries again */ }
+        }
+
+        /// <summary>Links every course that has no subject yet to a subject of the same code (adding the subject when it is missing) and authorizes it for the course's faculty. Returns how many courses were linked.</summary>
+        public static int SyncCoursesToSubjects()
+        {
+            var db = new MongoDbContext();
+            lock (WriteLock)
+            {
+                var unlinked = db.Courses.Find(c => c.SubjectId == null || c.SubjectId == "")
+                    .Project<Course>(Builders<Course>.Projection.Include(c => c.Code).Include(c => c.Name).Include(c => c.FacultyId))
+                    .ToList();
+                if (unlinked.Count == 0) return 0;
+
+                var subjects = db.Subjects.Find(_ => true).ToList();
+                var linked = 0;
+                foreach (var course in unlinked) if (LinkCourse(db, course, subjects)) linked++;
+                return linked;
+            }
+        }
+
+        /// <summary>Called after a faculty member creates or edits a course: keeps its subject and authorization in step with its code.</summary>
+        public static void EnsureCourseSubject(string courseId)
+        {
+            if (string.IsNullOrEmpty(courseId)) return;
+            var db = new MongoDbContext();
+            lock (WriteLock)
+            {
+                var course = db.Courses.Find(c => c.Id == courseId).FirstOrDefault();
+                if (course == null) return;
+
+                var code = SubjectCodeOf(course.Code);
+                if (code.Length == 0) return;
+
+                if (!string.IsNullOrEmpty(course.SubjectId))
+                {
+                    var current = db.Subjects.Find(s => s.Id == course.SubjectId).FirstOrDefault();
+                    if (current != null && Same(current.Code, code)) return;
+                }
+                LinkCourse(db, course, db.Subjects.Find(_ => true).ToList());
+            }
+        }
+
+        /// <summary>Why a new class cannot be made for this course code (its subject is not offered); null when it can.</summary>
+        public static string NotOfferedMessage(string courseCode)
+        {
+            var code = SubjectCodeOf(courseCode);
+            if (code.Length == 0) return null;
+            var db = new MongoDbContext();
+            var subject = db.Subjects.Find(_ => true).ToList().FirstOrDefault(s => Same(s.Code, code));
+            return subject != null && !subject.IsActive ? subject.Code + " is not offered, so new classes cannot be created for it." : null;
+        }
+
+        private static bool LinkCourse(MongoDbContext db, Course course, List<Subject> subjects)
+        {
+            var code = SubjectCodeOf(course.Code);
+            if (code.Length == 0) return false;
+
+            var subject = subjects.FirstOrDefault(s => Same(s.Code, code));
+            if (subject == null)
+            {
+                var title = Squash(course.Name);
+                if (title.Length == 0) title = code;
+                if (title.Length > 150) title = title.Substring(0, 150);
+                subject = new Subject { Id = NewId("sub"), Code = code, Title = title, Units = DefaultUnits, IsActive = true };
+                db.Subjects.InsertOne(subject);
+                subjects.Add(subject);
+            }
+
+            db.Courses.UpdateOne(c => c.Id == course.Id, Builders<Course>.Update.Set(c => c.SubjectId, subject.Id));
+            if (!string.IsNullOrEmpty(course.FacultyId))
+            {
+                db.FacultySubjects.UpdateOne(f => f.Id == course.FacultyId,
+                    Builders<FacultySubjects>.Update.AddToSet(f => f.SubjectIds, subject.Id),
+                    new UpdateOptions { IsUpsert = true });
+            }
+            return true;
+        }
+
         // ================================================================
         // Faculty: which subjects each faculty member may teach
         // ================================================================
         public static object FacultyList()
         {
+            SyncQuietly();
             var db = new MongoDbContext();
             var faculty = db.Users.Find(u => u.Role == Roles.Faculty).ToList();
             var allowed = db.FacultySubjects.Find(_ => true).ToList().ToDictionary(f => f.Id);
             var subjects = db.Subjects.Find(_ => true).ToList().ToDictionary(s => s.Id);
             var current = CurrentTerm(db);
-            var courses = current == null ? new List<Course>() : db.Courses.Find(c => c.TermId == current.Id)
-                .Project<Course>(Builders<Course>.Projection.Include(c => c.FacultyId).Include(c => c.TermId)).ToList();
+            var courses = current == null ? new List<Course>() : db.Courses.Find(_ => true)
+                .Project<Course>(Builders<Course>.Projection.Include(c => c.FacultyId).Include(c => c.TermId).Include(c => c.Term)).ToList()
+                .Where(c => InTerm(c, current)).ToList();
 
             var list = faculty.OrderBy(u => NameOf(u)).Select(u =>
             {
@@ -348,12 +476,13 @@ namespace GradeWise.Services
                     var terms = db.Terms.Find(_ => true).ToList().ToDictionary(t => t.Id);
                     var subjects = db.Subjects.Find(_ => true).ToList().ToDictionary(s => s.Id);
                     var courses = db.Courses.Find(c => c.FacultyId == member.Id && c.SubjectId != null)
-                        .Project<Course>(Builders<Course>.Projection.Include(c => c.SubjectId).Include(c => c.TermId).Include(c => c.Section).Include(c => c.Code).Include(c => c.FacultyId))
+                        .Project<Course>(Builders<Course>.Projection.Include(c => c.SubjectId).Include(c => c.TermId).Include(c => c.Section).Include(c => c.Code).Include(c => c.Term).Include(c => c.FacultyId))
                         .ToList().Where(c => removed.Contains(c.SubjectId)).ToList();
                     foreach (var c in courses)
                     {
                         AcademicTerm term;
                         terms.TryGetValue(c.TermId ?? string.Empty, out term);
+                        if (term == null) term = terms.Values.FirstOrDefault(t => Same(t.Name, c.Term));
                         if (term != null && CourseService.IsCompletedTerm(term)) continue;
                         Subject subject;
                         subjects.TryGetValue(c.SubjectId, out subject);

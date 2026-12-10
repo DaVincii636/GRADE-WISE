@@ -4,6 +4,7 @@ using System.Configuration;
 using System.Linq;
 using GradeWise.Helpers;
 using GradeWise.Models;
+using GradeWise.Services;
 using MongoDB.Driver;
 
 namespace GradeWise.Data
@@ -90,6 +91,10 @@ namespace GradeWise.Data
             }
 
             EnsureIndexes(db);
+
+            // Courses and subjects are the same thing: list every existing course in the subject catalogue.
+            try { RegistrarService.SyncCoursesToSubjects(); }
+            catch (System.Exception) { /* the Subjects and Faculty pages try again when they load */ }
         }
 
         private static void EnsureIndexes(MongoDbContext db)

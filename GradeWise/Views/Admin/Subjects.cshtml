@@ -10,7 +10,8 @@
 
 <div class="gw-subjects" id="gw-subjects"
      data-list-url="@Url.Action("SubjectList", "Admin")"
-     data-save-url="@Url.Action("SaveSubject", "Admin")">
+     data-save-url="@Url.Action("SaveSubject", "Admin")"
+     data-offered-url="@Url.Action("SetSubjectOffered", "Admin")">
 
     <div class="gw-page-head gw-fac-head">
         <h1 class="gw-page-title">Subjects</h1>
@@ -18,7 +19,7 @@
             <button type="button" class="gw-btn" data-sub-open-add>Add subject</button>
         </div>
     </div>
-    <p class="gw-page-sub">The subject catalogue. Faculty can create classes only for the subjects they are authorized to teach on the Faculty page.</p>
+    <p class="gw-page-sub">The subject catalogue. Every course faculty already have is listed here as a subject. Turn a subject off to stop new classes for it; faculty can create classes only for the subjects they are authorized to teach on the Faculty page.</p>
 
     <form id="gw-sub-token" hidden>@Html.AntiForgeryToken()</form>
 
