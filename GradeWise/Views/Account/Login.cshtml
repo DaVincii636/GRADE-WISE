@@ -102,10 +102,24 @@
                        Web.Release.config removes that setting, so a published build never shows them. *@
                     @if (Context.IsDebuggingEnabled)
                     {
-                        <p class="gw-note gw-demo-note">
-                            <span class="gw-badge">Dev only</span>
-                            Demo accounts: admin / Admin@123, faculty / Faculty@123, 2026-0001 / Student@123
-                        </p>
+                        @* Each button fills the ID and password above (click it again to clear them); the person still presses Sign in. *@
+                        <div class="gw-demo-note">
+                            <p class="gw-demo-title"><span class="gw-badge">Dev only</span> Fill in a demo account</p>
+                            <div class="gw-demo-list">
+                                <button type="button" class="gw-demo-acct" data-demo-id="2026-0001" data-demo-pw="Student@123">
+                                    <span class="gw-demo-role">Student</span>
+                                    <span class="gw-demo-id">2026-0001</span>
+                                </button>
+                                <button type="button" class="gw-demo-acct" data-demo-id="faculty" data-demo-pw="Faculty@123">
+                                    <span class="gw-demo-role">Faculty</span>
+                                    <span class="gw-demo-id">faculty</span>
+                                </button>
+                                <button type="button" class="gw-demo-acct" data-demo-id="admin" data-demo-pw="Admin@123">
+                                    <span class="gw-demo-role">Admin</span>
+                                    <span class="gw-demo-id">admin</span>
+                                </button>
+                            </div>
+                        </div>
                     }
                 </div>
             </section>
@@ -116,7 +130,7 @@
                 </div>
                 <div class="gw-card-body">
                     <ul>
-                        <li>Use your ID or school email. Students use their student number, like 2026-0001.</li>
+                        <li>Use your ID or school email. Students use their student number (YY-0000), like 26-0001.</li>
                         <li>Forgot your password? Your school's administrator can give you a temporary one.</li>
                     </ul>
                 </div>
@@ -204,6 +218,49 @@
                     }, 15000);
                 }
             });
+        })();
+
+        // Dev only: a demo account button fills the form and moves focus to Sign in.
+        // Clicking the same button again clears both fields. Typing in either field un-highlights the button.
+        (function () {
+            var buttons = document.querySelectorAll(".gw-demo-acct");
+            var id = document.getElementById("loginId");
+            var pw = document.getElementById("password");
+            var submit = document.querySelector('.gw-login-card button[type="submit"]');
+            if (!buttons.length || !id || !pw) { return; }
+
+            function press(active) {
+                Array.prototype.forEach.call(buttons, function (b) {
+                    b.setAttribute("aria-pressed", b === active ? "true" : "false");
+                });
+            }
+
+            Array.prototype.forEach.call(buttons, function (btn) {
+                btn.setAttribute("aria-pressed", "false");
+                btn.addEventListener("click", function () {
+                    if (btn.getAttribute("aria-pressed") === "true") {
+                        id.value = "";
+                        pw.value = "";
+                        press(null);
+                        id.focus();
+                        return;
+                    }
+                    id.value = btn.getAttribute("data-demo-id");
+                    pw.value = btn.getAttribute("data-demo-pw");
+                    press(btn);
+                    if (submit) { submit.focus(); }
+                });
+            });
+
+            // Once the fields no longer hold that demo account, the button is no longer "on".
+            function checkMatch() {
+                var on = document.querySelector('.gw-demo-acct[aria-pressed="true"]');
+                if (on && (id.value !== on.getAttribute("data-demo-id") || pw.value !== on.getAttribute("data-demo-pw"))) {
+                    press(null);
+                }
+            }
+            id.addEventListener("input", checkMatch);
+            pw.addEventListener("input", checkMatch);
         })();
 
         // Show / hide the password. Only changes how the field is displayed; the value and its name are untouched.

@@ -12390,3 +12390,85 @@ button.gw-ap-score {
     .gw-decor-rows .gw-decor-next {
         background: var(--gw-lime-pale);
     }
+
+/* ---------- Dev-only demo accounts on the sign-in card ----------
+   Three small account buttons in the same outlined style; the chosen one turns lime. */
+.gw-signin .gw-demo-note {
+    margin: 20px 0 0;
+    padding-top: 14px;
+    border-top: 1.5px dashed var(--gw-ink);
+}
+
+.gw-demo-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 10px;
+    color: var(--gw-muted);
+    font-size: 0.9rem;
+}
+
+.gw-demo-list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.gw-demo-acct {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    min-width: 0;
+    padding: 8px 10px;
+    border: var(--gw-outline);
+    border-radius: 0;
+    background: var(--gw-paper);
+    color: var(--gw-ink);
+    text-align: left;
+    cursor: pointer;
+    transition: box-shadow 0.12s, transform 0.12s, background-color 0.12s;
+}
+
+    .gw-demo-acct:hover {
+        box-shadow: 3px 3px 0 var(--gw-ink);
+        transform: translate(-1px, -1px);
+    }
+
+    .gw-demo-acct:focus-visible {
+        outline: 3px solid var(--gw-lavender);
+        outline-offset: 2px;
+    }
+
+    .gw-demo-acct[aria-pressed="true"] {
+        background: var(--gw-lime);
+        box-shadow: 3px 3px 0 var(--gw-ink);
+    }
+
+.gw-demo-role {
+    font-weight: 700;
+    font-size: 0.95rem;
+}
+
+.gw-demo-id {
+    max-width: 100%;
+    overflow: hidden;
+    color: var(--gw-muted);
+    font-size: 0.8rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.gw-demo-acct[aria-pressed="true"] .gw-demo-id {
+    color: var(--gw-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .gw-demo-acct {
+        transition: none;
+    }
+
+        .gw-demo-acct:hover {
+            transform: none;
+        }
+}
