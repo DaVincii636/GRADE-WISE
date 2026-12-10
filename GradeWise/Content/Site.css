@@ -6876,6 +6876,14 @@ html.gw-loading button {
     pointer-events: none;
 }
 .gw-tip[hidden] { display: none; }
+/* the one tooltip used for every title="..." in the system (Scripts/gw-tooltip.js) */
+.gw-tip.gw-tip-global {
+    z-index: 4000;
+    width: max-content;
+    font-family: inherit;
+    text-align: left;
+    overflow-wrap: anywhere;
+}
 
 /* shared chart text */
 .gw-chart-xtick { text-anchor: middle; }

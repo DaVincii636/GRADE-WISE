@@ -325,6 +325,7 @@
     <Content Include="Scripts\student-grades.js" />
     <Content Include="Scripts\student-goal.js" />
     <Content Include="Scripts\gw-modal.js" />
+    <Content Include="Scripts\gw-tooltip.js" />
     <Content Include="Scripts\gw-notifications.js" />
     <Content Include="Scripts\whatif.js" />
     <Content Include="Scripts\bootstrap.bundle.js" />

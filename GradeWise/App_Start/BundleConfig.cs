@@ -26,6 +26,10 @@ namespace GradeWise
             bundles.Add(new ScriptBundle("~/bundles/gwmodal").Include(
                       "~/Scripts/gw-modal.js"));
 
+            // One hover tooltip for the whole system (turns title="..." into the dark gw-tip style).
+            bundles.Add(new ScriptBundle("~/bundles/gwtooltip").Include(
+                      "~/Scripts/gw-tooltip.js"));
+
             // Student notification bell (loaded only for students).
             bundles.Add(new ScriptBundle("~/bundles/gwnotifications").Include(
                       "~/Scripts/gw-notifications.js"));
