@@ -30,6 +30,8 @@ namespace GradeWise.Models
         public List<CourseListItem> Courses { get; set; } = new List<CourseListItem>();
         public int StudentCount { get; set; }
         public int MissingScores { get; set; }
+        /// <summary>Subjects the administrator authorized this faculty member to teach (admin Faculty page).</summary>
+        public List<Subject> AuthorizedSubjects { get; set; } = new List<Subject>();
     }
 
     /// <summary>One student's row in the score entry table.</summary>

@@ -45,6 +45,7 @@ namespace GradeWise.Services
                     MissingScores = missing
                 });
             }
+            model.AuthorizedSubjects = ClassService.AuthorizedSubjects(db, facultyId).OrderBy(s => s.Code).ToList();
             model.StudentCount = model.Courses.Sum(c => c.StudentCount);
             model.MissingScores = model.Courses.Sum(c => c.MissingScores);
             return model;

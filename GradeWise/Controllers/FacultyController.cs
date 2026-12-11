@@ -82,33 +82,12 @@ namespace GradeWise.Controllers
             return Json(ClassService.GetRoster(facultyId, id), JsonRequestBehavior.AllowGet);
         }
 
-        // GET: /Faculty/CreateCourse
+        // GET and POST: /Faculty/CreateCourse
+        // Replaced by Create class, so every new class uses a subject the administrator authorized and an
+        // official section (which is what brings the enrolled students in). Old links still work.
         public ActionResult CreateCourse()
         {
-            return View(CourseService.NewCourseForm());
-        }
-
-        // POST: /Faculty/CreateCourse
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public ActionResult CreateCourse(string code, string name, string section, string term)
-        {
-            List<string> errors;
-            var id = CourseService.CreateCourse(CurrentFacultyId(), code, name, section, term, out errors);
-
-            if (id == null)
-            {
-                var form = CourseService.NewCourseForm();
-                form.Code = code;
-                form.Name = name;
-                form.Section = section;
-                form.Term = term;
-                form.Errors = errors;
-                return View(form);
-            }
-
-            TempData["Message"] = "Course created with default grading categories. Edit them if needed, then enroll students.";
-            return RedirectToAction("Categories", new { id = id });
+            return RedirectToAction("CreateClass");
         }
 
         // ---------- One course: score entry ----------

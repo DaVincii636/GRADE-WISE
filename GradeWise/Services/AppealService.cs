@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Web;
 using GradeWise.Data;
 using GradeWise.Models;
@@ -268,20 +269,30 @@ namespace GradeWise.Services
 
             try
             {
-                for (var i = 0; i < checkedPictures.Count; i++)
+                // Several pictures are stored at the same time; one after another is slow on an online database.
+                var uploaded = new ObjectId?[checkedPictures.Count];
+                try
                 {
-                    var options = new GridFSUploadOptions
+                    Parallel.For(0, checkedPictures.Count, new ParallelOptions { MaxDegreeOfParallelism = 4 }, i =>
                     {
-                        Metadata = new BsonDocument
+                        var options = new GridFSUploadOptions
                         {
-                            { "appealId", appealId },
-                            { "studentId", studentId },
-                            { "courseId", course.Id },
-                            { "contentType", checkedPictures[i].ContentType }
-                        }
-                    };
-                    var fileName = "appeal-" + appealId + "-" + (i + 1) + (checkedPictures[i].ContentType == "image/png" ? ".png" : ".jpg");
-                    storedIds.Add(bucket.UploadFromBytes(fileName, checkedPictures[i].Bytes, options));
+                            Metadata = new BsonDocument
+                            {
+                                { "appealId", appealId },
+                                { "studentId", studentId },
+                                { "courseId", course.Id },
+                                { "contentType", checkedPictures[i].ContentType }
+                            }
+                        };
+                        var fileName = "appeal-" + appealId + "-" + (i + 1) + (checkedPictures[i].ContentType == "image/png" ? ".png" : ".jpg");
+                        uploaded[i] = bucket.UploadFromBytes(fileName, checkedPictures[i].Bytes, options);
+                    });
+                }
+                finally
+                {
+                    // keeps the picture order, and lets the catch below remove whatever was stored
+                    storedIds.AddRange(uploaded.Where(x => x.HasValue).Select(x => x.Value));
                 }
 
                 var appeal = new GradeAppeal

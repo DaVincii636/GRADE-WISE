@@ -258,7 +258,7 @@ namespace GradeWise.Services
 
         // ---------- helpers ----------
 
-        private static List<Subject> AuthorizedSubjects(MongoDbContext db, string facultyId)
+        internal static List<Subject> AuthorizedSubjects(MongoDbContext db, string facultyId)
         {
             var allowed = db.FacultySubjects.Find(f => f.Id == facultyId).FirstOrDefault();
             if (allowed == null || allowed.SubjectIds == null) return new List<Subject>();

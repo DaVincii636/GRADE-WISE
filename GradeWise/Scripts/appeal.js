@@ -108,6 +108,39 @@
 
     // ---------- pictures ----------
 
+    // Phone photos and screenshots are far bigger than a reviewer needs, and the upload is what makes sending slow.
+    var LONG_SIDE = 1600;
+    var QUALITY = 0.8;
+    var SMALL_ENOUGH = 300 * 1024;
+
+    /** Resolves to { blob, name }: a smaller JPG copy, or the original when that is already small or cannot be read. */
+    function shrink(file, url) {
+        var original = { blob: file, name: file.name };
+        if (file.size <= SMALL_ENOUGH) return root.Promise.resolve(original);
+
+        return new root.Promise(function (resolve) {
+            var img = new root.Image();
+            img.onerror = function () { resolve(original); };
+            img.onload = function () {
+                var scale = Math.min(1, LONG_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
+                var canvas = doc.createElement("canvas");
+                canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+                canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+                var context = canvas.getContext("2d");
+                if (!context || !canvas.toBlob) { resolve(original); return; }
+                context.fillStyle = "#fff";   // JPG has no transparency
+                context.fillRect(0, 0, canvas.width, canvas.height);
+                context.drawImage(img, 0, 0, canvas.width, canvas.height);
+                canvas.toBlob(function (blob) {
+                    resolve(blob && blob.size < file.size
+                        ? { blob: blob, name: file.name.replace(/\.[^.]+$/, "") + ".jpg" }
+                        : original);
+                }, "image/jpeg", QUALITY);
+            };
+            img.src = url;
+        });
+    }
+
     function releaseUrls() {
         for (var i = 0; i < items.length; i++) {
             if (items[i].url) root.URL.revokeObjectURL(items[i].url);
@@ -171,7 +204,9 @@
             }
         }
 
-        items.push({ file: file, url: root.URL.createObjectURL(file) });
+        var url = root.URL.createObjectURL(file);
+        // shrinking starts as soon as the picture is picked, so it is usually done before Submit is clicked
+        items.push({ file: file, url: url, ready: shrink(file, url) });
         return null;
     }
 
@@ -317,15 +352,17 @@
         data.append("title", titleInput.value);
         data.append("explanation", textInput.value);
         data.append("claimedScore", claimedInput.value);
-        for (var i = 0; i < items.length; i++) data.append("pictures", items[i].file, items[i].file.name);
 
         setSending(true);
 
-        root.fetch(form.getAttribute("action"), {
-            method: "POST",
-            body: data,
-            credentials: "same-origin",
-            headers: { "X-Requested-With": "XMLHttpRequest" }
+        root.Promise.all(items.map(function (item) { return item.ready; })).then(function (pictures) {
+            for (var i = 0; i < pictures.length; i++) data.append("pictures", pictures[i].blob, pictures[i].name);
+            return root.fetch(form.getAttribute("action"), {
+                method: "POST",
+                body: data,
+                credentials: "same-origin",
+                headers: { "X-Requested-With": "XMLHttpRequest" }
+            });
         }).then(function (response) {
             return response.json().then(function (json) {
                 return { status: response.status, json: json };
