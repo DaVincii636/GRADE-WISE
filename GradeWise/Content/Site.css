@@ -11436,13 +11436,17 @@ button.gw-ap-score {
     font-size: 0.85rem;
 }
 
-/* the list of matching students, under the search box */
+/* the student list: always visible under the term and filter; the chosen student is highlighted */
+.gw-renr-listwrap {
+    padding: 0 18px 18px;
+}
+
+.gw-renr-list-label {
+    margin: 0 0 6px;
+    font-weight: 700;
+}
+
 .gw-renr-results {
-    position: absolute;
-    z-index: 20;
-    top: 72px;
-    left: 0;
-    right: 0;
     max-height: 320px;
     margin: 0;
     padding: 0;
@@ -11450,22 +11454,46 @@ button.gw-ap-score {
     list-style: none;
     background: var(--gw-paper);
     border: var(--gw-outline);
-    box-shadow: 4px 4px 0 var(--gw-ink);
 }
 
 .gw-renr-result {
-    padding: 9px 12px;
-    cursor: pointer;
+    margin: 0;
 }
 
     .gw-renr-result + .gw-renr-result {
         border-top: 1.5px dashed var(--gw-line);
     }
 
-    .gw-renr-result:hover,
-    .gw-renr-result.gw-renr-result-active {
+.gw-renr-result-btn {
+    display: block;
+    width: 100%;
+    padding: 9px 12px 9px 15px;
+    border: 0;
+    border-left: 6px solid transparent;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+    .gw-renr-result-btn:hover {
         background: var(--gw-lime-pale);
     }
+
+    .gw-renr-result-btn:focus-visible {
+        outline: 3px solid var(--gw-ink);
+        outline-offset: -3px;
+    }
+
+.gw-renr-result.gw-renr-result-selected .gw-renr-result-btn {
+    background: var(--gw-lime);
+    border-left-color: var(--gw-ink);
+}
+
+.gw-renr-result.gw-renr-result-selected .gw-renr-result-meta {
+    color: var(--gw-ink);
+}
 
 .gw-renr-result-top {
     display: block;

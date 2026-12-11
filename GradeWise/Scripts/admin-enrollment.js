@@ -386,6 +386,7 @@
             termSelect.disabled = false;
             findInput.disabled = false;
             updateTermNote();
+            runSearch();   // fill the student list
         }).catch(function (err) {
             var p = asProblem(err);
             if (p.kind === "notconnected") { showNotConnected(); }
@@ -404,27 +405,17 @@
         if (!t) { return; }
         term = t;
         updateTermNote();
-        closeResults();
-        if (findInput.value !== pickedLabel) { searchSoon(); }
+        runSearch();   // the list shows each student's status for the chosen term
         if (student) { loadStudent(student.id); }
     });
 
-    // ----- search: GET TermStudents?termId=&q= (a combobox with a listbox of matches) -----
+    // ----- student list: GET TermStudents?termId=&q= (q is the optional filter; empty q lists the students) -----
     /** @type {Student[]} */
     var matches = [];
-    var activeIndex = -1;
     var searchTimer = 0;
     var searchSeq = 0;
-    /** what the box shows after a student was picked (not a search) */
-    var pickedLabel = "";
-
-    function closeResults() {
-        results.hidden = true;
-        results.textContent = "";
-        findInput.setAttribute("aria-expanded", "false");
-        findInput.removeAttribute("aria-activedescendant");
-        activeIndex = -1;
-    }
+    /** the student whose enrollment is open (highlighted in the list) */
+    var selectedId = "";
 
     /** @param {Student} s */
     function statusShort(s) {
@@ -433,47 +424,45 @@
     }
 
     function renderResults() {
+        var keepScroll = results.scrollTop;
         results.textContent = "";
         matches.forEach(function (s, i) {
-            var li = make("li", "gw-renr-result" + (i === activeIndex ? " gw-renr-result-active" : ""));
-            li.id = "gw-renr-opt-" + i;
-            li.setAttribute("role", "option");
-            li.setAttribute("aria-selected", i === activeIndex ? "true" : "false");
-            li.setAttribute("data-renr-pick", String(i));
+            var chosen = s.id === selectedId;
+            var li = make("li", "gw-renr-result" + (chosen ? " gw-renr-result-selected" : ""));
+            var btn = make("button", "gw-renr-result-btn");
+            btn.type = "button";
+            btn.setAttribute("data-renr-pick", String(i));
+            btn.setAttribute("aria-pressed", chosen ? "true" : "false");
             var top = make("span", "gw-renr-result-top");
             top.appendChild(make("code", "gw-acct-id", s.studentNo));
             top.appendChild(make("span", "gw-renr-result-name", " " + (s.name || DASH)));
-            li.appendChild(top);
+            btn.appendChild(top);
             var bits = [s.programCode ? s.programCode + (s.yearLevel ? " " + ordinal(s.yearLevel) + " year" : "") : "Program not set", statusShort(s)];
             if (s.enrolledCount) { bits.push(s.enrolledCount + " " + plural(s.enrolledCount, "subject", "subjects")); }
-            li.appendChild(make("span", "gw-renr-result-meta", bits.join(" " + DOT + " ")));
+            btn.appendChild(make("span", "gw-renr-result-meta", bits.join(" " + DOT + " ")));
+            li.appendChild(btn);
             results.appendChild(li);
         });
-        results.hidden = !matches.length;
-        findInput.setAttribute("aria-expanded", matches.length ? "true" : "false");
-        if (activeIndex >= 0) { findInput.setAttribute("aria-activedescendant", "gw-renr-opt-" + activeIndex); }
-        else { findInput.removeAttribute("aria-activedescendant"); }
+        results.scrollTop = keepScroll;
     }
 
     function searchSoon() {
         window.clearTimeout(searchTimer);
-        searchTimer = window.setTimeout(runSearch, 250);
+        searchTimer = window.setTimeout(function () { runSearch(); }, 250);
     }
 
-    function runSearch() {
-        var q = findInput.value.trim();
-        if (pickedLabel && findInput.value === pickedLabel) {
-            closeResults();
-            findStatus.textContent = "";
-            return;
-        }
+    /** @param {boolean=} quiet  refresh the list without the "Loading" message (after an enroll or drop) */
+    function runSearch(quiet) {
+        window.clearTimeout(searchTimer);
         if (!term) {
-            closeResults();
+            matches = [];
+            renderResults();
             findStatus.textContent = "";
             return;
         }
+        var q = findInput.value.trim();
         var seq = ++searchSeq;
-        findStatus.textContent = "Searching\u2026";
+        if (quiet !== true) { findStatus.textContent = "Loading students\u2026"; }
         callServer(withQuery(urls.students, { termId: term.id, q: q }), null).then(function (data) {
             if (seq !== searchSeq) { return; }
             var list = prop(data, "students");
@@ -482,60 +471,35 @@
             var read = [];
             list.forEach(function (raw) {
                 var s = readStudent(raw);
-                if (s && read.length < 50) { read.push(s); }
+                if (s && read.length < 200) { read.push(s); }
             });
             matches = read;
-            activeIndex = read.length ? 0 : -1;
             renderResults();
             findStatus.textContent = read.length
-                ? read.length + " " + plural(read.length, "student matches", "students match") + ". Use the arrow keys or click one."
+                ? read.length + " " + plural(read.length, "student", "students") + ". Click a name to open their enrollment."
                 : (q ? "No student matches " + JSON.stringify(q) + "." : "There are no active students yet.");
         }).catch(function (err) {
             if (seq !== searchSeq) { return; }
             var p = asProblem(err);
             if (p.kind === "notconnected") { showNotConnected(); }
-            closeResults();
-            findStatus.textContent = "Students could not be searched. " + problemText(p);
+            matches = [];
+            renderResults();
+            findStatus.textContent = "Students could not be loaded. " + problemText(p);
         });
     }
 
     findInput.addEventListener("input", searchSoon);
-    // clicking or tabbing into the box lists the students right away, no typing needed
-    findInput.addEventListener("focus", function () { if (results.hidden && findInput.value !== pickedLabel) { searchSoon(); } });
-    findInput.addEventListener("click", function () { if (results.hidden && findInput.value !== pickedLabel) { searchSoon(); } });
-    findInput.addEventListener("keydown", function (e) {
-        if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-            if (!matches.length || results.hidden) { return; }
-            e.preventDefault();
-            activeIndex = (activeIndex + (e.key === "ArrowDown" ? 1 : -1) + matches.length) % matches.length;
-            renderResults();
-        } else if (e.key === "Enter") {
-            if (!results.hidden && activeIndex >= 0 && matches[activeIndex]) {
-                e.preventDefault();
-                pick(matches[activeIndex]);
-            }
-        } else if (e.key === "Escape" && !results.hidden) {
-            e.preventDefault();
-            closeResults();
-        }
-    });
-    results.addEventListener("mousedown", function (e) { e.preventDefault(); });   // keep focus in the box while clicking
     results.addEventListener("click", function (e) {
-        var li = e.target instanceof Element ? e.target.closest("[data-renr-pick]") : null;
-        if (!li) { return; }
-        var s = matches[parseInt(li.getAttribute("data-renr-pick") || "-1", 10)];
+        var btn = e.target instanceof Element ? e.target.closest("[data-renr-pick]") : null;
+        if (!btn) { return; }
+        var s = matches[parseInt(btn.getAttribute("data-renr-pick") || "-1", 10)];
         if (s) { pick(s); }
     });
-    findInput.addEventListener("blur", function () { window.setTimeout(closeResults, 150); });
 
     /** @param {Student} s */
     function pick(s) {
-        closeResults();
-        findInput.value = s.studentNo + " " + DASH + " " + s.name;
-        pickedLabel = findInput.value;
-        window.clearTimeout(searchTimer);
-        searchSeq++;   // an answer still on its way is for the old text
-        findStatus.textContent = "";
+        selectedId = s.id;
+        renderResults();   // highlight the chosen name
         loadStudent(s.id);
     }
 
@@ -593,6 +557,8 @@
             subjects = subs;
             renderStudent();
             showMain("student");
+            if (selectedId !== s.id) { selectedId = s.id; renderResults(); }
+            runSearch(true);   // keep the list's status and subject counts up to date
         }).catch(function (err) {
             if (seq !== studentSeq) { return; }
             var p = asProblem(err);

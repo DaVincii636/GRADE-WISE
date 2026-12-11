@@ -1102,14 +1102,14 @@ namespace GradeWise.Services
             q = (q ?? string.Empty).Trim();
             if (string.IsNullOrEmpty(termId)) return new { students = new object[0] };
 
-            // An empty search lists the students (first 50), so the page can be used without typing.
+            // An empty search lists the students (first 200), so the Enrollment page can show them as a clickable list.
             var matches = db.Users.Find(u => u.Role == Roles.Student && u.IsActive).ToList()
                 .Where(u => q.Length == 0
                          || (u.StudentNo ?? string.Empty).IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0
                          || (u.FullName ?? string.Empty).IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0
                          || (u.LastName ?? string.Empty).IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0
                          || (u.FirstName ?? string.Empty).IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0)
-                .OrderBy(u => u.StudentNo).Take(50).ToList();
+                .OrderBy(u => u.StudentNo).Take(200).ToList();
 
             var ids = matches.Select(u => u.Id).ToList();
             var terms = db.StudentTerms.Find(Builders<StudentTerm>.Filter.In(t => t.StudentId, ids) & Builders<StudentTerm>.Filter.Eq(t => t.TermId, termId)).ToList().ToDictionary(t => t.StudentId);
