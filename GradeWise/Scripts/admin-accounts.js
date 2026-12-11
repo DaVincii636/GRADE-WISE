@@ -540,7 +540,8 @@
             suffix: ["suffix", "namesuffix"],
             email: ["email", "emailaddress", "mail"]
         };
-        var TEMPLATE = "student_number,first_name,middle_name,last_name,suffix,email\r\n";
+        // the same names and order as the user record in the database (Models/User.cs)
+        var TEMPLATE = "StudentNo,FirstName,MiddleName,LastName,Suffix,Email\r\n";
 
         // existing accounts on this page, to catch duplicates before sending anything
         /** @type {Record<string, boolean>} */
@@ -777,7 +778,7 @@
             var missing = ["loginId", "first", "last", "email"].filter(function (f) { return map[f] === undefined; });
             if (missing.length) {
                 /** @type {Record<string, string>} */
-                var names = { loginId: "student_number", first: "first_name", last: "last_name", email: "email" };
+                var names = { loginId: "StudentNo", first: "FirstName", last: "LastName", email: "Email" };
                 throw new Error("The first row must name the columns. Missing: " + missing.map(function (f) { return names[f]; }).join(", ") + ". Download the template to see the format.");
             }
             var dataRows = nonEmpty.slice(1);
@@ -962,7 +963,10 @@
         function createOne(rec) {
             var body = new URLSearchParams();
             body.append("__RequestVerificationToken", token);
-            body.append("fullName", rec.fullName);
+            body.append("firstName", rec.first);
+            body.append("middleName", rec.middle);
+            body.append("lastName", rec.last);
+            body.append("suffix", rec.suffix);
             body.append("loginId", rec.loginId);
             body.append("email", rec.email);
             body.append("role", "Student");
