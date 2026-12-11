@@ -21,10 +21,9 @@ namespace GradeWise.Controllers
         // ---------- My courses ----------
 
         // GET: /Faculty
-        public ActionResult Index(string termId)
+        public ActionResult Index()
         {
-            // ?termId= picks the term; without it the page opens on the current term ("all" lists every term).
-            return View(CourseService.GetCourseList(CurrentFacultyId(), termId));
+            return View(CourseService.GetCourseList(CurrentFacultyId()));
         }
 
         // ---------- Official classes ----------
@@ -232,9 +231,20 @@ namespace GradeWise.Controllers
         {
             var facultyId = CurrentFacultyId();
             string error;
-            if (!CourseService.AddAssessment(id, facultyId, category, name, maxScore, out error)) TempData["Error"] = error;
-            else TempData["Message"] = "Column added to " + category + ". Enter its highest possible score and the scores in the class record.";
-            return RedirectToAction("Course", new { id = id, tab = CourseService.TabOfCategory(id, facultyId, category) });
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            try
+            {
+                if (!CourseService.AddAssessment(id, facultyId, category, name, maxScore, out error)) TempData["Error"] = error;
+                else TempData["Message"] = "Column added to " + category + ". Enter its highest possible score and the scores in the class record.";
+                return RedirectToAction("Course", new { id = id, tab = CourseService.TabOfCategory(id, facultyId, category) });
+            }
+            catch (Exception ex)
+            {
+                // Show the real reason on the course page (and in the Output window) instead of a long wait and a blank error.
+                System.Diagnostics.Trace.TraceError("AddAssessment failed after " + watch.ElapsedMilliseconds + " ms: " + ex);
+                TempData["Error"] = "The column could not be added (" + ex.GetType().Name + " after " + (watch.ElapsedMilliseconds / 1000.0).ToString("0.0") + " s): " + ex.Message;
+                return RedirectToAction("Course", new { id = id });
+            }
         }
 
         [HttpPost]

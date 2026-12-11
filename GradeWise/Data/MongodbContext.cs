@@ -16,8 +16,17 @@ namespace GradeWise.Data
                     ConfigurationManager.ConnectionStrings["MongoConnection"].ConnectionString);
 
                 settings.MinConnectionPoolSize = 3;
-                settings.MaxConnectionIdleTime = TimeSpan.FromMinutes(30);
+                // Routers, firewalls and VPNs silently drop connections that sit idle for a minute or two. A pooled
+                // connection that was dropped like that makes the next request hang (MongoConnectionException,
+                // "receiving a message from the server"). Retire idle connections before that happens.
+                settings.MaxConnectionIdleTime = TimeSpan.FromSeconds(45);
                 settings.ServerSelectionTimeout = TimeSpan.FromSeconds(10);
+                settings.ConnectTimeout = TimeSpan.FromSeconds(10);
+                // Give up on a stalled connection after 20 s (instead of waiting about 38 s) so the driver's automatic
+                // retry can use a fresh connection.
+                settings.SocketTimeout = TimeSpan.FromSeconds(20);
+                settings.RetryWrites = true;
+                settings.RetryReads = true;
 
                 return new MongoClient(settings).GetDatabase("GradeWiseDb");
             }, System.Threading.LazyThreadSafetyMode.PublicationOnly);
