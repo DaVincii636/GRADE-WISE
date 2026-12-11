@@ -36,6 +36,19 @@
     <div class="gw-alert gw-alert-ok" role="status" data-gw-flash="success">@message</div>
 }
 
+@* Term picker: the page shows one term at a time (the current term by default). *@
+<form method="get" action="@Url.Action("Index", "Faculty")" class="gw-fc-termbar" id="gw-fc-termform">
+    <label for="gw-fc-term">Academic term</label>
+    <select id="gw-fc-term" name="termId" class="gw-inline-select">
+        @foreach (var t in Model.Terms)
+        {
+            <option value="@t.Id" @(Model.SelectedTermId == t.Id ? "selected" : "")>@t.Name@(t.IsCurrent ? " (current)" : "")</option>
+        }
+        <option value="all" @(Model.SelectedTermId == "all" ? "selected" : "")>All terms</option>
+    </select>
+    <noscript><button type="submit" class="gw-btn gw-btn-small gw-btn-outline">Show</button></noscript>
+</form>
+
 <section class="gw-stats" aria-label="Summary">
     <div class="gw-stat gw-stat-lime" data-tab="Courses">
         <div class="gw-stat-value">@Model.Courses.Count</div>
@@ -70,6 +83,7 @@
                         <th scope="col">Code</th>
                         <th scope="col">Subject title</th>
                         <th scope="col">Units</th>
+                        <th scope="col">@(string.IsNullOrEmpty(Model.SelectedTermName) ? "Classes" : "Classes this term")</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -79,6 +93,11 @@
                             <td><strong>@s.Code</strong></td>
                             <td>@s.Title</td>
                             <td>@s.Units</td>
+                            <td>
+                                @{ int made; Model.ClassesBySubjectCode.TryGetValue(s.Code, out made); }
+                                @if (made > 0) { <span>@made @(made == 1 ? "class" : "classes")</span> }
+                                else { <span class="gw-muted">None yet</span> }
+                            </td>
                         </tr>
                     }
                 </tbody>
@@ -96,7 +115,7 @@
     {
         <div class="gw-panel-body gw-empty-state">
             <img src="@Url.Content("~/Content/img/stickers/mascot-cat.svg")" alt="" class="gw-empty-mascot" width="72" height="72" />
-            <p class="gw-empty-title">No classes yet</p>
+            <p class="gw-empty-title">@(string.IsNullOrEmpty(Model.SelectedTermName) ? "No classes yet" : "No classes in " + Model.SelectedTermName + " yet")</p>
             <p class="gw-muted">Create a class to start entering scores.</p>
             @Html.ActionLink("Create class", "CreateClass", "Faculty", null, new { @class = "gw-btn" })
         </div>

@@ -16,12 +16,34 @@ namespace GradeWise.Services
         public const int MaxAssessmentNameLength = 40;
         private const int MaxErrorsShown = 15;
 
-        public static CourseListViewModel GetCourseList(string facultyId)
+        /// <summary>
+        /// The faculty "My courses" page, for one term. termId = a term's id, "all" for every term, or empty for the
+        /// current term (the newest open term when none is marked current).
+        /// </summary>
+        public static CourseListViewModel GetCourseList(string facultyId, string termId = null)
         {
             var model = new CourseListViewModel();
             var db = new MongoDbContext();
 
+            model.Terms = db.Terms.Find(_ => true).ToList()
+                .OrderByDescending(t => t.StartDate ?? DateTime.MinValue).ThenByDescending(t => t.Name).ToList();
+            AcademicTerm shown = null;
+            if (string.Equals(termId, "all", StringComparison.OrdinalIgnoreCase)) model.SelectedTermId = "all";
+            else
+            {
+                shown = model.Terms.FirstOrDefault(t => t.Id == termId)
+                        ?? model.Terms.FirstOrDefault(t => t.IsCurrent && !IsCompletedTerm(t))
+                        ?? model.Terms.FirstOrDefault(t => !IsCompletedTerm(t))
+                        ?? model.Terms.FirstOrDefault();
+                model.SelectedTermId = shown == null ? "all" : shown.Id;
+                model.SelectedTermName = shown == null ? string.Empty : shown.Name;
+            }
+
             var courses = db.Courses.Find(c => c.FacultyId == facultyId).SortBy(c => c.Code).ToList();
+            // A class belongs to a term by TermId; older courses made on the Create course form only have the term's name.
+            if (shown != null)
+                courses = courses.Where(c => c.TermId == shown.Id
+                    || (string.IsNullOrEmpty(c.TermId) && string.Equals(c.Term, shown.Name, StringComparison.OrdinalIgnoreCase))).ToList();
             foreach (var course in courses)
             {
                 EnsureGradeIntegrity(db, course);
@@ -46,6 +68,9 @@ namespace GradeWise.Services
                 });
             }
             model.AuthorizedSubjects = ClassService.AuthorizedSubjects(db, facultyId).OrderBy(s => s.Code).ToList();
+            // For each subject the professor may teach: how many classes already exist in the term being shown.
+            foreach (var s in model.AuthorizedSubjects)
+                model.ClassesBySubjectCode[s.Code] = courses.Count(c => string.Equals(c.Code, s.Code, StringComparison.OrdinalIgnoreCase));
             model.StudentCount = model.Courses.Sum(c => c.StudentCount);
             model.MissingScores = model.Courses.Sum(c => c.MissingScores);
             return model;

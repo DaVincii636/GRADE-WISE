@@ -21,9 +21,10 @@ namespace GradeWise.Controllers
         // ---------- My courses ----------
 
         // GET: /Faculty
-        public ActionResult Index()
+        public ActionResult Index(string termId)
         {
-            return View(CourseService.GetCourseList(CurrentFacultyId()));
+            // ?termId= picks the term; without it the page opens on the current term ("all" lists every term).
+            return View(CourseService.GetCourseList(CurrentFacultyId(), termId));
         }
 
         // ---------- Official classes ----------

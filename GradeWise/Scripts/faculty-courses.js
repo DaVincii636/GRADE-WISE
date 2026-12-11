@@ -4,6 +4,13 @@
 // the full course list is simply listed.
 
 (function () {
+    // The term picker reloads the page for the chosen term as soon as it changes.
+    var termSelect = document.getElementById("gw-fc-term");
+    var termForm = document.getElementById("gw-fc-termform");
+    if (termSelect && termForm) {
+        termSelect.addEventListener("change", function () { termForm.submit(); });
+    }
+
     var controls = document.getElementById("gw-fc-controls");
     var searchEl = document.getElementById("gw-fc-search");
     var list = document.getElementById("gw-fc-list");

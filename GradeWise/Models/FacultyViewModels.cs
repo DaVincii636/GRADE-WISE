@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using GradeWise.Models;
 using GradeWise.Services;
@@ -32,6 +33,15 @@ namespace GradeWise.Models
         public int MissingScores { get; set; }
         /// <summary>Subjects the administrator authorized this faculty member to teach (admin Faculty page).</summary>
         public List<Subject> AuthorizedSubjects { get; set; } = new List<Subject>();
+
+        /// <summary>Terms to pick from (newest first).</summary>
+        public List<AcademicTerm> Terms { get; set; } = new List<AcademicTerm>();
+        /// <summary>The term the page is showing, or "all" for every term.</summary>
+        public string SelectedTermId { get; set; }
+        /// <summary>Name of that term; empty when showing all terms.</summary>
+        public string SelectedTermName { get; set; }
+        /// <summary>How many of this faculty member's classes exist for each authorized subject (by subject code) in the shown term(s).</summary>
+        public Dictionary<string, int> ClassesBySubjectCode { get; set; } = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
     }
 
     /// <summary>One student's row in the score entry table.</summary>
