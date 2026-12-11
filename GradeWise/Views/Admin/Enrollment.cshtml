@@ -11,6 +11,8 @@
    the endpoints exist the page says so and saves nothing. The page script is Scripts/admin-enrollment.js. *@
 @Html.Partial("_AdminNav")
 
+<link rel="stylesheet" href="@Url.Content("~/Content/admin-enrollment.css")?v=@System.IO.File.GetLastWriteTimeUtc(Server.MapPath("~/Content/admin-enrollment.css")).Ticks" />
+
 <div class="gw-renr" id="gw-enrollment"
      data-terms-url="@Url.Action("TermList", "Admin")"
      data-students-url="@Url.Action("TermStudents", "Admin")"
@@ -59,9 +61,9 @@
             </div>
         </div>
         @* The student list: always visible. Clicking a name highlights it and opens that student's enrollment below. *@
-        <div class="gw-renr-listwrap">
+        <div class="gw-renr-stulist">
             <p class="gw-renr-list-label" id="gw-renr-results-label">Students</p>
-            <ul class="gw-renr-results" id="gw-renr-results" aria-labelledby="gw-renr-results-label"></ul>
+            <ul class="gw-renr-students" id="gw-renr-results" aria-labelledby="gw-renr-results-label"></ul>
         </div>
         <p class="gw-renr-term-note" data-renr-term-note hidden></p>
         <div class="gw-renr-state" data-renr-top-state="error" hidden>

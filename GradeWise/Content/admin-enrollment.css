@@ -1,0 +1,89 @@
+/* Admin > Enrollment: the Students list (Views/Admin/Enrollment.cshtml, Scripts/admin-enrollment.js).
+   Loaded by the page itself after Site.css, so Site.css does not need to change. */
+
+.gw-renr .gw-renr-stulist {
+    padding: 0 18px 18px;
+}
+
+.gw-renr .gw-renr-list-label {
+    margin: 0 0 6px;
+    font-weight: 700;
+}
+
+/* a normal list in the page flow (not a floating dropdown) */
+.gw-renr .gw-renr-students {
+    position: static;
+    max-height: 320px;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+    background: var(--gw-paper);
+    border: var(--gw-outline);
+    box-shadow: none;
+}
+
+.gw-renr .gw-renr-stu {
+    margin: 0;
+    padding: 0;
+}
+
+    .gw-renr .gw-renr-stu + .gw-renr-stu {
+        border-top: 1.5px dashed var(--gw-line);
+    }
+
+/* each row is a button, reset so it looks like a list row */
+.gw-renr .gw-renr-stu-btn {
+    -webkit-appearance: none;
+    appearance: none;
+    display: block;
+    width: 100%;
+    margin: 0;
+    padding: 9px 12px 9px 15px;
+    border: 0;
+    border-left: 6px solid transparent;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    text-transform: none;
+    letter-spacing: normal;
+    cursor: pointer;
+}
+
+    .gw-renr .gw-renr-stu-btn:hover {
+        background: var(--gw-lime-pale);
+        box-shadow: none;
+    }
+
+    .gw-renr .gw-renr-stu-btn:focus-visible {
+        outline: 3px solid var(--gw-ink);
+        outline-offset: -3px;
+    }
+
+.gw-renr .gw-renr-stu-top {
+    display: block;
+}
+
+.gw-renr .gw-renr-stu-name {
+    font-weight: 700;
+}
+
+.gw-renr .gw-renr-stu-meta {
+    display: block;
+    margin-top: 2px;
+    color: var(--gw-muted);
+    font-size: 0.85rem;
+}
+
+/* the chosen student */
+.gw-renr .gw-renr-stu.gw-renr-stu-selected .gw-renr-stu-btn {
+    background: var(--gw-lime);
+    border-left-color: var(--gw-ink);
+}
+
+.gw-renr .gw-renr-stu.gw-renr-stu-selected .gw-renr-stu-meta {
+    color: var(--gw-ink);
+}

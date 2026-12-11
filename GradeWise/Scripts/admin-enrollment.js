@@ -428,18 +428,18 @@
         results.textContent = "";
         matches.forEach(function (s, i) {
             var chosen = s.id === selectedId;
-            var li = make("li", "gw-renr-result" + (chosen ? " gw-renr-result-selected" : ""));
-            var btn = make("button", "gw-renr-result-btn");
+            var li = make("li", "gw-renr-stu" + (chosen ? " gw-renr-stu-selected" : ""));
+            var btn = make("button", "gw-renr-stu-btn");
             btn.type = "button";
             btn.setAttribute("data-renr-pick", String(i));
             btn.setAttribute("aria-pressed", chosen ? "true" : "false");
-            var top = make("span", "gw-renr-result-top");
+            var top = make("span", "gw-renr-stu-top");
             top.appendChild(make("code", "gw-acct-id", s.studentNo));
-            top.appendChild(make("span", "gw-renr-result-name", " " + (s.name || DASH)));
+            top.appendChild(make("span", "gw-renr-stu-name", " " + (s.name || DASH)));
             btn.appendChild(top);
             var bits = [s.programCode ? s.programCode + (s.yearLevel ? " " + ordinal(s.yearLevel) + " year" : "") : "Program not set", statusShort(s)];
             if (s.enrolledCount) { bits.push(s.enrolledCount + " " + plural(s.enrolledCount, "subject", "subjects")); }
-            btn.appendChild(make("span", "gw-renr-result-meta", bits.join(" " + DOT + " ")));
+            btn.appendChild(make("span", "gw-renr-stu-meta", bits.join(" " + DOT + " ")));
             li.appendChild(btn);
             results.appendChild(li);
         });
